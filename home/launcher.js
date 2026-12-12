@@ -24,6 +24,11 @@ const games = [
     description: 'Trade the familiar ground for the vastness of space in Jed’s off-world adventure.',
     url: 'http://jedin.space',
   },
+  {
+    name: 'Zen Pond', art: 'zen-pond', genre: 'Relaxing pond sim', color: '#f6bb9f',
+    description: 'Feed the koi, watch ripples spread between the water lilies and take a quiet moment by the pond.',
+    url: 'https://zenfish.pages.dev/',
+  },
 ];
 
 const hero = document.querySelector('.hero');
