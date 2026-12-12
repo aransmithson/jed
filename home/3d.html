@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101310">
+  <meta name="description" content="Explore the JEDIN game library in an interactive 3D gallery.">
+  <title>JEDIN / 3D Arcade</title>
+  <link rel="stylesheet" href="./experiment/gallery.css">
+  <script type="module" src="./experiment/gallery.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/home" aria-label="JEDIN arcade"><span aria-hidden="true">◢</span> JEDIN<span>.</span></a>
+    <span class="edition">3D Arcade</span>
+    <a class="exit" href="/home">← Classic arcade</a>
+  </header>
+  <main>
+    <section class="stage" aria-label="3D game gallery">
+      <div class="viewport" aria-hidden="true">
+        <img class="fallback-art" src="./art/tidekeepers.webp" alt="" fetchpriority="high">
+      </div>
+      <div class="stage-shade" aria-hidden="true"></div>
+      <div class="stage-top">
+        <p class="position" aria-hidden="true">01 <span>/</span> 06</p>
+        <button class="tour" type="button" aria-pressed="false">Auto-rotate</button>
+      </div>
+      <div class="legend" aria-hidden="true">Drag to rotate <span>·</span> ← →</div>
+      <div class="console">
+        <div class="details" aria-live="polite">
+          <p class="genre">Seafaring sim</p>
+          <h1>Tidekeepers</h1>
+          <p class="summary">Take the helm in the Driftwater Isles.</p>
+        </div>
+        <a class="launch" href="https://tidekeepers.pages.dev/"><span aria-hidden="true">▶</span> Play game <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="steer" aria-label="Rotate gallery">
+        <button type="button" class="prev" aria-label="Previous game">←</button>
+        <button type="button" class="next" aria-label="Next game">→</button>
+      </div>
+    </section>
+    <nav class="dock" aria-label="Game library"></nav>
+    <noscript><p class="notice">The 3D gallery needs JavaScript. <a href="/home">Open the classic arcade for all games.</a></p></noscript>
+  </main>
+</body>
+</html>
