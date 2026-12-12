@@ -17,6 +17,7 @@ const details = stage.querySelector('.details');
 const position = stage.querySelector('.position');
 const play = stage.querySelector('.launch');
 const tour = stage.querySelector('.tour');
+const expand = stage.querySelector('.expand');
 const dock = document.querySelector('.dock');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const wrap = index => ((index % games.length) + games.length) % games.length;
@@ -60,17 +61,33 @@ function setTour(active) {
   tour.setAttribute('aria-pressed', active);
   details.setAttribute('aria-live', active ? 'off' : 'polite');
   timer = active ? setInterval(() => {
-    if (!document.hidden && !gesture && !details.contains(document.activeElement) && document.activeElement !== play) select(selected + 1);
+    if (!document.hidden && !gesture && stage.getBoundingClientRect().bottom > 0
+      && document.activeElement !== play && !dock.contains(document.activeElement)) select(selected + 1);
   }, 6500) : undefined;
 }
 
 stage.querySelector('.prev').addEventListener('click', () => select(selected - 1));
 stage.querySelector('.next').addEventListener('click', () => select(selected + 1));
 tour.addEventListener('click', () => setTour(!timer));
+if (document.fullscreenEnabled && stage.requestFullscreen) {
+  expand.hidden = false;
+  expand.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+    } catch {
+      expand.hidden = true;
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    expand.setAttribute('aria-label', document.fullscreenElement === stage ? 'Exit fullscreen' : 'Enter fullscreen');
+  });
+}
 motion.addEventListener('change', () => { if (motion.matches) setTour(false); });
 document.addEventListener('keydown', event => {
   const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
   if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target instanceof Element && event.target.closest('#partnerships, input, select, textarea, [contenteditable]')) return;
   event.preventDefault();
   select(selected + direction);
   if (dock.contains(document.activeElement)) buttons[selected].focus();
@@ -91,10 +108,40 @@ async function mountGallery() {
   const ray = new THREE.Raycaster();
   const tint = new THREE.Color();
   const light = new THREE.Color('#fbc363');
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 128;
+  const glowContext = glowCanvas.getContext('2d');
+  const gradient = glowContext.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, '#ffffff70');
+  gradient.addColorStop(.34, '#ffffff40');
+  gradient.addColorStop(1, '#ffffff00');
+  glowContext.fillStyle = gradient;
+  glowContext.fillRect(0, 0, 128, 128);
+  const haloMap = new THREE.CanvasTexture(glowCanvas);
+  const haloMaterial = new THREE.SpriteMaterial({
+    map: haloMap, color: light, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .34,
+  });
+  const halo = new THREE.Sprite(haloMaterial);
+  halo.position.set(0, .45, -4.3);
+  halo.scale.set(27, 14, 1);
+  scene.add(halo);
   const loader = new THREE.TextureLoader();
   const artGeometry = new THREE.PlaneGeometry(6.5, 2.89);
   const frameGeometry = new THREE.BoxGeometry(6.67, 3.06, .17);
   const lipGeometry = new THREE.BoxGeometry(2.7, .036, .09);
+  const guideVertices = [];
+  for (const x of [-1, 1]) {
+    for (const y of [-1, 1]) {
+      guideVertices.push(
+        x * 3.56, y * 1.28, .13, x * 3.56, y * 1.74, .13,
+        x * 3.56, y * 1.74, .13, x * 3.02, y * 1.74, .13,
+      );
+    }
+  }
+  const guideGeometry = new THREE.BufferGeometry();
+  guideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(guideVertices, 3));
+  const guides = new THREE.LineSegments(guideGeometry, new THREE.LineBasicMaterial({ color: light }));
+  scene.add(guides);
   const grid = new THREE.GridHelper(130, 100, '#6d8f70', '#314736');
   grid.position.y = -2.75;
   scene.add(grid);
@@ -109,6 +156,11 @@ async function mountGallery() {
     scene.add(ring);
     return ring;
   });
+  const scanGeometry = new THREE.RingGeometry(5.85, 5.9, 96, 1, 0, Math.PI * .58);
+  const scanner = new THREE.Mesh(scanGeometry, ringMaterial.clone());
+  scanner.rotateX(-Math.PI / 2);
+  scanner.position.y = -2.7;
+  scene.add(scanner);
 
   const dust = new Float32Array(300 * 3);
   for (let i = 0; i < dust.length; i += 3) {
@@ -133,8 +185,12 @@ async function mountGallery() {
     cover.position.z = .092;
     cover.userData.index = index;
     group.add(border, cover, trim);
-    scene.add(group);
-    return { group, border, cover, trim };
+    const reflection = new THREE.Mesh(artGeometry, new THREE.MeshBasicMaterial({
+      map: texture, color: '#8d9ba0', transparent: true, depthWrite: false, opacity: .16,
+    }));
+    reflection.scale.y = -1;
+    scene.add(group, reflection);
+    return { group, border, cover, trim, reflection };
   }));
   const hitTargets = cards.map(card => card.cover);
 
@@ -142,6 +198,7 @@ async function mountGallery() {
   let aspect = 1;
   let dragOffset = 0;
   let needsRender = true;
+  let pointedAt = -1;
   function resize() {
     const { clientWidth: width, clientHeight: height } = viewport;
     if (!width || !height) return;
@@ -157,6 +214,10 @@ async function mountGallery() {
     const box = canvas.getBoundingClientRect();
     mouse.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
   }
+  function pickPanel() {
+    ray.setFromCamera(mouse, camera);
+    return ray.intersectObjects(hitTargets)[0]?.object.userData.index ?? -1;
+  }
 
   canvas.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -168,8 +229,18 @@ async function mountGallery() {
     if (!event.isPrimary) return;
     pointAt(event);
     if (gesture) dragOffset = THREE.MathUtils.clamp((gesture.x - event.clientX) / 220, -1.2, 1.2);
+    else {
+      pointedAt = pickPanel();
+      canvas.classList.toggle('pointing', pointedAt !== -1);
+      needsRender = true;
+    }
   });
-  canvas.addEventListener('pointerleave', () => mouse.set(0, 0));
+  canvas.addEventListener('pointerleave', () => {
+    mouse.set(0, 0);
+    pointedAt = -1;
+    canvas.classList.remove('pointing');
+    needsRender = true;
+  });
   canvas.addEventListener('pointerup', event => {
     if (gesture?.id !== event.pointerId) return;
     const delta = gesture.x - event.clientX;
@@ -177,9 +248,8 @@ async function mountGallery() {
       select(selected + Math.sign(delta));
     } else {
       pointAt(event);
-      ray.setFromCamera(mouse, camera);
-      const hit = ray.intersectObjects(hitTargets)[0];
-      if (hit) select(hit.object.userData.index);
+      const index = pickPanel();
+      if (index !== -1) select(index);
     }
   });
   canvas.addEventListener('lostpointercapture', () => {
@@ -201,17 +271,33 @@ async function mountGallery() {
     camera.lookAt(focus);
     light.lerp(tint.set(games[selected].color), still ? 1 : .08);
     ringMaterial.color.copy(light);
+    scanner.material.color.copy(light);
+    scanner.material.opacity = .76;
+    scanner.rotation.z = t * .34;
+    haloMaterial.color.copy(light);
+    haloMaterial.opacity = .47 + Math.sin(t * .75) * .05;
     rings[2].scale.setScalar(1 + Math.sin(t * 1.05) * .025);
 
-    cards.forEach(({ group, border, cover, trim }, index) => {
+    cards.forEach(({ group, border, cover, trim, reflection }, index) => {
       const distance = offset(index - current);
       const depth = Math.abs(distance);
+      const hover = pointedAt === index && !gesture;
       group.position.set(distance * 5.3, .37 + Math.sin(t * 1.3 + index) * .10 - depth * .13, -depth * 2.9);
       group.rotation.y = Math.atan(distance) * -.51;
-      cover.material.color.setScalar(THREE.MathUtils.lerp(1, .42, Math.min(depth * .45, 1)));
-      border.material.color.set(games[index].color).multiplyScalar(depth < .5 ? .92 : .31);
+      group.scale.setScalar(hover && !still ? 1.035 : 1);
+      cover.material.color.setScalar(THREE.MathUtils.lerp(1, .42, Math.min(depth * (hover ? .25 : .45), 1)));
+      border.material.color.set(games[index].color).multiplyScalar(depth < .5 || hover ? .92 : .31);
       trim.material.color.copy(border.material.color);
+      reflection.position.copy(group.position);
+      reflection.position.y = 2 * grid.position.y - group.position.y;
+      reflection.rotation.y = group.rotation.y;
+      reflection.material.opacity = Math.max(0, .16 - depth * .065);
     });
+    const featured = cards[selected].group;
+    guides.position.copy(featured.position);
+    guides.rotation.copy(featured.rotation);
+    guides.scale.copy(featured.scale);
+    guides.material.color.copy(light);
     renderer.render(scene, camera);
   }
 

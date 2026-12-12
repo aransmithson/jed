@@ -8,12 +8,14 @@
   <title>JEDIN — Play another world</title>
   <link rel="preload" href="/home/art/tidekeepers.webp" as="image">
   <link rel="stylesheet" href="/home/style.css">
+  <link rel="stylesheet" href="/home/partnerships.css">
   <script src="/home/launcher.js" defer></script>
+  <script src="/home/partnerships.js" defer></script>
 </head>
 <body>
   <header class="masthead">
     <a class="brand" href="#home" aria-label="JEDIN home"><span class="brand-mark" aria-hidden="true"></span> JEDIN<span class="brand-period">.</span></a>
-    <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#library">Game Library</a></nav>
+    <nav aria-label="Main navigation"><a href="#library">Game Library</a><a href="#partnerships">Partnerships</a></nav>
     <span class="platform"><i></i> Browser arcade</span>
   </header>
 
@@ -50,6 +52,40 @@
           <li><a href="https://zenfish.pages.dev/">Zen Pond</a></li>
         </ul>
       </noscript>
+    </section>
+    <section class="partnerships" id="partnerships" aria-labelledby="partnerships-title">
+      <div class="partnerships-intro">
+        <p class="partnerships-kicker">Work with JEDIN</p>
+        <h2 id="partnerships-title">Sponsorship &amp; advertising</h2>
+        <p>Partner with an independent browser-game arcade. Tell us who you want to reach and what you’re planning.</p>
+        <dl>
+          <dt>Game sponsorship</dt>
+          <dd>Discuss a featured game, a sponsored collection, or a collaboration around a launch.</dd>
+          <dt>Arcade advertising</dt>
+          <dd>Ask about clearly labelled placements in the game library or on the arcade homepage.</dd>
+        </dl>
+      </div>
+      <form class="partnership-form" action="/api/sponsorship" method="post">
+        <h3>Discuss a partnership</h3>
+        <div class="partnership-fields">
+          <label>Name<input name="name" autocomplete="name" required maxlength="80"></label>
+          <label>Work email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Company <span>(optional)</span><input name="company" autocomplete="organization" maxlength="120"></label>
+          <label>Interested in<select name="topic" required>
+            <option value="" disabled selected>Select an option</option>
+            <option value="sponsorship">Game sponsorship</option>
+            <option value="advertising">Arcade advertising</option>
+            <option value="other">Other partnership</option>
+          </select></label>
+        </div>
+        <label>Tell us about your plans<textarea name="message" rows="4" required maxlength="2400" placeholder="Share your idea, goals, and timing."></textarea></label>
+        <div hidden><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p class="partnership-privacy">We’ll use these details to respond to your enquiry.</p>
+        <div class="partnership-submit">
+          <button type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
+          <p class="partnership-status" role="status"></p>
+        </div>
+      </form>
     </section>
   </main>
   <footer><a class="brand" href="#home" aria-label="JEDIN home"><span class="brand-mark" aria-hidden="true"></span> JEDIN<span class="brand-period">.</span></a><a href="#home">Back to top ↑</a></footer>

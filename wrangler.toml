@@ -1,0 +1,7 @@
+name = "jedinspace"
+pages_build_output_dir = "."
+compatibility_date = "2026-02-19"
+
+[[env.production.kv_namespaces]]
+binding = "SPONSORSHIP_INBOX"
+id = "220f34e0c34549c096c11490799bd0c2"

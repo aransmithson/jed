@@ -7,13 +7,18 @@
   <meta name="description" content="Explore the JEDIN game library in an interactive 3D gallery.">
   <title>JEDIN / 3D Arcade</title>
   <link rel="stylesheet" href="./experiment/gallery.css">
+  <link rel="stylesheet" href="./partnerships.css">
   <script type="module" src="./experiment/gallery.js"></script>
+  <script src="./partnerships.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/home" aria-label="JEDIN arcade"><span aria-hidden="true">◢</span> JEDIN<span>.</span></a>
     <span class="edition">3D Arcade</span>
-    <a class="exit" href="/home">← Classic arcade</a>
+    <nav class="top-links" aria-label="Arcade navigation">
+      <a class="exit" href="/home">← Classic arcade</a>
+      <a class="exit" href="#partnerships">Partnerships</a>
+    </nav>
   </header>
   <main>
     <section class="stage" aria-label="3D game gallery">
@@ -23,7 +28,10 @@
       <div class="stage-shade" aria-hidden="true"></div>
       <div class="stage-top">
         <p class="position" aria-hidden="true">01 <span>/</span> 06</p>
-        <button class="tour" type="button" aria-pressed="false">Auto-rotate</button>
+        <div class="stage-actions">
+          <button class="tour" type="button" aria-pressed="false">Auto-rotate</button>
+          <button class="expand" type="button" aria-label="Enter fullscreen" hidden>⛶</button>
+        </div>
       </div>
       <div class="legend" aria-hidden="true">Drag to rotate <span>·</span> ← →</div>
       <div class="console">
@@ -41,6 +49,40 @@
     </section>
     <nav class="dock" aria-label="Game library"></nav>
     <noscript><p class="notice">The 3D gallery needs JavaScript. <a href="/home">Open the classic arcade for all games.</a></p></noscript>
+    <section class="partnerships" id="partnerships" aria-labelledby="partnerships-title">
+      <div class="partnerships-intro">
+        <p class="partnerships-kicker">Work with JEDIN</p>
+        <h2 id="partnerships-title">Sponsorship &amp; advertising</h2>
+        <p>Partner with an independent browser-game arcade. Tell us who you want to reach and what you’re planning.</p>
+        <dl>
+          <dt>Game sponsorship</dt>
+          <dd>Discuss a featured game, a sponsored collection, or a collaboration around a launch.</dd>
+          <dt>Arcade advertising</dt>
+          <dd>Ask about clearly labelled placements in the game library or on the arcade homepage.</dd>
+        </dl>
+      </div>
+      <form class="partnership-form" action="/api/sponsorship" method="post">
+        <h3>Discuss a partnership</h3>
+        <div class="partnership-fields">
+          <label>Name<input name="name" autocomplete="name" required maxlength="80"></label>
+          <label>Work email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Company <span>(optional)</span><input name="company" autocomplete="organization" maxlength="120"></label>
+          <label>Interested in<select name="topic" required>
+            <option value="" disabled selected>Select an option</option>
+            <option value="sponsorship">Game sponsorship</option>
+            <option value="advertising">Arcade advertising</option>
+            <option value="other">Other partnership</option>
+          </select></label>
+        </div>
+        <label>Tell us about your plans<textarea name="message" rows="4" required maxlength="2400" placeholder="Share your idea, goals, and timing."></textarea></label>
+        <div hidden><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p class="partnership-privacy">We’ll use these details to respond to your enquiry.</p>
+        <div class="partnership-submit">
+          <button type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
+          <p class="partnership-status" role="status"></p>
+        </div>
+      </form>
+    </section>
   </main>
 </body>
 </html>
