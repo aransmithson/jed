@@ -99,13 +99,11 @@ const cards = games.map((game, index) => {
     if (!finePointer.matches || reduceMotion.matches) return;
     const bounds = item.getBoundingClientRect();
     const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-    link.style.setProperty('--pitch', `${y * -8}deg`);
     link.style.setProperty('--yaw', `${x * 10}deg`);
     link.style.setProperty('--shine', `${50 + x * 100}%`);
   });
   tileArt.addEventListener('pointerleave', () => {
-    ['--pitch', '--yaw', '--shine'].forEach(property => link.style.removeProperty(property));
+    ['--yaw', '--shine'].forEach(property => link.style.removeProperty(property));
   });
   link.addEventListener('keydown', event => {
     const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];

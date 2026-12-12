@@ -239,7 +239,7 @@ async function mountGallery() {
     const t = still ? 0 : now / 1000;
     current += (target - current) * (still ? 1 : .12);
     const parallax = still ? 0 : 1;
-    camera.position.set(mouse.x * .34 * parallax, 1.15 + mouse.y * .22 * parallax, Math.max(11.9, 10.4 / aspect));
+    camera.position.set(mouse.x * .34 * parallax, 1.15, Math.max(11.9, 10.4 / aspect));
     camera.lookAt(focus);
     light.lerp(tint.set(games[selected].color), still ? 1 : .08);
     ringMaterial.color.copy(light);

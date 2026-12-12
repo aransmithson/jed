@@ -231,7 +231,7 @@ kbd { display: inline-block; min-width: 18px; text-align: center; padding: .13re
 .tile h3 { margin: 7px 0 0; font-size: clamp(1.25rem, 1.9vw, 1.75rem); line-height: 1.1; }
 .tile p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
 .tile:is(:hover, :focus-visible) .tile-art {
-  transform: translateY(-4px) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) scale(1.035);
+  transform: rotateY(var(--yaw, 0deg)) scale(1.035);
   border-color: var(--card-accent);
   box-shadow: 0 9px 25px color-mix(in srgb, var(--card-accent) 29%, transparent);
 }
