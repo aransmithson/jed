@@ -129,19 +129,6 @@ async function mountGallery() {
   const artGeometry = new THREE.PlaneGeometry(6.5, 2.89);
   const frameGeometry = new THREE.BoxGeometry(6.67, 3.06, .17);
   const lipGeometry = new THREE.BoxGeometry(2.7, .036, .09);
-  const guideVertices = [];
-  for (const x of [-1, 1]) {
-    for (const y of [-1, 1]) {
-      guideVertices.push(
-        x * 3.56, y * 1.28, .13, x * 3.56, y * 1.74, .13,
-        x * 3.56, y * 1.74, .13, x * 3.02, y * 1.74, .13,
-      );
-    }
-  }
-  const guideGeometry = new THREE.BufferGeometry();
-  guideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(guideVertices, 3));
-  const guides = new THREE.LineSegments(guideGeometry, new THREE.LineBasicMaterial({ color: light }));
-  scene.add(guides);
   const grid = new THREE.GridHelper(130, 100, '#6d8f70', '#314736');
   grid.position.y = -2.75;
   scene.add(grid);
@@ -185,12 +172,8 @@ async function mountGallery() {
     cover.position.z = .092;
     cover.userData.index = index;
     group.add(border, cover, trim);
-    const reflection = new THREE.Mesh(artGeometry, new THREE.MeshBasicMaterial({
-      map: texture, color: '#8d9ba0', transparent: true, depthWrite: false, opacity: .16,
-    }));
-    reflection.scale.y = -1;
-    scene.add(group, reflection);
-    return { group, border, cover, trim, reflection };
+    scene.add(group);
+    return { group, border, cover, trim };
   }));
   const hitTargets = cards.map(card => card.cover);
 
@@ -198,7 +181,6 @@ async function mountGallery() {
   let aspect = 1;
   let dragOffset = 0;
   let needsRender = true;
-  let pointedAt = -1;
   function resize() {
     const { clientWidth: width, clientHeight: height } = viewport;
     if (!width || !height) return;
@@ -229,18 +211,8 @@ async function mountGallery() {
     if (!event.isPrimary) return;
     pointAt(event);
     if (gesture) dragOffset = THREE.MathUtils.clamp((gesture.x - event.clientX) / 220, -1.2, 1.2);
-    else {
-      pointedAt = pickPanel();
-      canvas.classList.toggle('pointing', pointedAt !== -1);
-      needsRender = true;
-    }
   });
-  canvas.addEventListener('pointerleave', () => {
-    mouse.set(0, 0);
-    pointedAt = -1;
-    canvas.classList.remove('pointing');
-    needsRender = true;
-  });
+  canvas.addEventListener('pointerleave', () => mouse.set(0, 0));
   canvas.addEventListener('pointerup', event => {
     if (gesture?.id !== event.pointerId) return;
     const delta = gesture.x - event.clientX;
@@ -278,26 +250,15 @@ async function mountGallery() {
     haloMaterial.opacity = .47 + Math.sin(t * .75) * .05;
     rings[2].scale.setScalar(1 + Math.sin(t * 1.05) * .025);
 
-    cards.forEach(({ group, border, cover, trim, reflection }, index) => {
+    cards.forEach(({ group, border, cover, trim }, index) => {
       const distance = offset(index - current);
       const depth = Math.abs(distance);
-      const hover = pointedAt === index && !gesture;
       group.position.set(distance * 5.3, .37 + Math.sin(t * 1.3 + index) * .10 - depth * .13, -depth * 2.9);
       group.rotation.y = Math.atan(distance) * -.51;
-      group.scale.setScalar(hover && !still ? 1.035 : 1);
-      cover.material.color.setScalar(THREE.MathUtils.lerp(1, .42, Math.min(depth * (hover ? .25 : .45), 1)));
-      border.material.color.set(games[index].color).multiplyScalar(depth < .5 || hover ? .92 : .31);
+      cover.material.color.setScalar(THREE.MathUtils.lerp(1, .42, Math.min(depth * .45, 1)));
+      border.material.color.set(games[index].color).multiplyScalar(depth < .5 ? .92 : .31);
       trim.material.color.copy(border.material.color);
-      reflection.position.copy(group.position);
-      reflection.position.y = 2 * grid.position.y - group.position.y;
-      reflection.rotation.y = group.rotation.y;
-      reflection.material.opacity = Math.max(0, .16 - depth * .065);
     });
-    const featured = cards[selected].group;
-    guides.position.copy(featured.position);
-    guides.rotation.copy(featured.rotation);
-    guides.scale.copy(featured.scale);
-    guides.material.color.copy(light);
     renderer.render(scene, camera);
   }
 
