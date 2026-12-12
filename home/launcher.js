@@ -1,0 +1,160 @@
+const games = [
+  {
+    name: 'Tidekeepers', art: 'tidekeepers', genre: 'Seafaring sim', color: '#fbc363',
+    description: 'Captain a little fishing boat through the Driftwater Isles, where the weather turns fast and there’s always another harbour over the horizon.',
+    url: 'https://tidekeepers.pages.dev/',
+  },
+  {
+    name: 'Sông Hoa', art: 'song-hoa', genre: 'River adventure', color: '#ffb3c5',
+    description: 'Drift down the River of Blossoms in a lantern-lit boat, past quiet banks and petals floating on the water.',
+    url: 'https://lantern-boat.pages.dev/',
+  },
+  {
+    name: 'Forest Forage', art: 'forest-forage', genre: 'Woodland exploration', color: '#d1dc87',
+    description: 'Leave the trail behind, search the forest floor and see what mushrooms are hiding in the undergrowth.',
+    url: 'https://forest-forage.pages.dev/',
+  },
+  {
+    name: 'Wildframe', art: 'wildframe', genre: 'Wildlife photography', color: '#a7cfed',
+    description: 'Step into the woods with a camera. Find the wildlife, frame the shot and catch the moment before it disappears.',
+    url: 'https://wildlife-photographer.pages.dev/',
+  },
+  {
+    name: 'Jed in Space', art: 'jed-in-space', genre: 'Space adventure', color: '#f5a591',
+    description: 'Trade the familiar ground for the vastness of space in Jed’s off-world adventure.',
+    url: 'http://jedin.space',
+  },
+];
+
+const hero = document.querySelector('.hero');
+const art = hero.querySelector('.hero-art');
+const feature = hero.querySelector('.feature');
+const picker = hero.querySelector('.slide-picker');
+const counter = hero.querySelector('.counter');
+const toggle = hero.querySelector('.toggle');
+const shelf = document.querySelector('.shelf');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const interval = 7500;
+let active = 0;
+let timer;
+let playing = !reduceMotion.matches;
+let hovering = false;
+
+const number = index => String(index + 1).padStart(2, '0');
+const imagePath = game => `/home/art/${game.art}.webp`;
+
+const slides = games.map((game, index) => {
+  const image = new Image();
+  image.alt = '';
+  image.fetchPriority = index === 0 ? 'high' : 'low';
+  image.src = imagePath(game);
+  art.append(image);
+  return image;
+});
+
+const panels = games.map(game => {
+  const panel = document.createElement('div');
+  panel.className = 'feature-panel';
+  panel.innerHTML = `
+    <p class="eyebrow"><span></span> Featured game</p>
+    <h1>${game.name}</h1>
+    <p class="description">${game.description}</p>
+    <a class="play" href="${game.url}"><i aria-hidden="true"></i> Play game <span aria-hidden="true">↗</span></a>
+  `;
+  feature.append(panel);
+  return panel;
+});
+
+const selectors = games.map((game, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Feature ${game.name}`);
+  button.addEventListener('click', () => select(index));
+  picker.append(button);
+  return button;
+});
+
+const cards = games.map((game, index) => {
+  const item = document.createElement('li');
+  item.style.setProperty('--card-accent', game.color);
+  item.innerHTML = `
+    <a class="tile" href="${game.url}">
+      <div class="tile-art">
+        <img src="${imagePath(game)}" alt="" width="768" height="340">
+        <span class="tile-launch" aria-hidden="true">↗</span>
+      </div>
+      <h3>${game.name}</h3>
+      <p>${game.genre}</p>
+    </a>
+  `;
+  const link = item.firstElementChild;
+  const tileArt = link.firstElementChild;
+  tileArt.addEventListener('pointermove', event => {
+    if (!finePointer.matches || reduceMotion.matches) return;
+    const bounds = item.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    link.style.setProperty('--pitch', `${y * -8}deg`);
+    link.style.setProperty('--yaw', `${x * 10}deg`);
+    link.style.setProperty('--shine', `${50 + x * 100}%`);
+  });
+  tileArt.addEventListener('pointerleave', () => {
+    ['--pitch', '--yaw', '--shine'].forEach(property => link.style.removeProperty(property));
+  });
+  link.addEventListener('keydown', event => {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    cards[(index + direction + games.length) % games.length].focus();
+  });
+  shelf.append(item);
+  return link;
+});
+
+function schedule() {
+  clearTimeout(timer);
+  if (playing && !hovering && !hero.contains(document.activeElement) && !document.hidden) {
+    timer = setTimeout(() => select(active + 1), interval);
+  }
+}
+
+function select(index) {
+  if (index !== active) hero.classList.add('has-changed');
+  active = (index + games.length) % games.length;
+  hero.style.setProperty('--accent', games[active].color);
+  slides.forEach((slide, position) => slide.classList.toggle('visible', position === active));
+  panels.forEach((panel, position) => { panel.hidden = position !== active; });
+  selectors.forEach((button, position) => button.setAttribute('aria-pressed', position === active));
+  cards.forEach((card, position) => card.classList.toggle('featured', position === active));
+  counter.textContent = `${number(active)} / ${number(games.length - 1)}`;
+  schedule();
+}
+
+function setPlaying(value) {
+  playing = value;
+  feature.setAttribute('aria-live', value ? 'off' : 'polite');
+  toggle.setAttribute('aria-label', value ? 'Pause slideshow' : 'Start slideshow');
+  toggle.firstElementChild.textContent = value ? 'Ⅱ' : '▶';
+  schedule();
+}
+
+hero.querySelector('.previous').addEventListener('click', () => select(active - 1));
+hero.querySelector('.next').addEventListener('click', () => select(active + 1));
+toggle.addEventListener('click', () => setPlaying(!playing));
+hero.addEventListener('pointerenter', event => {
+  if (event.pointerType !== 'mouse') return;
+  hovering = true;
+  schedule();
+});
+hero.addEventListener('pointerleave', () => {
+  hovering = false;
+  schedule();
+});
+hero.addEventListener('focusin', schedule);
+hero.addEventListener('focusout', () => queueMicrotask(schedule));
+document.addEventListener('visibilitychange', schedule);
+reduceMotion.addEventListener('change', () => setPlaying(!reduceMotion.matches));
+
+select(0);
+setPlaying(playing);

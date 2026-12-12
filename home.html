@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <meta name="description" content="Play five browser games, from the Driftwater Isles to outer space.">
+  <title>JEDIN — Play another world</title>
+  <link rel="preload" href="/home/art/tidekeepers.webp" as="image">
+  <link rel="stylesheet" href="/home/style.css">
+  <script src="/home/launcher.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#home" aria-label="JEDIN home"><span class="brand-mark" aria-hidden="true"></span> JEDIN<span class="brand-period">.</span></a>
+    <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#library">Game Library</a></nav>
+    <span class="platform"><i></i> Browser arcade</span>
+  </header>
+
+  <main id="home">
+    <section class="hero" aria-label="Featured games" aria-roledescription="carousel">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="feature" aria-live="off"></div>
+        <div class="hero-controls">
+          <div class="slide-picker" aria-label="Choose a featured game"></div>
+          <div class="transport">
+            <span class="counter" aria-hidden="true"></span>
+            <button class="control toggle" type="button" aria-label="Pause slideshow"><span aria-hidden="true">Ⅱ</span></button>
+            <button class="control previous" type="button" aria-label="Previous game"><span aria-hidden="true">←</span></button>
+            <button class="control next" type="button" aria-label="Next game"><span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="library" id="library" aria-labelledby="library-title">
+      <div class="library-head">
+        <h2 id="library-title">Game Library<span>.</span></h2>
+        <p><kbd>←</kbd> <kbd>→</kbd> Browse <span aria-hidden="true">/</span> <kbd>↵</kbd> Play</p>
+      </div>
+      <ul class="shelf"></ul>
+      <noscript>
+        <ul class="fallback">
+          <li><a href="https://tidekeepers.pages.dev/">Tidekeepers</a></li>
+          <li><a href="https://lantern-boat.pages.dev/">Sông Hoa</a></li>
+          <li><a href="https://forest-forage.pages.dev/">Forest Forage</a></li>
+          <li><a href="https://wildlife-photographer.pages.dev/">Wildframe</a></li>
+          <li><a href="http://jedin.space">Jed in Space</a></li>
+        </ul>
+      </noscript>
+    </section>
+  </main>
+  <footer><a class="brand" href="#home" aria-label="JEDIN home"><span class="brand-mark" aria-hidden="true"></span> JEDIN<span class="brand-period">.</span></a><a href="#home">Back to top ↑</a></footer>
+</body>
+</html>
