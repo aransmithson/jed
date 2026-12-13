@@ -110,11 +110,6 @@ export function decorateKawaii(T, scene) {
   cloud(0, 4.91, 2.14, .86);
   star(scene, gold, .38, 4.97, 2.56, .235, -.18);
 
-  for (const [i, z] of [-.6, -2.86, -5.05].entries()) {
-    cloud(i % 2 ? 1.90 : -1.85, 3.35, z, .72, i % 2 ? '#ffe4ed' : cream);
-    star(scene, i % 2 ? mint : gold, i % 2 ? -1.52 : 1.59, 3.13, z, .27, i * .25);
-    pill(scene, '#dcabc8', i % 2 ? -1.52 : 1.59, 3.50, z, .013, .54, .013);
-  }
   plush(-2.36, -7.80, 1.06, 'bunny', '#f9bbd0', lilac, .23);
   plush(2.42, -7.83, 1.09, 'bear', '#d3b8f2', mint, -.25);
   // Plush prizes frame the centerpiece without blocking the aisle.

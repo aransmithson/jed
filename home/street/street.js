@@ -1,4 +1,4 @@
-import { buildStreet } from './world.js?v=kawaii';
+import { buildStreet } from './world.js?v=moon-parlor';
 import { makeAmbience } from './ambience.js';
 
 const games = [
@@ -200,7 +200,7 @@ async function init() {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -323,7 +323,7 @@ async function init() {
       camera.position.set(player.x, eyeHeight, player.z);
       camera.rotation.copy(rotation.set(player.pitch, player.yaw + (state === 'intro' ? Math.sin(idle * .45) * .032 : 0), 0));
     }
-    screenGlow.material.opacity = reduceMotion.matches ? .23 : .23 + Math.sin(now * .0036) * .055;
+    screenGlow.material.opacity = reduceMotion.matches ? .115 : .115 + Math.sin(now * .0024) * .025;
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);

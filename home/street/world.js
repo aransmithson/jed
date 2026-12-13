@@ -1,12 +1,15 @@
 import { makeCabinetBuilder } from './cabinet.js';
 import { decorateKawaii } from './kawaii.js';
+import { attractScreen } from './parlor-art.js';
+import { dressParlor, stationWall } from './parlor.js';
+import { batchStaticScenery } from './scenery-batching.js';
 
 export async function buildStreet(T, mobile = false) {
   const scene = new T.Scene();
-  scene.background = new T.Color('#c8a9df');
-  scene.fog = new T.FogExp2('#b6a9d7', .018);
-  scene.add(new T.HemisphereLight('#ffe6ed', '#bba6d6', 1.68));
-  const moon = new T.DirectionalLight('#fff0d9', 1.27);
+  scene.background = new T.Color('#54466e');
+  scene.fog = new T.FogExp2('#736084', .016);
+  scene.add(new T.HemisphereLight('#ffe2da', '#a08baa', 1.02));
+  const moon = new T.DirectionalLight('#d7daff', 1.08);
   moon.position.set(-12, 17, 5);
   moon.castShadow = true;
   moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
@@ -53,7 +56,10 @@ export async function buildStreet(T, mobile = false) {
           float altitude = asin(dir.y);
           float skyHeight = 0.24 + 0.76 * (1.0 - exp(-3.65 * max(altitude, 0.0)));
           vec2 uv = vec2(0.54 + azimuth * 0.41, skyHeight);
-          gl_FragColor = texture2D(skyMap, uv);
+          vec3 cotton = texture2D(skyMap, uv).rgb;
+          float starlight = smoothstep(.75, .97, min(cotton.r, cotton.g));
+          vec3 dusk = cotton * mix(vec3(.16, .078, .21), vec3(.060, .063, .22), skyHeight);
+          gl_FragColor = vec4(mix(dusk, cotton, starlight * .78), 1.);
           #include <colorspace_fragment>
         }`,
     }));
@@ -65,7 +71,11 @@ export async function buildStreet(T, mobile = false) {
     if (!materialCache.has(color)) materialCache.set(color, new T.MeshStandardMaterial({ color, roughness: .9 }));
     return materialCache.get(color);
   };
-  const lit = color => new T.MeshBasicMaterial({ color });
+  const lightMaterials = new Map();
+  const lit = color => {
+    if (!lightMaterials.has(color)) lightMaterials.set(color, new T.MeshBasicMaterial({ color, toneMapped: false }));
+    return lightMaterials.get(color);
+  };
   const obstacles = [];
   const random = (() => {
     let seed = 39211;
@@ -155,13 +165,13 @@ export async function buildStreet(T, mobile = false) {
     return patch;
   }
 
-  const concrete = solid('#edd1cb');
-  const lavenderRoad = solid('#9b86ba');
+  const concrete = solid('#bf9ba3');
+  const lavenderRoad = solid('#635671');
   const pipe = new T.CylinderGeometry(.065, .065, 1, 9);
 
   // The street sits on a raised, model-like slab.
   box(0, -.7, 4, 38, 1.1, 31, '#9b84af');
-  box(0, -.15, 8.2, 37, .22, 10, '#8c77a9');
+  box(0, -.15, 8.2, 37, .22, 10, '#60546c');
   ground(0, -.037, 8.57, 37, 8.15, lavenderRoad);
   box(0, -.04, 3.8, 37, .15, 3.8, '#d7aab1');
   ground(0, .038, 3.8, 37, 3.8, concrete);
@@ -205,7 +215,7 @@ export async function buildStreet(T, mobile = false) {
     bulb('#ffba74', 29, x - .36, 2.94, 5.04, 8);
   }
 
-  for (const [x, w, h, color] of [[-13, 7, 6.4, '#bd9ada'], [-7.7, 3.4, 4.9, '#ebbea8'], [8, 3.7, 5.3, '#98cabc'], [13.5, 7, 7.1, '#d9a6c4']]) {
+  for (const [x, w, h, color] of [[-13, 7, 6.4, '#9c82aa'], [-7.7, 3.4, 4.9, '#bf978c'], [8, 3.7, 5.3, '#87a49e'], [13.5, 7, 7.1, '#aa85a1']]) {
     wall(x, h / 2, -.66, w, h, 5.45, color);
     box(x, h + .05, -.53, w + .28, .24, 5.7, '#f4d9e8');
     box(x, 1.3, 2.1, w - .4, 2.1, .10, '#a488b4');
@@ -240,7 +250,7 @@ export async function buildStreet(T, mobile = false) {
     const x = (random() - .5) * 88;
     const z = -13 - random() * 24;
     const h = 2 + random() * 11;
-    box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#ab9ac3', '#ba9db9', '#9c90c1'][i % 3]);
+    box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#685a7a', '#7d647d', '#625b79'][i % 3]);
   }
 
   // The entry is a real opening in the facade, not a teleport.
@@ -258,8 +268,9 @@ export async function buildStreet(T, mobile = false) {
   if (materials['cloud-mural']) {
     const mural = face(0, 2.015, -8.994, 10.14, 3.98, materials['cloud-mural']);
     mural.material.toneMapped = false;
+    mural.material.color.set('#e9cdd6');
   }
-  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#e7c1dd').castShadow = true;
+  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#aa7987').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#d889b6');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
   box(0, 2.95, 1.84, 10.45, .83, .35, frosting);
@@ -280,10 +291,9 @@ export async function buildStreet(T, mobile = false) {
     for (let i = 0; i < 4; i++) box(direction * (2.05 + i * .86), .55, 1.976, .65, .02, .035, '#a87280');
   }
   box(0, 2.69, 2.07, 2.77, .071, .14, mint);
-  box(0, 3.52, 2.06, 6.63, 1.31, .24, '#d887b5');
-  face(0, 3.52, 2.188, 6.43, 1.22, sign('JEDIN ARCADE', '#7b416c', '#fff0d7', 420)).material.toneMapped = false;
-  bulb('#ffd8bb', 18, 0, 3.71, 3.03, 7);
-  glow(0, 3.58, 2.22, 8.9, 2.8, '#ff8bb5', .18);
+
+  bulb('#ffceb4', 11, 0, 3.2, 3.48, 8);
+
   glow(0, .045, 3.85, 8.3, 4.1, '#ec8ac3', .29, true);
   glow(0, .046, 2.48, 4.32, 3.38, '#83fadb', .21, true);
 
@@ -307,103 +317,90 @@ export async function buildStreet(T, mobile = false) {
   box(5.92, .49, 2.918, .42, .105, .05, '#8e7395');
   glow(5.92, 1.21, 2.975, 1.75, 1.83, '#94f3e9', .18);
 
+  dressParlor(T, { scene, sprite, face, box, sign, solid, lit, obstacles });
   const tiles = sprite(128, 128, ctx => {
-    ctx.fillStyle = '#dfb1d6';
-    ctx.fillRect(0, 0, 128, 128);
-    ['#f9d7dd', '#cfe6db', '#ffedce', '#decef3'].forEach((color, index) => {
-      const x = index % 2 * 64, y = (index >> 1) * 64;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(x + 2, y + 2, 60, 60, 6);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff60';
-      ctx.fillRect(x + 14, y + 10, 34, 2);
-    });
+    ctx.fillStyle = '#a98e94'; ctx.fillRect(0, 0, 128, 128);
+    for (const [i, color] of ['#eed7bb', '#b6d3c2', '#b6d3c2', '#eed7bb'].entries()) {
+      const x = i % 2 * 64, y = (i >> 1) * 64;
+      ctx.fillStyle = color; ctx.fillRect(x + 1, y + 1, 62, 62);
+      for (let fleck = 0; fleck < 29; fleck++) {
+        ctx.fillStyle = fleck % 2 ? '#ffffff27' : '#543d5514';
+        ctx.fillRect(x + random() * 60, y + random() * 60, 1.3, 1);
+      }
+    }
   });
   tiles.wrapS = tiles.wrapT = T.RepeatWrapping;
-  tiles.repeat.set(6, 7);
-  const floor = new T.Mesh(plane, new T.MeshStandardMaterial({ map: tiles, roughness: .88 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.scale.set(10.12, 11, 1);
-  floor.position.set(0, .055, -3.59);
-  scene.add(floor);
-  const rugTile = sprite(128, 128, ctx => {
-    ctx.fillStyle = '#d680b2';
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#f6bcd7';
-    for (const [x, y, r] of [[26, 28, 5], [87, 69, 7], [49, 107, 4]]) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+  tiles.repeat.set(8, 9);
+  ground(0, .055, -3.59, 10.12, 11, new T.MeshStandardMaterial({ map: tiles, roughness: .63 }));
+  const runner = sprite(256, 256, ctx => {
+    ctx.fillStyle = '#98516b'; ctx.fillRect(0, 0, 256, 256);
+    for (const side of [0, 1]) {
+      const edge = side ? 255 : 0, inward = side ? -1 : 1;
+      for (const [offset, width] of [[9, 4], [18, 1]]) {
+        ctx.fillStyle = '#f3c5a3'; ctx.fillRect(edge + inward * offset, 0, inward * width, 256);
+      }
+    }
+    for (const [x, y, r] of [[72, 55, 4], [168, 147, 5], [125, 231, 3]]) {
+      ctx.fillStyle = '#c68c91'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .7, y);
+      ctx.lineTo(x, y + r); ctx.lineTo(x - r * .7, y); ctx.fill();
     }
   });
-  rugTile.wrapT = T.RepeatWrapping;
-  rugTile.repeat.y = 6;
-  ground(0, .076, -3.1, 2.24, 9.2, new T.MeshStandardMaterial({ map: rugTile, roughness: 1 }));
-  for (let i = 0; i < 8; i++) {
-    const z = 1.04 - i * 1.14;
-    for (const x of [-1.12, 1.12]) box(x, .077, z, .045, .012, .54, i % 2 ? mint : pink);
+  runner.wrapT = T.RepeatWrapping; runner.repeat.y = 4.4;
+  ground(0, .071, -3.13, 2.48, 9.40, new T.MeshStandardMaterial({ map: runner, roughness: .97 }));
+  for (const z of [1.42, -1.65, -4.6, -7.64]) {
+    box(0, 3.84, z, 9.99, .16, .21, '#985f70');
+    box(0, 3.75, z, 9.98, .035, .24, '#e8b49e');
   }
-  for (const z of [.32, -2.6, -5.5, -8.32]) {
-    box(0, 3.68, z, 9.9, .3, .18, '#d59dc7');
-    box(0, 3.5, z, 1.67, .08, .24, amber);
-    glow(0, 3.44, z + .1, 3.3, .58, '#ffe4b9', .16);
+  for (const side of [-1, 1]) {
+    const x = side * 4.96;
+    box(x, .48, -3.52, .11, .86, 10.76, '#ac657b');
+    box(x, .91, -3.52, .15, .10, 10.76, '#f4bb9b');
+    box(x, 3.58, -3.52, .21, .22, 10.76, '#ab677e');
+    box(x - side * .08, 3.47, -3.52, .13, .04, 10.76, amber);
+    const band = face(x - side * .016, 2.50, -3.58, 10.76, 1.74, stationWall(sprite, side));
+    band.rotation.y = -side * Math.PI / 2;
+    band.material.color.set('#ebcdd0');
   }
-  for (const x of [-4.96, 4.96]) {
-    box(x, .22, -3.5, .12, .31, 10.7, '#ca8eb4');
-    box(x, 1.03, -3.5, .13, .093, 10.7, '#fff1d3');
-    for (const z of [-.38, -3.9, -7.3]) {
-      box(x, 2.55, z, .07, .25, .38, '#ca8db8');
-      box(x * .984, 2.59, z, .04, .10, .24, amber);
-      glow(x * .973, 2.55, z, .88, .53, '#febb83', .16).rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
-    }
-  }
-  bulb('#ffd6e7', 17, 0, 3.04, -.9, 9);
-  bulb('#ffe7bb', 14, -.04, 3.32, -4.13, 8.8);
-  bulb('#f2fff2', 12, 0, 2.64, -6.55, 7.5);
+  bulb('#ffdfba', 9.0, -2.42, 2.99, -.34, 8.5);
+  bulb('#ffe4c8', 10.5, 2.02, 3.04, -3.12, 9);
+  bulb('#ffe5b2', 10.0, -.62, 2.98, -6.25, 7.8);
 
-  const screenTexture = active => sprite(320, 200, ctx => {
-    ctx.fillStyle = active ? '#463357' : '#645278';
-    ctx.fillRect(0, 0, 320, 200);
-    ctx.fillStyle = active ? '#6b4a7d' : '#82709a';
-    for (let y = 0; y < 200; y += 5) ctx.fillRect(0, y, 320, 1);
-    ctx.strokeStyle = active ? '#ffe8b9' : '#dcc6e8';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(11, 11, 298, 178);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = active ? '#ffe8b9' : '#f0d6eb';
-    ctx.font = '900 43px monospace';
-    ctx.fillText(active ? 'JEDIN' : 'ARCADE', 160, 99);
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(active ? 'PRESS E TO PLAY' : 'STANDBY', 160, 144);
-  });
-  const standby = screenTexture(false);
-  const activeScreen = screenTexture(true);
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, sign, box, materials });
-  for (let i = 0; i < 3; i++) {
-    const lanes = [
-      { x: -4.35, z: -.3 - i * 2.5, rot: Math.PI / 2, color: ['#e6a2bf', '#b69adf', '#8dccbe'][i], name: ['RALLY', 'ORBIT', 'METEOR'][i] },
-      { x: 4.35, z: -.6 - i * 2.5, rot: -Math.PI / 2, color: ['#a1bfe6', '#e8b993', '#d89cc8'][i], name: ['BONUS', 'HI-SCORE', 'VECTOR'][i] },
-    ];
-    for (const lane of lanes) {
-      arcadeCabinet({ ...lane, texture: standby });
-      obstacles.push([lane.x - .64, lane.x + .64, lane.z - .62, lane.z + .62]);
+  const shadowMap = sprite(96, 96, ctx => {
+    const g = ctx.createRadialGradient(48, 48, 7, 48, 48, 47);
+    g.addColorStop(0, '#47324da6'); g.addColorStop(.60, '#5038516e'); g.addColorStop(1, '#50385100');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 96, 96);
+  });
+  const contact = new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false, toneMapped: false });
+  ground(-3.47, .067, -.24, 2.53, 2.42, contact);
+  const stoolRim = new T.CylinderGeometry(.275, .256, .048, 28);
+  const stoolSeat = new T.CylinderGeometry(.260, .273, .075, 28);
+  const stoolBase = new T.CylinderGeometry(.205, .255, .055, 24);
+  const lanes = [
+    { x: -3.68, z: -2.98, rot: .82, theme: 'rally' },
+    { x: -3.62, z: -5.46, rot: .77, theme: 'orbit' },
+    { x: 3.68, z: -.26, rot: -.87, theme: 'pop' },
+    { x: 3.68, z: -2.86, rot: -.82, theme: 'wave' },
+    { x: 3.62, z: -5.46, rot: -.77, theme: 'bloom' },
+  ];
+  for (const lane of lanes) {
+    arcadeCabinet({ ...lane, texture: attractScreen(sprite, lane.theme) });
+    obstacles.push([lane.x - .75, lane.x + .75, lane.z - .78, lane.z + .78]);
+    ground(lane.x, .064, lane.z, 2.16, 1.98, contact);
+    const x = lane.x + Math.sin(lane.rot) * 1.15, z = lane.z + Math.cos(lane.rot) * 1.15;
+    ground(x, .064, z, .83, .70, contact);
+    box(x, .30, z, .10, .49, .10, '#9a777c');
+    for (const [geo, y, color] of [[stoolBase, .115, '#947782'], [stoolRim, .54, '#f9d09e'], [stoolSeat, .601, '#bb6e80']]) {
+      const seat = new T.Mesh(geo, solid(color)); seat.position.set(x, y, z); scene.add(seat);
     }
+    obstacles.push([x - .24, x + .24, z - .24, z + .24]);
   }
-  const screen = arcadeCabinet({ x: 0, z: -7.68, rot: 0, color: '#96daca', name: 'JEDIN', texture: activeScreen, active: true });
-  obstacles.push([-.88, .88, -8.33, -7.05]);
-  const screenGlow = glow(0, 1.75, -7.20, 3.65, 2.95, '#72ffdc', .24);
-  glow(0, .092, -6.84, 4.5, 3.2, '#68ffd4', .30, true);
-  for (const x of [-2.83, 2.83]) {
-    for (const z of [-1.7, -4.2, -6.7]) {
-      box(x, .32, z, .14, .53, .14, '#b78aad');
-      const seat = new T.Mesh(new T.CylinderGeometry(.28, .265, .14, 24), solid('#e8a1bf'));
-      seat.position.set(x, .60, z);
-      scene.add(seat);
-      obstacles.push([x - .23, x + .23, z - .23, z + .23]);
-    }
-  }
+  const screen = arcadeCabinet({ x: 0, z: -7.68, rot: 0, theme: 'luna', texture: attractScreen(sprite, 'luna', true), active: true });
+  obstacles.push([-.88, .88, -8.33, -7.05], [-1.66, 1.66, -8.66, -8.11]);
+  ground(0, .079, -7.69, 2.64, 2.30, contact);
+  const screenGlow = glow(0, 1.67, -7.27, 2.28, 1.45, '#ffd4a0', .12);
   obstacles.push(...decorateKawaii(T, scene));
+  batchStaticScenery(T, scene);
   scene.updateMatrixWorld(true);
   return { scene, obstacles, screen, screenGlow };
 }
