@@ -5,6 +5,8 @@ export function makeAmbience() {
   let indoor;
   let enabled = false;
   let inside = false;
+  let quiet = false;
+  let retreatLevel;
   const banks = [];
   let lastX, lastZ, lastYaw;
 
@@ -42,6 +44,12 @@ export function makeAmbience() {
     level = gain(0, context.destination);
     outdoor = gain(1, level);
     indoor = gain(0, level);
+    retreatLevel=gain(0,context.destination);
+    filtered(noise(7),520,.13,retreatLevel);
+    for(const hz of [130.81,196,293.66]){
+      const air=context.createOscillator();air.type='sine';air.frequency.value=hz;
+      air.connect(gain(.022,retreatLevel));air.start();
+    }
     filtered(noise(5), 900, .19, outdoor);
     filtered(noise(8), 92, .23, outdoor);
     filtered(noise(4), 180, .11, indoor);
@@ -156,11 +164,21 @@ export function makeAmbience() {
       await context.resume();
       enabled = !enabled;
       const now = context.currentTime;
-      level.gain.setTargetAtTime(enabled ? .48 : 0, now, .12);
+      level.gain.setTargetAtTime(enabled && !quiet ? .48 : 0, now, .12);
+      retreatLevel.gain.setTargetAtTime(enabled && quiet ? .32 : 0,now,.3);
       inside = !nextInside;
       setLocation(nextInside);
       return enabled;
     },
+    setQuiet(next) {
+      if (quiet === next) return;
+      quiet=next;
+      if(context){
+        level.gain.setTargetAtTime(enabled && !quiet ? .48 : 0,context.currentTime,.32);
+        retreatLevel.gain.setTargetAtTime(enabled && quiet ? .32 : 0,context.currentTime,.55);
+      }
+    },
+    podAudio(inPod) { if(context)retreatLevel.gain.setTargetAtTime(enabled && quiet && !inPod ? .32 : 0,context.currentTime,.22); },
     position, coinSound,
     tokenTap(index) {
       if(enabled && context) ring([[0,1510+index*53],[.028,2140+index*41]]);

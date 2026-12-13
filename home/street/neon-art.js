@@ -123,3 +123,14 @@ export function arcadeCarpet(sprite) {
     }
   });
 }
+export function gamePoster(sprite,game,image,tagline) {
+  return sprite(400,560,ctx=>{
+    ctx.fillStyle=ink;ctx.fillRect(0,0,400,560);cover(ctx,image,400,560);
+    ctx.fillStyle=gradient(ctx,240,560,[[0,'#09061b00'],[.53,'#0d091fcb'],[1,'#0d091f']]);ctx.fillRect(0,0,400,560);
+    ctx.strokeStyle=game.color;ctx.lineWidth=6;ctx.strokeRect(8,8,384,544);
+    ctx.font='bold 20px monospace';ctx.fillStyle='#111423';ctx.fillRect(18,18,136,35);
+    ctx.fillStyle=game.color;ctx.fillText('JEDIN PLAY',23,43);
+    ctx.font='italic 900 52px Arial';ctx.fillStyle='#fff9df';ctx.fillText(game.title.toUpperCase(),24,443,350);
+    ctx.fillStyle=game.color;ctx.fillRect(24,457,98,4);ctx.font='bold 23px Arial';ctx.fillText(tagline,24,500,350);
+  });
+}

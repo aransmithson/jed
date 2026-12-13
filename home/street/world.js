@@ -1,8 +1,9 @@
-import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=jed';
+import { buildQuietRoom, threshold } from './quiet-room.js';
+import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeChangeScene } from './change-scene.js?v=jed';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
 import { lineup } from './arcade-lineup.js?v=change';
-import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=change';
+import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=relax';
 import { batchStaticScenery } from './scenery-batching.js';
 
 export async function buildStreet(T, mobile = false) {
@@ -248,6 +249,7 @@ export async function buildStreet(T, mobile = false) {
   for (let i = 0; i < 32; i++) {
     const x = (random() - .5) * 88;
     const z = -13 - random() * 24;
+    if (Math.abs(x)<9 && z>-27) continue;
     const h = 2 + random() * 11;
     box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#685a7a', '#7d647d', '#625b79'][i % 3]);
   }
@@ -263,8 +265,15 @@ export async function buildStreet(T, mobile = false) {
   plaster.bumpScale = .012;
   wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
-  wall(0, 2.02, -9.13, 10.3, 4.0, .25, '#33234a');
-  face(0, 2.015, -8.994, 10.14, 3.98, horizonMural(sprite)).material.toneMapped = false;
+  const mural=horizonMural(sprite);
+  const openingLeft=threshold.x-threshold.halfWidth, openingRight=threshold.x+threshold.halfWidth;
+  for(const [left,right] of [[-5.15,openingLeft],[openingRight,5.15]]){
+    const w=right-left, center=(left+right)/2;
+    wall(center,2.02,threshold.z,w,4,.25,'#33234a');
+    const segment=mural.clone();segment.offset.x=(left+5.15)/10.3;segment.repeat.x=w/10.3;segment.needsUpdate=true;
+    face(center,2.015,-8.994,w,3.98,segment).material.toneMapped=false;
+  }
+  box(threshold.x,3.36,threshold.z,threshold.halfWidth*2,1.34,.25,'#33234a');
   box(0, 4.02, -3.59, 10.6, .29, 11.53, '#201a31').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#46315d');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
@@ -352,9 +361,14 @@ export async function buildStreet(T, mobile = false) {
 
   furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles });
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, box, materials });
-  const cabinets = await Promise.all(lineup.map(async game => {
+  const cabinets = await Promise.all(lineup.map(async (game,index) => {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
     const image = await new T.ImageLoader().loadAsync(url.href).catch(() => null);
+    const side=index%2?1:-1, pz=game.z-1.42;
+    box(side*4.93,1.81,pz,.055,1.36,.92,'#211c30');
+    const copy=['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Frame the wild.','Beyond the atmosphere.','Drift among the koi.'];
+    const ad=face(side*4.89,1.81,pz,.85,1.28,gamePoster(sprite,game,image,copy[index]));
+    ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
     const prints = cabinetPrints(sprite, game, image);
     const { screen, slot } = arcadeCabinet(game, prints);
     const { x, z, rot, color } = game;
@@ -363,7 +377,8 @@ export async function buildStreet(T, mobile = false) {
     return { game, screen, slot };
   }));
   batchStaticScenery(T, scene);
+  const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit});
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene };
+  return { scene, obstacles, cabinets, changeScene, quietRoom };
 }

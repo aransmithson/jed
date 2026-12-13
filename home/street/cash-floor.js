@@ -28,10 +28,11 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   obstacles.push([-1.62,1.62,z-.59,z+.67]);
   // Register with a sloped keypad, receipt roll and green vacuum-fluorescent display.
   box(-.70,1.25,z,.75,.16,.50,'#afa48e');
-  box(-.70,1.39,z-.085,.67,.19,.32,'#978e87');
-  box(-.71,1.43,z+.095,.64,.07,.24,'#504853').rotation.x = .15;
+  const keypad=new T.Group(); keypad.position.set(-.70,0,z-.17); keypad.rotation.y=Math.PI; scene.add(keypad);
+  box(0,1.39,-.085,.67,.19,.32,'#978e87',keypad);
+  box(-.01,1.43,.095,.64,.07,.24,'#504853',keypad).rotation.x=.15;
   for (let row=0;row<3;row++) for(let col=0;col<5;col++)
-    box(-.90+col*.090,1.467-row*.008,z+.04+row*.066,.054,.023,.047,col===4?gold:'#ddd4bf');
+    box(-.20+col*.090,1.467-row*.008,.04+row*.066,.054,.023,.047,col===4?gold:'#ddd4bf',keypad);
   box(-.70,1.58,z-.16,.59,.21,.13,dark);
   box(-.99,1.50,z-.12,.087,.085,.02,'#f3e6cc').rotation.x=-.29;
   // Empty felt-lined payout tray, sized for two rows of three tokens.
@@ -52,7 +53,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   face(0,2.91,z-.269,2.58,.56,print).material.toneMapped=false;
   bulb('#ffce85',11,0,2.60,z+.36,5);
   // Paired vintage hi-fi speakers, complete with woofer cones and tweeters.
-  for(const x of [-2.69,2.69]){
+  for(const x of [-3.12,-2.25]){
     box(x,1.00,-8.51,.70,1.83,.60,wood);
     box(x,1.02,-8.195,.61,1.67,.044,'#221f2b');
     for(const [y,r] of [[.72,.225],[1.41,.121]]){
@@ -77,20 +78,6 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   round(2.16,.78,.99,.052,.012,.052,steel);
   box(2.03,.607,1.04,.13,.016,.18,'#79dfcd').rotation.y=.26;
   obstacles.push([1.89,2.37,.75,1.23]);
-  // Fluorescent show bills occupy the wall bays between machines.
-  const posters=[['LASER','LEAGUE','#fa4e85'],['MIDNIGHT','MIXTAPE','#3dd4e4'],['HIGH','SCORE','#ffb849'],['NIGHT','SHIFT','#c180ff']];
-  for(const [i,[a,b,color]] of posters.entries()){
-    const side=i%2 ? 1 : -1, pz=i<2?-2.0:-5.0;
-    box(side*4.93,1.79,pz,.06,1.29,.88,dark);
-    const poster=sprite(256,384,ctx=>{
-      ctx.fillStyle='#1e1530';ctx.fillRect(0,0,256,384);ctx.fillStyle=color;
-      for(let n=0;n<13;n++){ctx.save();ctx.translate(128,182);ctx.rotate(n*.17);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(-70+n*3,-70+n*3,140-n*6,140-n*6);ctx.restore();}
-      ctx.font='italic 900 48px Arial';ctx.textAlign='center';ctx.fillText(a,128,76,234);ctx.fillText(b,128,319,234);
-      ctx.fillRect(18,340,220,6);ctx.fillRect(18,355,138,2);
-    });
-    const frame=face(side*4.89,1.79,pz,.79,1.18,poster);
-    frame.rotation.y=-side*Math.PI/2;frame.material.toneMapped=false;
-  }
   // The brass bell is within reach on the countertop.
   round(.08,1.19,z+.16,.118,.045,.118,dark);
   const bell=new T.Mesh(new T.SphereGeometry(.093,20,12,0,Math.PI*2,0,Math.PI/2),solid(gold));

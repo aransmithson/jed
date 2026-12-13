@@ -159,3 +159,20 @@ kbd { font: .8em ui-monospace, monospace; display: inline-grid; place-items: cen
 @keyframes till-note { 0% { opacity:0;transform:translateX(-14px) rotate(-12deg); } 35%,55% { opacity:1;transform:rotate(-5deg); } 100% { opacity:0;transform:translateX(30px) rotate(5deg) scale(.8); } }
 @keyframes till-token { from { opacity:0;transform:translate(-10px,-9px) rotate(-100deg); } to { opacity:1;transform:none; } }
 @media(prefers-reduced-motion:reduce){.arcade-note,.payout-coins i{animation:none;}}
+@font-face { font-family:Allura; src:url('./allura.ttf') format('truetype'); font-display:swap; }
+.pod-library { padding:0;width:min(680px,92vw);max-height:88svh;overflow:auto;border:1px solid #bdd9d67d;border-radius:20px;background:linear-gradient(135deg,#20363ef5,#27283ff5);color:#eff4ea;box-shadow:0 24px 90px #0a132450; }
+.pod-library::backdrop { background:#18273466; }
+.pod-sheet { padding:clamp(18px,4vw,36px); }
+.pod-sheet header,.pod-playback nav { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.pod-title { margin:0; font:normal clamp(1.8rem,5vw,2.7rem)/1.08 Georgia,serif;letter-spacing:-.035em; }
+.pod-sheet button,.pod-youtube { color:#e5f2ed;background:transparent;border:1px solid #8bb0ac75;border-radius:8px;padding:10px 13px;min-height:44px;font:inherit; }
+.pod-leave { flex-shrink:0; }
+.pod-films { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:24px; }
+.pod-films button { text-align:left;display:grid;align-content:center;gap:6px;min-height:83px;background:#b5e3d909; }
+.pod-sheet button:hover,.pod-youtube:hover,.pod-sheet :focus-visible { background:#9fe2d71d;border-color:#b3e4d8; }
+.pod-films strong { font:normal 1.2rem/1.16 Georgia,serif; }
+.pod-films span { font-size:.86rem;color:#bbcece; }
+.pod-player { margin:18px 0 12px;aspect-ratio:16/9;background:#141f27; }
+.pod-player iframe { display:block;width:100%;height:100%;border:0; }
+.pod-other { margin-top:14px; }
+@media(max-width:520px){.pod-films {grid-template-columns:1fr}.pod-films button{min-height:62px}.pod-playback nav{flex-wrap:wrap}.pod-sheet header{align-items:start}}

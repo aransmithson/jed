@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101023">
   <meta name="description" content="Walk into a 1980s neon arcade and play six JEDIN games on their own machines.">
   <title>JEDIN / Arcade Street</title>
-  <link rel="stylesheet" href="./street/street.css?v=jed">
-  <script type="module" src="./street/street.js?v=jed"></script>
+  <link rel="stylesheet" href="./street/street.css?v=relax">
+  <script type="module" src="./street/street.js?v=relax"></script>
 </head>
 <body>
   <main class="experience">
@@ -48,8 +48,16 @@
         <div class="library-till"><p class="menu-wallet" role="status"></p><button type="button" class="exchange"></button></div>
         <div class="till-animation" aria-hidden="true" hidden><i class="arcade-note">1</i><div class="payout-coins"></div></div>
         <div class="cartridges"></div>
+        <button class="flat-retreat back" type="button" hidden>Relaxation videos</button>
         <p class="crt-help">↑ ↓ ← → Select <span>·</span> Enter Play <span>·</span> Esc Back</p>
       </div>
+    </dialog>
+    <dialog class="pod-library" aria-labelledby="pod-library-title">
+      <section class="pod-sheet">
+        <header><h2 id="pod-library-title" class="pod-title"></h2><button class="pod-leave" type="button">Leave pod</button></header>
+        <div class="pod-choice"><div class="pod-films"></div><button class="pod-other" type="button" hidden></button></div>
+        <div class="pod-playback" hidden><div class="pod-player"></div><nav><button class="pod-again" type="button">Choose another video</button><a class="pod-youtube" target="_blank" rel="noopener">Watch on YouTube ↗</a></nav></div>
+      </section>
     </dialog>
     <noscript><p class="noscript"><a href="/home">Open the classic game library</a></p></noscript>
   </main>

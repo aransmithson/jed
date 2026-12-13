@@ -1,8 +1,10 @@
+import { createPodLibrary } from './pod-library.js';
+import { insideRetreat, threshold } from './quiet-room.js';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
-import { buildStreet } from './world.js?v=jed';
-import { makeAmbience } from './ambience.js?v=jed';
+import { buildStreet } from './world.js?v=relax';
+import { makeAmbience } from './ambience.js?v=relax';
 import { lineup } from './arcade-lineup.js?v=change';
-import { cashier, coinsPerNote } from './cash-floor.js?v=jed';
+import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeCoinShot } from './coin-shot.js';
 
 const $ = selector => document.querySelector(selector);
@@ -149,6 +151,18 @@ const eyeHeight = 1.63;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const player = { x: .19, z: 11.75, yaw: .016, pitch: -.04 };
 const ambience = makeAmbience();
+let seatedPod=null, seatingTime=0;
+const flatRetreat=$('.flat-retreat');
+const podLibrary=createPodLibrary(()=>{
+  if(state==='pod-flat'){state='menu';flatRetreat.focus();return;}
+  if(state!=='pod-view')return;
+  runtime?.quietRoom.exit();ambience.podAudio(false);seatedPod=null;resetInput();state='walk';walking(true);requestLook();
+  interact.focus({preventScroll:true});
+});
+flatRetreat.addEventListener('click',()=>{
+  if(state!=='menu'||handoff)return;
+  state='pod-flat';podLibrary.open('Meditate',true);
+});
 
 sound?.addEventListener('click', async () => {
   sound.disabled = true;
@@ -180,11 +194,15 @@ function guide() {
   const dx = player.x - cashier.x, dz = player.z - cashier.z;
   const atTill = Math.abs(dx) < 1.85 && dz > .5 && dz < 2.60
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
-  target = atTill ? cashier : best;
+  const retreatTarget=runtime.quietRoom.target(player);
+  target = retreatTarget || (atTill ? cashier : best);
   let action = '';
-  if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
+  if (retreatTarget?.kind==='door') action=insideRetreat(player.z)?'Open door to arcade':'Open Relax door';
+  else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
+  else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
-  const hint = atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Go through the arcade entrance.'
+  const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
+  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Go through the arcade entrance.'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   const message = performance.now() < noticeUntil ? notice : action ? '' : hint;
   if (objective.textContent !== message) objective.textContent = message;
@@ -219,7 +237,7 @@ start.addEventListener('click', () => {
 });
 
 function openMenu() {
-  if (handoff || state === 'menu' || state === 'zoom') return;
+  if (handoff || (state !== 'intro' && state !== 'walk')) return;
   previous = state;
   state = 'menu';
   walking(false);
@@ -231,6 +249,12 @@ function openMenu() {
 
 function interactHere() {
   if (state !== 'walk' || interact.hidden) return;
+  if (target?.kind==='door') {runtime.quietRoom.openDoor();guide();return;}
+  if (target?.kind==='pod') {
+    seatedPod=target; seatingTime=0;state='pod-entry';walking(false);resetInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    runtime.quietRoom.enter(seatedPod,runtime.camera);return;
+  }
   if (target === cashier) changeNote();
   else if (target) startPlay(target.game, false);
 }
@@ -335,13 +359,13 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene } = await buildStreet(T, coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom } = await buildStreet(T, coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  runtime = { canvas, camera, cabinets, changeScene, shot: makeCoinShot(T,camera) };
+  runtime = { canvas, camera, cabinets, changeScene, quietRoom, shot: makeCoinShot(T,camera) };
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
@@ -376,7 +400,7 @@ async function init() {
 
   function canStand(x, z) {
     const r = .25;
-    return x > -17.8 && x < 17.8 && z > -8.85 && z < 13.65
+    return x > -17.8 && x < 17.8 && z < 13.65 && quietRoom.canStand(x,z,player.z)
       && !obstacles.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
   }
 
@@ -400,6 +424,8 @@ async function init() {
     walking(false);
     if (document.pointerLockElement) document.exitPointerLock();
     renderer.setAnimationLoop(null);
+    if(seatedPod){state='intro';seatedPod=null;quietRoom.exit();podLibrary.close();}
+    flatRetreat.hidden=false;ambience.setQuiet(false);
     if (handoff) settleChange();
     walking(false);
     runtime = undefined;
@@ -422,9 +448,18 @@ async function init() {
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
-    if (document.hidden || state === 'menu') return;
+    if (document.hidden || state === 'menu' || state==='pod-view' || state==='pod-flat') return;
+    quietRoom.update(dt,player,reduceMotion.matches);
+    if (state==='pod-entry') {
+      seatingTime=reduceMotion.matches?1.21:seatingTime+dt;
+      quietRoom.seatCamera(camera,seatingTime);
+      renderer.render(scene,camera);
+      if(seatingTime>=1.20){state='pod-view';ambience.podAudio(true);podLibrary.open(seatedPod.label);}
+      return;
+    }
     if (state === 'walk' && !handoff?.atCounter) {
-      move(dt); guide(); ambience.position(player.x, player.z, player.yaw);
+      move(dt); guide(); const retreat=insideRetreat(player.z);
+      money.hidden=retreat; ambience.setQuiet(retreat); ambience.position(player.x, player.z, player.yaw);
     }
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
     if (handoff?.atCounter) { renderer.render(scene,camera); return; }
@@ -444,6 +479,7 @@ async function init() {
 
 start.addEventListener('click', () => { if (!runtime) openMenu(); });
 init().catch(() => {
+  flatRetreat.hidden = false;
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
   start.disabled = false;
   start.textContent = 'Open game library';
