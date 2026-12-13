@@ -1,0 +1,122 @@
+@font-face {
+  font-family: Barlow;
+  src: url('../fonts/barlow.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../fonts/barlow-condensed.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Press Start';
+  src: url('./press-start.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #fff5de;
+  --amber: #ffc978;
+  --cyan: #a4ffdf;
+  --night: #101524;
+  --pixel: 'Press Start', ui-monospace, monospace;
+  font: 16px Barlow, sans-serif;
+  background: var(--night);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; overscroll-behavior: none; }
+a { color: inherit; text-decoration: none; }
+button { color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 5px; }
+[hidden] { display: none !important; }
+.experience { min-height: 100svh; isolation: isolate; position: relative; overflow: clip; }
+.world {
+  position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(30deg,#171321 5%,#172639 65%,#202740);
+}
+.world canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px clamp(16px, 4vw, 58px); position: absolute; z-index: 1; inset: 0 0 auto; pointer-events: none; }
+.topbar > * { pointer-events: auto; }
+.wordmark { font: 800 34px/.9 'Barlow Condensed', Impact, sans-serif; text-shadow: 0 2px 8px #000; }
+.wordmark span, h1 span { color: var(--amber); }
+.browse, .interact, .touch button {
+  min-height: 45px; padding: 0 14px; border: 1px solid #fff2d371;
+  background: #131829ee;
+}
+.browse:hover, .interact:hover, .touch button:active { border-color: var(--amber); }
+.intro {
+  position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column;
+  justify-content: end; align-items: start; padding: 85px clamp(20px, 5vw, 85px) clamp(24px, 6vh, 76px);
+  background: linear-gradient(0deg,#101322ed,transparent 62%), linear-gradient(90deg,#101322af, transparent 64%);
+}
+.intro h1 {
+  margin: 0; font: 800 clamp(4.5rem, 10vw, 10rem)/.78 'Barlow Condensed', Impact, sans-serif;
+  text-transform: uppercase; letter-spacing: -.035em; text-shadow: 0 8px 36px #141021aa;
+}
+.instructions { margin: 20px 0 16px; font-size: clamp(1rem,2vw,1.32rem); }
+.start {
+  pointer-events: auto; min-height: 50px; padding: 0 18px; border: 0;
+  background: var(--amber); color: #211624; font: 800 1.3rem/1 'Barlow Condensed', Impact, sans-serif;
+  text-transform: uppercase; letter-spacing: .05em; box-shadow: 5px 5px #1b1429;
+}
+.start:hover:not(:disabled) { background: var(--ink); }
+.start:disabled { opacity: .7; cursor: wait; }
+.key-guide, .touch-guide { margin: 16px 0 0; font-size: .9rem; color: #e6e6ee; }
+.key-guide span { color: var(--amber); margin: 0 4px; }
+.touch-guide { display: none; }
+kbd { font: .8em ui-monospace, monospace; display: inline-grid; place-items: center; border: 1px solid #ffefca72; min-width: 20px; height: 21px; padding-inline: 3px; }
+.crosshair { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: 12px; height: 12px; border: 1px solid #fff0bdbe; border-radius: 50%; pointer-events: none; }
+.hud { position: fixed; inset: auto 14px max(22px, env(safe-area-inset-bottom)); text-align: center; pointer-events: none; }
+.objective { display: table; margin: 0 auto; padding: 8px 13px; background: #101525e8; text-shadow: 0 1px 2px #000; }
+.interact { pointer-events: auto; margin-top: 10px; color: var(--ink); border-color: var(--amber); }
+.interact kbd { margin-right: 5px; }
+.touch {
+  position: fixed; right: 14px; bottom: max(16px,env(safe-area-inset-bottom)); display: grid;
+  grid-template-columns: repeat(3, 43px); gap: 3px;
+}
+.touch button { min-height: 43px; padding: 0; touch-action: none; }
+.touch button:first-child { grid-column: 2; }
+.touch button:nth-child(2) { grid-column: 1; }
+.noscript { position: absolute; z-index: 3; inset: auto 20px 16px; }
+
+.cabinet {
+  position: fixed; inset: 0; margin: 0; max-width: none; max-height: none;
+  width: 100%; height: 100%; border: 0; padding: 0;
+  background: #11172c; color: #e7ffed; overflow: auto;
+}
+.cabinet::backdrop { background: transparent; }
+.crt {
+  min-height: 100%; padding: clamp(20px, 5vw, 74px); display: grid; align-content: center;
+  gap: clamp(14px, 3vh, 27px); max-width: 1320px; margin-inline: auto;
+}
+.crt::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: repeating-linear-gradient(0deg,#04102222 0 1px, transparent 1px 4px);
+}
+.crt-header { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
+.crt-brand, .crt-help { font: .59rem/1.7 var(--pixel); color: var(--cyan); margin: 0; }
+.crt h2 { color: var(--ink); font: clamp(1.1rem, 4vw, 2.45rem)/1.45 var(--pixel); margin: 11px 0 0; text-shadow: 3px 4px #8b3e6c; text-transform: uppercase; }
+.back { font: .62rem/1.4 var(--pixel); min-height: 44px; background: #212943; border: 2px solid #59647d; padding: 0 12px; white-space: nowrap; }
+.back:hover { border-color: var(--cyan); }
+.cartridges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(9px, 1.6vw, 21px); }
+.cartridge { min-width: 0; border: 3px solid #526178; background: #1e2940; display: grid; gap: 10px; padding: 7px; }
+.cartridge:is(:hover,:focus-visible) { border-color: var(--cyan); outline-offset: 2px; }
+.cartridge img { width: 100%; aspect-ratio: 2.25; object-fit: cover; display: block; image-rendering: pixelated; background: #30324c; }
+.cartridge span { font: clamp(.56rem, 1.02vw, .88rem)/1.55 var(--pixel); padding: 0 2px 5px; }
+.crt-help span { color: var(--amber); }
+@media (pointer: coarse) {
+  .key-guide, .crt-help { display: none; }
+  .touch-guide { display: block; }
+  .hud { text-align: left; right: 155px; }
+  .objective { margin: 0; font-size: .9rem; }
+  .interact kbd { display: none; }
+}
+@media (max-width: 620px) {
+  .cartridges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cartridge span { font-size: .54rem; line-height: 1.65; }
+  .crt-brand { font-size: .52rem; }
+  .intro h1 { font-size: clamp(3.75rem, 15vw, 6.5rem); }
+}

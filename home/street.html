@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121823">
+  <meta name="description" content="Walk into an after-dark arcade and play the JEDIN collection.">
+  <title>JEDIN / Arcade Street</title>
+  <link rel="stylesheet" href="./street/street.css">
+  <script type="module" src="./street/street.js"></script>
+</head>
+<body>
+  <main class="experience">
+    <div class="world" aria-label="Arcade Street 3D scene"></div>
+    <header class="topbar">
+      <a href="/home" class="wordmark">JEDIN<span>.</span></a>
+      <button type="button" class="browse">Game library</button>
+    </header>
+    <div class="crosshair" aria-hidden="true" hidden></div>
+    <div class="hud" hidden>
+      <p class="objective" role="status">Go through the arcade entrance.</p>
+      <button type="button" class="interact" hidden><kbd>E</kbd> Use cabinet</button>
+    </div>
+    <div class="touch" hidden>
+      <button type="button" data-move="KeyW" aria-label="Move forward">▲</button>
+      <button type="button" data-move="KeyA" aria-label="Move left">◀</button>
+      <button type="button" data-move="KeyS" aria-label="Move backward">▼</button>
+      <button type="button" data-move="KeyD" aria-label="Move right">▶</button>
+    </div>
+    <section class="intro" aria-labelledby="street-title">
+      <h1 id="street-title">Arcade<br>Street<span>.</span></h1>
+      <p class="instructions">Walk into the arcade and find the glowing cabinet.</p>
+      <button type="button" class="start" disabled>Loading street…</button>
+      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Use</p>
+      <p class="touch-guide">Use the arrows to move and drag to look.</p>
+    </section>
+    <dialog class="cabinet" aria-labelledby="library-title">
+      <div class="crt">
+        <header class="crt-header">
+          <div><p class="crt-brand">JEDIN SYSTEM</p><h2 id="library-title">Game select</h2></div>
+          <button type="button" class="back" aria-label="Close the game library">← Back</button>
+        </header>
+        <div class="cartridges"></div>
+        <p class="crt-help">↑ ↓ ← → Select <span>·</span> Enter Play <span>·</span> Esc Back</p>
+      </div>
+    </dialog>
+    <noscript><p class="noscript"><a href="/home">Open the classic game library</a></p></noscript>
+  </main>
+</body>
+</html>
