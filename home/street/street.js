@@ -3,7 +3,7 @@ import { insideRetreat, threshold } from './quiet-room.js?v=nightfall';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
 import { buildStreet } from './world.js?v=street-atm';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=afterhours';
+import { makeAmbience } from './ambience.js?v=soft-room';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeCoinShot } from './coin-shot.js';

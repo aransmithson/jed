@@ -1,5 +1,5 @@
 ﻿// Local edits of CC0 field recordings. No synthetic noise beds or generated notes.
-// Night traffic: ericnorcross81 / Freesound 555734; arcade floor: Oliver Payne, Yarmonics / 447416.
+// Night traffic: ericnorcross81 / Freesound 555734; room tone: Kinoton / https://freesound.org/s/393574/.
 // Controls: portwain / 261178; bank machine: malisz99 / 405302; coin mechanisms: ToniTobe / 233288.
 // Lounge: sonicalypse / 733004 and SoundsLikeYukon / 758708.
 import { lineup } from './arcade-lineup.js?v=change';
@@ -93,7 +93,7 @@ export function makeAmbience() {
     const audible = enabled && !document.hidden && !video;
     main.gain.setTargetAtTime(audible ? .86 : 0, now, audible ? .2 : .07);
     street.gain.setTargetAtTime(quiet ? 0 : .68 * (1 - .95 * hallway), now, .25);
-    arcade.gain.setTargetAtTime(quiet ? 0 : .05 + .68 * hallway, now, .25);
+    arcade.gain.setTargetAtTime(quiet ? 0 : .035 + .55 * hallway, now, .45);
     filter.frequency.setTargetAtTime(440 + 10500 * hallway * hallway, now, .2);
     effects.gain.setTargetAtTime(quiet ? 0 : .92, now, .15);
     lounge.gain.setTargetAtTime(quiet ? .9 : 0, now, .38);
@@ -113,7 +113,7 @@ export function makeAmbience() {
     if (quiet) {
       loop('evening-creek', creek); loop('marsh-lake', lake);
     } else {
-      loop('night-traffic', street); loop('arcade-floor', arcade);
+      loop('night-traffic', street); loop('after-hours-room', arcade);
       for (const name of ['cabinet-controls', 'cash-feed', 'coin-slot', 'coin-tray']) load(name);
     }
   }
@@ -123,7 +123,7 @@ export function makeAmbience() {
     await context.resume();
     if (enabled) return true;
     enabled = true;
-    nextClick = context.currentTime + 2;
+    nextClick = context.currentTime + 8;
     loadZone(); mix();
     return true;
   }
@@ -144,14 +144,14 @@ export function makeAmbience() {
       if (!quiet && !document.hidden && z < 2 && context.currentTime >= nextClick) {
         const game = lineup[nextMachine];
         nextMachine = (nextMachine + 1 + Math.floor(Math.random() * (lineup.length - 1))) % lineup.length;
-        nextClick = context.currentTime + 3 + Math.random() * 5;
-        play('cabinet-controls', game, .38, .7 + Math.random() * .85);
+        nextClick = context.currentTime + 9 + Math.random() * 8;
+        play('cabinet-controls', game, .14, .7 + Math.random() * .55);
       }
     },
     setQuiet(next) { if (quiet !== next) { quiet = next; loadZone(); mix(); } },
     podAudio(playing) { if (video !== playing) { video = playing; mix(); } },
-    change(atCounter) { play('coin-tray', atCounter ? cashier : null, .92); },
+    change(atCounter) { play('coin-tray', atCounter ? cashier : null, .55); },
     cashFeed() { play('cash-feed', atmPosition, .92); },
-    insertCoin(game, fromLibrary) { play('coin-slot', fromLibrary ? null : game, 1); }
+    insertCoin(game, fromLibrary) { play('coin-slot', fromLibrary ? null : game, .62); }
   };
 }
