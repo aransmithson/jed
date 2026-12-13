@@ -1,8 +1,8 @@
-import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js';
-import { buildStreet } from './world.js?v=ray';
-import { makeAmbience } from './ambience.js?v=ray';
+import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
+import { buildStreet } from './world.js?v=jed';
+import { makeAmbience } from './ambience.js?v=jed';
 import { lineup } from './arcade-lineup.js?v=change';
-import { cashier, coinsPerNote } from './cash-floor.js?v=ray';
+import { cashier, coinsPerNote } from './cash-floor.js?v=jed';
 import { makeCoinShot } from './coin-shot.js';
 
 const $ = selector => document.querySelector(selector);
@@ -93,7 +93,7 @@ function creditChange(tx) {
   if (tx.credited) return;
   tx.credited = true;
   wallet.notes--; wallet.coins += coinsPerNote;
-  updateWallet(); notify(`${coinsPerNote} coins from the cashier.`);
+  updateWallet(); notify(`${coinsPerNote} coins from Jed.`);
   exchange.disabled = true;
 }
 function settleChange() {
@@ -416,15 +416,19 @@ async function init() {
     start.textContent = 'Open game library';
   }, { once: true });
 
+  const playerEye = new T.Vector3();
   let last;
   let idle = 0;
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
     if (document.hidden || state === 'menu') return;
+    if (state === 'walk' && !handoff?.atCounter) {
+      move(dt); guide(); ambience.position(player.x, player.z, player.yaw);
+    }
+    changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
     if (handoff?.atCounter) { renderer.render(scene,camera); return; }
     changeScene.idle(dt,reduceMotion.matches);
-    if (state === 'walk') { move(dt); guide(); ambience.position(player.x, player.z, player.yaw); }
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
     if (state !== 'zoom') {
       camera.position.set(player.x, eyeHeight, player.z);

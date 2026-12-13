@@ -1,5 +1,5 @@
-import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ray';
-import { makeChangeScene } from './change-scene.js';
+import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=jed';
+import { makeChangeScene } from './change-scene.js?v=jed';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=change';

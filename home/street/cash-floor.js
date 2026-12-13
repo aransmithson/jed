@@ -46,7 +46,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
     ctx.fillStyle='#37192a';ctx.fillRect(0,0,840,180);
     ctx.strokeStyle='#eb8f55';ctx.lineWidth=4;ctx.strokeRect(9,10,822,160);
     ctx.textAlign='center';ctx.font='900 110px Arial';ctx.fillStyle='#ffe59b';ctx.shadowColor='#ff873e';ctx.shadowBlur=10;
-    ctx.fillText('CHANGE',420,120);ctx.shadowBlur=0;ctx.font='bold 24px monospace';ctx.fillText('C A S H I E R',420,153);
+    ctx.fillText('CHANGE',420,120);ctx.shadowBlur=0;ctx.font='bold 24px monospace';ctx.fillText('J E D   /   C A S H I E R',420,153);
     for(let x=54;x<=786;x+=732){ctx.beginPath();ctx.arc(x,88,20,0,Math.PI*2);ctx.stroke();}
   });
   face(0,2.91,z-.269,2.58,.56,print).material.toneMapped=false;

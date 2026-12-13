@@ -1,4 +1,4 @@
-import { makeAttendant } from './cashier-model.js';
+import { makeAttendant } from './cashier-model.js?v=jed';
 
 export const exchangeDuration = 3.35;
 export const firstCoin = 1.32;
@@ -7,7 +7,7 @@ const glide = t => { t=Math.max(0,Math.min(1,t));return t*t*(3-2*t); };
 
 export function makeChangeScene(T, scene, sprite, cashier, count) {
   const root=new T.Group();root.position.z=cashier.z;scene.add(root);
-  const ray=makeAttendant(T,root,sprite);
+  const jed=makeAttendant(T,root,sprite);
   const labels=['READY','1 NOTE',...Array.from({length:count},(_,i)=>(i+1)+(i===0?' COIN':' COINS'))];
   const screens=labels.map(label=>sprite(224,50,ctx=>{
     ctx.fillStyle='#112822';ctx.fillRect(0,0,224,50);
@@ -47,13 +47,14 @@ export function makeChangeScene(T, scene, sprite, cashier, count) {
   const disc=new T.CylinderGeometry(.052,.052,.012,32);
   const coins=Array.from({length:count},()=>{const m=new T.Mesh(disc,[rim,mint,mint]);root.add(m);return m;});
   const hide=()=>{note.visible=false;coins.forEach(c=>c.visible=false);};
-  hide();ray.pose(1,0,0,0);
+  hide();jed.pose(1,0,0,0);
   const start=new T.Vector3(), finish=new T.Vector3(), look=new T.Vector3();
   const facing=new T.Quaternion(), endFacing=new T.Quaternion(), matrix=new T.Matrix4();
   const take=new T.Vector3(-.31,1.30,.30), till=new T.Vector3(-.44,1.43,-.013);
   let clock=1;
   return {
-    idle(dt, reduced) { if(!reduced) clock+=dt;ray.pose(reduced?1:clock,0,0,0); },
+    watch(playerEye,dt) { jed.watch(playerEye,dt); },
+    idle(dt, reduced) { if(!reduced) clock+=dt;jed.pose(reduced?1:clock,0,0,0); },
     start(camera) {
       readout.map=screens[1];
       start.copy(camera.position);facing.copy(camera.quaternion);
@@ -67,7 +68,7 @@ export function makeChangeScene(T, scene, sprite, cashier, count) {
       const receive=glide((t-.24)/.55), transfer=glide((t-.83)/.54);
       const reach=receive*(1-transfer), pass=transfer*(1-glide((t-1.41)/.44));
       const sweep=glide((t-1.14)/.36)*(1-glide((t-2.46)/.35));
-      ray.pose(clock+t,reach,pass,sweep);
+      jed.pose(clock+t,reach,pass,sweep);
       note.visible=t>.17 && t<1.44;
       if(note.visible) {
         note.position.set(-.19,1.29,.91).lerp(take,receive).lerp(till,transfer);
@@ -86,6 +87,6 @@ export function makeChangeScene(T, scene, sprite, cashier, count) {
         coin.rotation.set(.9*(1-f),i*.64+f*2.7,.4*(1-f));
       });
     },
-    end(){hide();readout.map=screens[count+1];ray.pose(clock,0,0,0);}
+    end(){hide();readout.map=screens[count+1];jed.pose(clock,0,0,0);}
   };
 }
