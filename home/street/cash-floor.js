@@ -53,7 +53,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   face(0,2.91,z-.269,2.58,.56,print).material.toneMapped=false;
   bulb('#ffce85',11,0,2.60,z+.36,5);
   // Paired vintage hi-fi speakers, complete with woofer cones and tweeters.
-  for(const x of [-3.12,-2.25]){
+  for(const x of [-2.42,2.42]){
     box(x,1.00,-8.51,.70,1.83,.60,wood);
     box(x,1.02,-8.195,.61,1.67,.044,'#221f2b');
     for(const [y,r] of [[.72,.225],[1.41,.121]]){
@@ -64,6 +64,42 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
     board(x,.33,-8.152,.32,.073,'STEREO','#dcc78f','#29212d');
     obstacles.push([x-.37,x+.37,-8.84,-8.12]);
   }
+  // A silver-faced tape deck sits on the left speaker, with a row of mechanical keys.
+  box(-2.42,2.065,-8.51,.65,.24,.49,'#32303b');
+  box(-2.42,2.064,-8.256,.63,.21,.028,'#999396');
+  box(-2.48,2.081,-8.234,.27,.094,.024,'#35323c');
+  for(const x of [-2.55,-2.41]) round(x,2.081,-8.217,.023,.016,.023,'#c1b7a2').rotation.x=Math.PI/2;
+  box(-2.21,2.097,-8.232,.13,.049,.023,lit('#8ce5ae'));
+  for(let i=0;i<5;i++) box(-2.59+i*.055,2.011,-8.227,.039,.024,.032,i===0?'#ad4c51':dark);
+  for(let i=0;i<4;i++) box(-2.61+i*.038,2.20+i*.031,-8.50,.23,.029,.16,['#7a3e62','#536772','#b58050','#77667b'][i]).rotation.y=i*.10;
+
+  // Pegboard prizes: blister-packed trinkets and bright plastic rings.
+  box(3.78,1.93,-8.865,1.36,1.78,.11,'#5e3a45');
+  box(3.78,1.93,-8.798,1.24,1.64,.034,'#8f635d');
+  board(3.78,2.64,-8.77,1.11,.22,'PRIZES','#ffe2a0','#482938');
+  const ring = new T.TorusGeometry(.056,.015,8,16);
+  const prizeColors = ['#ee638d','#eeb255','#78d7cb'];
+  for(let row=0;row<3;row++) for(let col=0;col<4;col++){
+    const x=3.34+col*.29, y=1.46+row*.36, color=prizeColors[(row+col)%prizeColors.length];
+    box(x,y,-8.759,.17,.225,.028,color);
+    box(x,y+.084,-8.740,.12,.023,.017,'#efe3d0');
+    const trinket = new T.Mesh(ring,solid(row===1?'#ddd2ab':'#664655'));
+    trinket.position.set(x,y-.021,-8.728);scene.add(trinket);
+  }
+  // Wall-mounted coin phone and a coiled handset cord.
+  box(-3.74,1.87,-8.83,.47,.85,.19,'#695e70');
+  box(-3.74,1.88,-8.724,.38,.71,.04,'#b3a39c');
+  box(-3.83,1.94,-8.675,.077,.47,.071,'#30283a').rotation.z=-.12;
+  for(const y of [1.72,2.16])box(-3.83,y,-8.657,.13,.112,.09,'#30283a');
+  for(let row=0;row<4;row++)for(let col=0;col<3;col++)
+    box(-3.72+col*.047,1.85-row*.043,-8.689,.031,.024,.019,dark);
+  box(-3.65,2.09,-8.692,.094,.031,.023,dark);
+  const cordPoints = [];
+  for(let i=0;i<=84;i++){
+    const t=i/84, twist=t*Math.PI*25;
+    cordPoints.push(new T.Vector3(-3.83+.21*t+Math.cos(twist)*.018,1.68-.28*Math.sin(Math.PI*t)-.10*t,-8.65+Math.sin(twist)*.018));
+  }
+  scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cordPoints),84,.009,5,false),solid(dark)));
   // Upholstered waiting benches in the front windows; magazine and soda on the side table.
   for(const x of [-3.20,3.20]) {
     box(x,.40,1.03,1.50,.19,.49,'#9d3263');
