@@ -1,8 +1,8 @@
-import { createPodLibrary } from './pod-library.js';
-import { insideRetreat, threshold } from './quiet-room.js';
+import { createPodLibrary } from './pod-library.js?v=nightfall';
+import { insideRetreat, threshold } from './quiet-room.js?v=nightfall';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
-import { buildStreet } from './world.js?v=relax';
-import { makeAmbience } from './ambience.js?v=relax';
+import { buildStreet } from './world.js?v=nightfall';
+import { makeAmbience } from './ambience.js?v=nightfall';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeCoinShot } from './coin-shot.js';
@@ -154,14 +154,14 @@ const ambience = makeAmbience();
 let seatedPod=null, seatingTime=0;
 const flatRetreat=$('.flat-retreat');
 const podLibrary=createPodLibrary(()=>{
-  if(state==='pod-flat'){state='menu';flatRetreat.focus();return;}
+  if(state==='pod-flat'){ambience.setQuiet(false);state='menu';flatRetreat.focus();return;}
   if(state!=='pod-view')return;
-  runtime?.quietRoom.exit();ambience.podAudio(false);seatedPod=null;resetInput();state='walk';walking(true);requestLook();
+  runtime?.quietRoom.exit();seatedPod=null;resetInput();state='walk';walking(true);requestLook();
   interact.focus({preventScroll:true});
-});
+}, ambience.podAudio);
 flatRetreat.addEventListener('click',()=>{
   if(state!=='menu'||handoff)return;
-  state='pod-flat';podLibrary.open('Meditate',true);
+  state='pod-flat';ambience.setQuiet(true);podLibrary.open('Meditate',true);
 });
 
 sound?.addEventListener('click', async () => {
@@ -454,7 +454,7 @@ async function init() {
       seatingTime=reduceMotion.matches?1.21:seatingTime+dt;
       quietRoom.seatCamera(camera,seatingTime);
       renderer.render(scene,camera);
-      if(seatingTime>=1.20){state='pod-view';ambience.podAudio(true);podLibrary.open(seatedPod.label);}
+      if(seatingTime>=1.20){state='pod-view';podLibrary.open(seatedPod.label);}
       return;
     }
     if (state === 'walk' && !handoff?.atCounter) {

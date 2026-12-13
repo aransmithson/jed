@@ -6,7 +6,7 @@ const smooth = t => t*t*(3-2*t);
 export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
   const door=threshold, room=new T.Group(), entry=new T.Group(); scene.add(room,entry);
   const doorObject={kind:'door'};
-  const pearl=solid('#c2c2d2'), metal=solid('#586379'), mint=lit('#8ee8d9'), lilac=lit('#cfadf3');
+  const pearl=solid('#3c485b'), metal=solid('#283446'), mint=lit('#649f99'), lilac=lit('#a18daf');
   const ball=new T.SphereGeometry(1,32,20), cylinder=new T.CylinderGeometry(1,1,1,48);
   function part(parent,geometry,surface,x,y,z,w,h,d){
     const m=new T.Mesh(geometry,surface);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
@@ -47,16 +47,16 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     return leaf;
   });
 
-  // A luminous landscape wraps around the chamber without adding real-time lights.
+  // A low moon and a faint aurora are the only bright points on the horizon.
   const vista=sprite(1536,512,ctx=>{
     const sky=ctx.createLinearGradient(0,0,0,512);
-    [[0,'#202d55'],[.39,'#476482'],[.66,'#9bb6bc'],[.82,'#e0bbba'],[1,'#637b8e']].forEach(([n,c])=>sky.addColorStop(n,c));
+    [[0,'#070d1b'],[.39,'#111d31'],[.66,'#283747'],[.82,'#494152'],[1,'#172435']].forEach(([n,c])=>sky.addColorStop(n,c));
     ctx.fillStyle=sky;ctx.fillRect(0,0,1536,512);
     for(let i=0;i<320;i++){const x=i*521%1536,y=(i*i*21+i*7)%296;ctx.fillStyle=i%6?'#c0daea80':'#fff3e2';ctx.fillRect(x,y,i%9?1.8:4,1.8);}
     for(let i=0;i<74;i++){
       ctx.beginPath();ctx.moveTo(-12,105+i);
       ctx.bezierCurveTo(470,320+i*.52,760,-120+i*.80,1100,97+i*.52);ctx.bezierCurveTo(1300,162+i*.48,1430,88+i*.70,1550,68+i*.88);
-      ctx.strokeStyle=i<43?'#9af8db14':'#d6a5ed16';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle=i<43?'#719a9710':'#ad8eb210';ctx.lineWidth=2;ctx.stroke();
     }
     for(let n=0;n<5;n++){
       ctx.beginPath();ctx.moveTo(0,512);
@@ -64,19 +64,19 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
         const y=315+n*31+Math.sin(x*.006+n*2)*25+Math.sin(x*.015+n)*11+Math.sin(x*.048+n*1.7)*3;
         ctx.lineTo(x,y);
       }
-      ctx.lineTo(1536,512);ctx.closePath();ctx.fillStyle=['#91a7b9','#8499ad','#758c9d','#657e8a','#526d79'][n];ctx.fill();
+      ctx.lineTo(1536,512);ctx.closePath();ctx.fillStyle=['#31394b','#293247','#202c3c','#182636','#111e29'][n];ctx.fill();
     }
   });
   rect(0,.00,-16.5,12.2,.13,14.8,'#526a78');
   const tiles=sprite(1024,1024,ctx=>{
     const g=ctx.createLinearGradient(0,0,1024,1024);
-    g.addColorStop(0,'#647f88');g.addColorStop(.46,'#42596e');g.addColorStop(1,'#586f80');ctx.fillStyle=g;ctx.fillRect(0,0,1024,1024);
+    g.addColorStop(0,'#182433');g.addColorStop(.46,'#121d2a');g.addColorStop(1,'#202738');ctx.fillStyle=g;ctx.fillRect(0,0,1024,1024);
     for(let i=0;i<130;i++){ctx.beginPath();const y=i*9-64;
       for(let x=0;x<=1024;x+=6){const v=y+Math.sin(x*.008+y*.021)*13+Math.sin(x*.016-y*.017)*6;
         if(x===0)ctx.moveTo(x,v);else ctx.lineTo(x,v);}
-      ctx.strokeStyle=i%3===0?'#b4d6ca29':'#b9d0cd10';ctx.lineWidth=i%5===0?2:.8;ctx.stroke();}
-    for(const [x,y] of [[200,310],[772,360],[186,739],[790,808]]){
-      const light=ctx.createRadialGradient(x,y,16,x,y,200);light.addColorStop(0,'#bbedd766');light.addColorStop(1,'#b9dce000');
+      ctx.strokeStyle=i%3===0?'#858f9c17':'#7186960c';ctx.lineWidth=i%5===0?2:.8;ctx.stroke();}
+    for(const [x,y,tint] of [[228,683,'83c7b7'],[796,610,'b19abc'],[224,261,'b19abc'],[796,212,'83c7b7']]){
+      const light=ctx.createRadialGradient(x,y,16,x,y,200);light.addColorStop(0,'#'+tint+'70');light.addColorStop(.56,'#'+tint+'27');light.addColorStop(1,'#'+tint+'00');
       ctx.fillStyle=light;ctx.fillRect(x-200,y-200,400,400);}
   });
   const mosaic=face(0,.073,-16.55,12.1,14.7,tiles,room);mosaic.rotation.x=-Math.PI/2;
@@ -98,8 +98,19 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
   }
   // Inner face of the doorway identifies the return route.
   inscription(room,door.x,3.19,door.z-.23,1.85,.42,lettering('Arcade')).rotation.y=Math.PI;
-  const moon=oval(room,lit('#fff4ca'),.1,3.05,-23.77,.73,.73,.07);
-  const ring=new T.Mesh(new T.TorusGeometry(.91,.014,8,80),lilac);ring.position.copy(moon.position);room.add(ring);
+  const moonMap=sprite(512,512,ctx=>{
+    const haze=ctx.createRadialGradient(256,256,0,256,256,254);
+    haze.addColorStop(0,'#d4d7ca99');haze.addColorStop(.28,'#b2c4c94a');
+    haze.addColorStop(.56,'#8bb1c114');haze.addColorStop(1,'#778eae00');
+    ctx.fillStyle=haze;ctx.fillRect(0,0,512,512);
+    const disc=ctx.createRadialGradient(229,226,8,257,255,77);
+    disc.addColorStop(0,'#e5dfc9');disc.addColorStop(.72,'#ced0c1');disc.addColorStop(1,'#8599ab');
+    ctx.fillStyle=disc;ctx.beginPath();ctx.arc(256,256,74,0,2*Math.PI);ctx.fill();
+  });
+  moonMap.magFilter=T.LinearFilter;
+  inscription(room,.1,3.02,-23.72,3.8,3.8,moonMap);
+  const moonFill=new T.PointLight('#a1bfd8',10,7,2);
+  moonFill.position.set(.1,3,-22.9);room.add(moonFill);
   // Reeds and seed lights at the margins break up the horizon without blocking the aisle.
   const frond=new T.SphereGeometry(1,9,6);
   const stems=[], seeds=[];
@@ -110,27 +121,27 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     leaf.rotation.set(.32*Math.cos(n),n*.73,side*.28*Math.sin(n*1.6));leaf.updateMatrix();stems.push(leaf.matrix);
     if(j%3===0){const tip=new T.Object3D();tip.position.set(x,height+.09,z);tip.scale.setScalar(.038);tip.updateMatrix();seeds.push(tip.matrix);}
   }
-  for(const [mat,poses] of [[solid('#79a99d'),stems],[lit('#e6f1cb'),seeds]]){
+  for(const [mat,poses] of [[solid('#475f5b'),stems],[lit('#bfaf85'),seeds]]){
     const group=new T.InstancedMesh(frond,mat,poses.length);poses.forEach((m,i)=>group.setMatrixAt(i,m));room.add(group);
   }
   const specks=new Float32Array(132*3);
   for(let i=0;i<132;i++){specks[i*3]=((i*397)%101)/101*11.1-5.55;specks[i*3+1]=1.3+((i*173)%109)/109*2.9;specks[i*3+2]=-10.1-((i*131)%103)/103*13.1;}
   const dustGeo=new T.BufferGeometry();dustGeo.setAttribute('position',new T.BufferAttribute(specks,3));
-  const motes=new T.Points(dustGeo,new T.PointsMaterial({size:.025,color:'#eff3df',transparent:true,opacity:.72,depthWrite:false}));room.add(motes);
+  const motes=new T.Points(dustGeo,new T.PointsMaterial({size:.019,color:'#afc4cb',transparent:true,opacity:.44,depthWrite:false}));room.add(motes);
 
   const shellGeo=new T.SphereGeometry(1,40,24,Math.PI,Math.PI,0,Math.PI*.62);
   const shieldGeo=new T.SphereGeometry(1,40,20,0,Math.PI,0,Math.PI*.48);
-  const shell=new T.MeshStandardMaterial({color:'#cedeec',side:T.DoubleSide,emissive:'#8094a6',emissiveIntensity:.55,roughness:.39});
+  const shell=new T.MeshStandardMaterial({color:'#435166',side:T.DoubleSide,emissive:'#203045',emissiveIntensity:.18,roughness:.58});
   const pods=[[-3.35,-14.1,.61,'Meditate'],[3.35,-15.15,-.53,'Sleep'],[-3.40,-20.15,.57,'Sleep'],[3.35,-20.85,-.55,'Meditate']].map(([x,z,rot,label])=>{
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;room.add(g);
     const meditation=label==='Meditate', color=meditation?mint:lilac;
     part(g,cylinder,metal,0,.17,0,1.34,.22,1.48);
     part(g,cylinder,color,0,.292,0,1.28,.026,1.42);
     oval(g,pearl,0,.51,0,1.30,.32,1.45);
-    oval(g,solid(meditation?'#7eaca9':'#9590b8'),0,.72,.03,1.10,.20,1.21);
-    oval(g,solid(meditation?'#83b9b2':'#aaa2c4'),0,.98,-.82,.85,.39,.39).rotation.x=-.18;
+    oval(g,solid(meditation?'#385958':'#514a61'),0,.72,.03,1.10,.20,1.21);
+    oval(g,solid(meditation?'#526c68':'#655c75'),0,.98,-.82,.85,.39,.39).rotation.x=-.18;
     for(const side of [-1,1]) oval(g,pearl,side*.93,.86,.06,.16,.15,.64);
-    const pillow=oval(g,solid('#d9d2d5'),0,.91,-.62,.71,.20,.36);pillow.rotation.x=.29;
+    const pillow=oval(g,solid('#7c8087'),0,.91,-.62,.71,.20,.36);pillow.rotation.x=.29;
     part(g,shellGeo,shell,0,.93,0,1.30,1.18,1.45);
     const hinge=new T.Group();hinge.position.y=.93;g.add(hinge);
     const glass=new T.MeshStandardMaterial({color:meditation?'#76bbb9':'#b7a1d4',transparent:true,opacity:.42,side:T.DoubleSide,roughness:.25,depthWrite:false});

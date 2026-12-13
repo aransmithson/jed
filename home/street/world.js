@@ -1,4 +1,4 @@
-import { buildQuietRoom, threshold } from './quiet-room.js';
+import { buildQuietRoom, threshold } from './quiet-room.js?v=nightfall';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeChangeScene } from './change-scene.js?v=jed';
 import { makeCabinetBuilder } from './cabinet.js?v=change';

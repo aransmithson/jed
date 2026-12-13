@@ -7,6 +7,8 @@ export function makeAmbience() {
   let inside = false;
   let quiet = false;
   let retreatLevel;
+  let playingVideo = false;
+  const recordings = new Map();
   const banks = [];
   let lastX, lastZ, lastYaw;
 
@@ -45,11 +47,6 @@ export function makeAmbience() {
     outdoor = gain(1, level);
     indoor = gain(0, level);
     retreatLevel=gain(0,context.destination);
-    filtered(noise(7),520,.13,retreatLevel);
-    for(const hz of [130.81,196,293.66]){
-      const air=context.createOscillator();air.type='sine';air.frequency.value=hz;
-      air.connect(gain(.022,retreatLevel));air.start();
-    }
     filtered(noise(5), 900, .19, outdoor);
     filtered(noise(8), 92, .23, outdoor);
     filtered(noise(4), 180, .11, indoor);
@@ -119,10 +116,45 @@ export function makeAmbience() {
     source.buffer=buffer;source.loop=true;source.connect(output);source.start();
   }
 
+  // CC0 field recordings, trimmed and crossfaded for looping:
+  // sonicalypse — https://freesound.org/people/sonicalypse/sounds/733004/
+  // SoundsLikeYukon — https://freesound.org/people/SoundsLikeYukon/sounds/758708/
+  async function loadRecording(name, volume) {
+    if (recordings.has(name)) return;
+    const channel = gain(volume, retreatLevel);
+    recordings.set(name, channel);
+    try {
+      const response = await fetch(new URL('./audio/' + name + '.mp3', import.meta.url));
+      if (!response.ok) throw new Error('Recording unavailable: ' + name);
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      loop(buffer, channel);
+    } catch (error) {
+      channel.disconnect();
+      recordings.delete(name);
+      console.warn('Could not load lounge recording', name, error);
+    }
+  }
+
+  function mixRoom() {
+    if (!context) return;
+    if (enabled && quiet) {
+      loadRecording('evening-creek', .74);
+      loadRecording('marsh-lake', .40);
+    }
+    level.gain.setTargetAtTime(enabled && !quiet ? .48 : 0, context.currentTime, .23);
+    retreatLevel.gain.setTargetAtTime(enabled && quiet && !playingVideo ? .78 : 0,
+      context.currentTime, playingVideo || !enabled ? .09 : .42);
+  }
+
   function position(x,z,yaw) {
     setLocation(z<1.65);
     if (!enabled || !context || (x === lastX && z === lastZ && yaw === lastYaw)) return;
     lastX = x; lastZ = z; lastYaw = yaw;
+    if (quiet) {
+      const depth = Math.min(1, Math.max(0, (-z - 10) / 11));
+      recordings.get('evening-creek')?.gain.setTargetAtTime(.74 - .46 * depth, context.currentTime, .65);
+      recordings.get('marsh-lake')?.gain.setTargetAtTime(.40 + .42 * depth, context.currentTime, .65);
+    }
     for(const bank of banks) {
       const dx=bank.x-x, dz=bank.z-z, d=Math.max(.8,Math.hypot(dx,dz));
       const side=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;
@@ -163,9 +195,7 @@ export function makeAmbience() {
       if (!context) initialise();
       await context.resume();
       enabled = !enabled;
-      const now = context.currentTime;
-      level.gain.setTargetAtTime(enabled && !quiet ? .48 : 0, now, .12);
-      retreatLevel.gain.setTargetAtTime(enabled && quiet ? .32 : 0,now,.3);
+      mixRoom();
       inside = !nextInside;
       setLocation(nextInside);
       return enabled;
@@ -173,12 +203,13 @@ export function makeAmbience() {
     setQuiet(next) {
       if (quiet === next) return;
       quiet=next;
-      if(context){
-        level.gain.setTargetAtTime(enabled && !quiet ? .48 : 0,context.currentTime,.32);
-        retreatLevel.gain.setTargetAtTime(enabled && quiet ? .32 : 0,context.currentTime,.55);
-      }
+      mixRoom();
     },
-    podAudio(inPod) { if(context)retreatLevel.gain.setTargetAtTime(enabled && quiet && !inPod ? .32 : 0,context.currentTime,.22); },
+    podAudio(playing) {
+      if (playing === playingVideo) return;
+      playingVideo = playing;
+      mixRoom();
+    },
     position, coinSound,
     tokenTap(index) {
       if(enabled && context) ring([[0,1510+index*53],[.028,2140+index*41]]);

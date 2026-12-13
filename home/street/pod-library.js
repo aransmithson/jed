@@ -12,23 +12,28 @@ const films = {
     ['F7rAMg7YG5U','Under a Meteor Shower','Ocean waves and fire · 8 hours'],
   ],
 };
-export function createPodLibrary(onLeave) {
+export function createPodLibrary(onLeave, onPlayback) {
   const dialog=document.querySelector('.pod-library'),list=dialog.querySelector('.pod-films');
   const playback=dialog.querySelector('.pod-playback'), choice=dialog.querySelector('.pod-choice');
   const title=dialog.querySelector('.pod-title'), exit=dialog.querySelector('.pod-leave');
   const other=dialog.querySelector('.pod-other'), again=dialog.querySelector('.pod-again');
   const player=dialog.querySelector('.pod-player'), link=dialog.querySelector('.pod-youtube');
   let mode,selected;
-  function stop(){player.replaceChildren();playback.hidden=true;choice.hidden=false;}
+  function stop(){player.replaceChildren();playback.hidden=true;choice.hidden=false;onPlayback(false);}
   function showFilms(category){
     mode=category;title.textContent=category;stop();list.replaceChildren();
     other.textContent=category==='Sleep'?'Meditation videos':'Sleep videos';
     for(const [id,name,details] of films[category]){
       const button=document.createElement('button');button.type='button';
       const text=document.createElement('strong'),sub=document.createElement('span');
-      text.textContent=name;sub.textContent=details;button.append(text,sub);list.append(button);
+      const image=document.createElement('img');
+      image.src=new URL('./thumbnails/'+id+'.webp',import.meta.url).href;
+      image.alt='';image.width=320;image.height=180;
+      const caption=document.createElement('div');
+      text.textContent=name;sub.textContent=details;caption.append(text,sub);
+      button.append(image,caption);list.append(button);
       button.addEventListener('click',()=>{
-        selected=button;choice.hidden=true;playback.hidden=false;
+        selected=button;choice.hidden=true;playback.hidden=false;onPlayback(true);
         title.textContent=name;link.href='https://youtu.be/'+id;
         const frame=document.createElement('iframe');frame.title=name;
         frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
