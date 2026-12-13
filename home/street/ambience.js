@@ -126,6 +126,10 @@ export function makeAmbience() {
   function coinSound(cashier) {
     if(!enabled || !context) return;
     const strikes=cashier ? [[0,890],[.10,1330],[.19,1046],[.29,1568]] : [[0,1740],[.048,2300],[.13,205],[.22,988],[.31,1480]];
+    ring(strikes);
+  }
+
+  function ring(strikes) {
     for(const [delay,hz] of strikes){
       const time=context.currentTime+delay;
       const tone=context.createOscillator(), env=context.createGain();
@@ -158,5 +162,8 @@ export function makeAmbience() {
       return enabled;
     },
     position, coinSound,
+    tokenTap(index) {
+      if(enabled && context) ring([[0,1510+index*53],[.028,2140+index*41]]);
+    },
   };
 }

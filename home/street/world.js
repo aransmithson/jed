@@ -1,4 +1,5 @@
-import { furnishArcade } from './cash-floor.js?v=six-coins';
+import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ray';
+import { makeChangeScene } from './change-scene.js';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=change';
@@ -362,6 +363,7 @@ export async function buildStreet(T, mobile = false) {
     return { game, screen, slot };
   }));
   batchStaticScenery(T, scene);
+  const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets };
+  return { scene, obstacles, cabinets, changeScene };
 }

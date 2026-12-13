@@ -1,7 +1,8 @@
-import { buildStreet } from './world.js?v=six-coins';
-import { makeAmbience } from './ambience.js?v=change-86';
+import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js';
+import { buildStreet } from './world.js?v=ray';
+import { makeAmbience } from './ambience.js?v=ray';
 import { lineup } from './arcade-lineup.js?v=change';
-import { cashier, coinsPerNote } from './cash-floor.js?v=six-coins';
+import { cashier, coinsPerNote } from './cash-floor.js?v=ray';
 import { makeCoinShot } from './coin-shot.js';
 
 const $ = selector => document.querySelector(selector);
@@ -80,11 +81,59 @@ function notify(message) {
   notice = message; noticeUntil = performance.now() + 2600;
   if (state === 'menu') $('.menu-wallet').textContent += ' — ' + message;
 }
+let handoff = null;
+const tillAnimation = $('.till-animation');
+for (let i=0; i<coinsPerNote; i++) {
+  const coin=document.createElement('i'); coin.textContent='J';
+  coin.style.animationDelay=(firstCoin+i*coinInterval)+'s';
+  $('.payout-coins').append(coin);
+}
+
+function creditChange(tx) {
+  if (tx.credited) return;
+  tx.credited = true;
+  wallet.notes--; wallet.coins += coinsPerNote;
+  updateWallet(); notify(`${coinsPerNote} coins from the cashier.`);
+  exchange.disabled = true;
+}
+function settleChange() {
+  if (!handoff) return;
+  const atCounter = handoff.atCounter;
+  creditChange(handoff);
+  handoff = null;
+  runtime?.changeScene.end();
+  tillAnimation.hidden = true;
+  exchange.disabled = !wallet.notes && wallet.coins > 0;
+  if (atCounter && state === 'walk' && runtime) walking(true);
+}
+
+function handoffFrame(now, tx) {
+  if (handoff !== tx) return;
+  if (!document.hidden) tx.time += Math.min(.12, (now-tx.last)/1000);
+  tx.last = now;
+  if (tx.atCounter && runtime) runtime.changeScene.frame(runtime.camera, tx.time);
+  const landed = Math.min(coinsPerNote,Math.max(0,Math.floor((tx.time-firstCoin-.34)/coinInterval)+1));
+  if (landed > tx.landed) { tx.landed=landed; ambience.tokenTap(landed); }
+  if (landed === coinsPerNote) creditChange(tx);
+  if (tx.time >= exchangeDuration || reduceMotion.matches) settleChange();
+  else requestAnimationFrame(time => handoffFrame(time, tx));
+}
+
 function changeNote() {
-  if (state !== 'walk' && state !== 'menu') return;
+  if (handoff || (state !== 'walk' && state !== 'menu')) return;
   if (wallet.notes > 0) {
-    wallet.notes--; wallet.coins += coinsPerNote;
-    updateWallet(); notify(`${coinsPerNote} coins from the cashier.`); ambience.coinSound(true);
+    const atCounter = state === 'walk';
+    handoff = { atCounter, time:0, last:performance.now(), landed:0, credited:false };
+    if (reduceMotion.matches) { settleChange(); ambience.coinSound(true); return; }
+    resetInput(); exchange.disabled = true;
+    if (atCounter) {
+      walking(false); runtime.changeScene.start(runtime.camera);
+    } else {
+      tillAnimation.hidden = false;
+    }
+    const tx = handoff;
+    requestAnimationFrame(time => handoffFrame(time, tx));
+    return;
   } else if (!wallet.coins) {
     wallet.notes = 1; updateWallet(); notify('A fresh note, on the house.');
   }
@@ -170,7 +219,7 @@ start.addEventListener('click', () => {
 });
 
 function openMenu() {
-  if (state === 'menu' || state === 'zoom') return;
+  if (handoff || state === 'menu' || state === 'zoom') return;
   previous = state;
   state = 'menu';
   walking(false);
@@ -187,7 +236,7 @@ function interactHere() {
 }
 
 function startPlay(game, fromLibrary) {
-  if (play || (fromLibrary ? state !== 'menu' : state !== 'walk')) return;
+  if (handoff || play || (fromLibrary ? state !== 'menu' : state !== 'walk')) return;
   if (!wallet.coins) {
     updateWallet(); notify('Exchange a note first.'); if (fromLibrary) exchange.focus();
     return;
@@ -233,6 +282,7 @@ window.addEventListener('pageshow', () => {
 
 function closeMenu() {
   if (state !== 'menu') return;
+  if (handoff) settleChange();
   menu.close();
   state = previous;
   resetInput();
@@ -258,7 +308,7 @@ menu.addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (handoff || state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.code === 'KeyE' && !event.repeat && !interact.hidden) interactHere();
   if (!movement.has(event.code)) return;
   event.preventDefault();
@@ -285,13 +335,13 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets } = await buildStreet(T, coarse.matches);
+  const { scene, obstacles, cabinets, changeScene } = await buildStreet(T, coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  runtime = { canvas, cabinets, shot: makeCoinShot(T,camera) };
+  runtime = { canvas, camera, cabinets, changeScene, shot: makeCoinShot(T,camera) };
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
@@ -310,7 +360,7 @@ async function init() {
     if (document.pointerLockElement === canvas) interactHere();
   });
   canvas.addEventListener('pointerdown', event => {
-    if (state !== 'walk' || !event.isPrimary || event.button !== 0 || document.pointerLockElement === canvas) return;
+    if (handoff || state !== 'walk' || !event.isPrimary || event.button !== 0 || document.pointerLockElement === canvas) return;
     canvas.setPointerCapture(event.pointerId);
     drag = { x: event.clientX, y: event.clientY };
   });
@@ -350,6 +400,8 @@ async function init() {
     walking(false);
     if (document.pointerLockElement) document.exitPointerLock();
     renderer.setAnimationLoop(null);
+    if (handoff) settleChange();
+    walking(false);
     runtime = undefined;
     if (play) {
       play.flat = true; flatInsert.hidden = false;
@@ -370,6 +422,8 @@ async function init() {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
     if (document.hidden || state === 'menu') return;
+    if (handoff?.atCounter) { renderer.render(scene,camera); return; }
+    changeScene.idle(dt,reduceMotion.matches);
     if (state === 'walk') { move(dt); guide(); ambience.position(player.x, player.z, player.yaw); }
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
     if (state !== 'zoom') {

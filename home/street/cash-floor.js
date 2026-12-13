@@ -33,11 +33,12 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   for (let row=0;row<3;row++) for(let col=0;col<5;col++)
     box(-.90+col*.090,1.467-row*.008,z+.04+row*.066,.054,.023,.047,col===4?gold:'#ddd4bf');
   box(-.70,1.58,z-.16,.59,.21,.13,dark);
-  board(-.70,1.58,z-.087,.50,.115,'0.00','#87ffc9','#122622');
   box(-.99,1.50,z-.12,.087,.085,.02,'#f3e6cc').rotation.x=-.29;
-  box(.66,1.185,z+.10,.69,.039,.37,dark);
-  for (let i=0;i<4;i++) for(let j=0;j<3+i%3;j++)
-    round(.47+i*.115,1.213+j*.017,z+.10,.056,.017,.056,gold);
+  // Empty felt-lined payout tray, sized for two rows of three tokens.
+  box(.61,1.185,z+.21,.65,.036,.43,'#584356');
+  box(.61,1.205,z+.21,.62,.004,.40,'#24525a');
+  for (const x of [.295,.925]) box(x,1.216,z+.21,.014,.024,.42,gold);
+  for (const offset of [.009,.413]) box(.61,1.216,z+offset,.64,.024,.014,gold);
   // Hanging change lightbox; a warm bulb separates the till from the cooler game floor.
   for(const x of [-1.07,1.07]) box(x,3.42,z-.37,.029,.93,.03,steel);
   box(0,2.91,z-.37,2.65,.63,.18,dark);
@@ -49,37 +50,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
     for(let x=54;x<=786;x+=732){ctx.beginPath();ctx.arc(x,88,20,0,Math.PI*2);ctx.stroke();}
   });
   face(0,2.91,z-.269,2.58,.56,print).material.toneMapped=false;
-  bulb('#ffce85',16,0,2.60,z+.36,5);
-  // The change attendant leans across the counter in a teal satin staff jacket.
-  const clerk=new T.Group(); clerk.position.set(.24,.06,z-.61); scene.add(clerk);
-  const oval=new T.SphereGeometry(1,16,12);
-  const skin='#bd805e', hair='#302239', jacket='#258f9c';
-  function ovalPart(x,y,z,rx,ry,rz,color) {
-    const part=new T.Mesh(oval,solid(color));part.position.set(x,y,z);part.scale.set(rx,ry,rz);clerk.add(part);return part;
-  }
-  function sleeve(a,b,r,color) {
-    const start=new T.Vector3(...a), end=new T.Vector3(...b), axis=end.clone().sub(start);
-    const arm=new T.Mesh(cylinder,solid(color));
-    arm.position.copy(start).lerp(end,.5);arm.scale.set(r,axis.length(),r);
-    arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());clerk.add(arm);
-  }
-  ovalPart(0,1.22,0,.255,.35,.16,jacket);
-  ovalPart(0,1.53,.014,.084,.14,.075,skin);
-  ovalPart(0,1.72,.015,.146,.193,.135,skin);
-  ovalPart(0,1.845,-.017,.158,.115,.137,hair);
-  ovalPart(-.085,1.83,.073,.104,.059,.075,hair).rotation.z=.30;
-  for(const side of [-1,1]){
-    ovalPart(side*.142,1.72,.002,.027,.044,.028,skin);
-    ovalPart(side*.054,1.743,.136,.017,.010,.008,'#332638');
-    ovalPart(side*.054,1.768,.129,.031,.008,.008,hair).rotation.z=side*.12;
-    sleeve([side*.19,1.40,.013],[side*.295,1.12,.15],.080,jacket);
-    sleeve([side*.295,1.12,.15],[side*.25,1.14,.45],.060,jacket);
-    ovalPart(side*.25,1.14,.49,.054,.043,.079,skin);
-  }
-  ovalPart(0,1.70,.142,.026,.033,.026,skin);
-  ovalPart(0,1.64,.129,.037,.008,.006,'#855552');
-  box(-.094,1.37,.142,.090,.036,.009,'#ffdda0',clerk);
-  box(0,1.24,.161,.012,.35,.01,'#ddd0b4',clerk);
+  bulb('#ffce85',11,0,2.60,z+.36,5);
   // Paired vintage hi-fi speakers, complete with woofer cones and tweeters.
   for(const x of [-2.69,2.69]){
     box(x,1.00,-8.51,.70,1.83,.60,wood);

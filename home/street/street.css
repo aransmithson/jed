@@ -152,3 +152,10 @@ kbd { font: .8em ui-monospace, monospace; display: inline-grid; place-items: cen
 .flat-track b { position:absolute; left:0; bottom:0; width:51px; height:51px; display:grid; place-items:center; border-radius:50%; border:4px double #fff5b8; background:#eabd57; color:#755225; font:bold italic 31px Georgia; animation:insert-quarter 1.52s ease-in-out both; }
 @keyframes insert-quarter { 0%,30% {transform:translateX(0) rotate(-180deg)} 91% {transform:translateX(151px) rotate(300deg)} 100% {transform:translateX(174px) scaleX(.05);opacity:0} }
 @media(prefers-reduced-motion:reduce){ .flat-track b{animation:none;left:68%;} }
+.till-animation { display:flex; align-items:center; gap:16px; height:42px; }
+.arcade-note { width:64px; height:32px; display:grid; place-items:center; border:4px double #356c5d; background:#c6d9b8; color:#284d41; font:bold italic 22px Georgia; animation:till-note 1.35s ease both; }
+.payout-coins { display:flex; gap:5px; }
+.payout-coins i { display:grid;place-items:center;width:24px;height:24px;border:3px double #ffe3a4;border-radius:50%;background:#ce9948;color:#57391f;font:italic bold 15px Georgia;animation:till-token .34s ease-out both; }
+@keyframes till-note { 0% { opacity:0;transform:translateX(-14px) rotate(-12deg); } 35%,55% { opacity:1;transform:rotate(-5deg); } 100% { opacity:0;transform:translateX(30px) rotate(5deg) scale(.8); } }
+@keyframes till-token { from { opacity:0;transform:translate(-10px,-9px) rotate(-100deg); } to { opacity:1;transform:none; } }
+@media(prefers-reduced-motion:reduce){.arcade-note,.payout-coins i{animation:none;}}
