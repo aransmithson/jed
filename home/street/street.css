@@ -168,7 +168,7 @@ kbd { font: .8em ui-monospace, monospace; display: inline-grid; place-items: cen
 @media(prefers-reduced-motion:reduce){ .flat-track b{animation:none;left:68%;} }
 .till-animation { display:flex; align-items:center; gap:16px; height:42px; }
 .arcade-note { width:64px; height:32px; display:grid; place-items:center; border:4px double #356c5d; background:#c6d9b8; color:#284d41; font:bold italic 22px Georgia; animation:till-note 1.35s ease both; }
-.payout-coins { display:flex; gap:5px; }
+.payout-coins { display:grid; grid-template-columns:repeat(5,24px); gap:5px; }
 .payout-coins i { display:grid;place-items:center;width:24px;height:24px;border:3px double #ffe3a4;border-radius:50%;background:#ce9948;color:#57391f;font:italic bold 15px Georgia;animation:till-token .34s ease-out both; }
 @keyframes till-note { 0% { opacity:0;transform:translateX(-14px) rotate(-12deg); } 35%,55% { opacity:1;transform:rotate(-5deg); } 100% { opacity:0;transform:translateX(30px) rotate(5deg) scale(.8); } }
 @keyframes till-token { from { opacity:0;transform:translate(-10px,-9px) rotate(-100deg); } to { opacity:1;transform:none; } }

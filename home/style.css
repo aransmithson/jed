@@ -295,6 +295,11 @@ footer > a:last-child:hover { color: var(--ink); }
 
 @media (hover: none) { .library-head p { display: none; } }
 
+@media (max-width: 420px) {
+  .masthead { flex-wrap: wrap; padding-top: 12px; row-gap: 0; }
+  .masthead nav { flex-basis: 100%; }
+}
+
 @media (max-width: 375px) {
   .masthead { padding-inline: 14px; gap: 8px; }
   .masthead nav { gap: 8px; }

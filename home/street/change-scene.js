@@ -2,7 +2,7 @@ import { makeAttendant } from './cashier-model.js?v=jed';
 
 export const exchangeDuration = 3.35;
 export const firstCoin = 1.32;
-export const coinInterval = .162;
+export const coinInterval = .14;
 const glide = t => { t=Math.max(0,Math.min(1,t));return t*t*(3-2*t); };
 
 export function makeChangeScene(T, scene, sprite, cashier, count) {
@@ -82,7 +82,7 @@ export function makeChangeScene(T, scene, sprite, cashier, count) {
         const raw=(t-firstCoin-i*coinInterval)/.34;
         coin.visible=raw>=0;
         if(!coin.visible)return;
-        const f=glide(raw), x=.48+(i%3)*.125, z=.185+Math.floor(i/3)*.125;
+        const f=glide(raw), x=.37+(i%5)*.12, z=.15+Math.floor(i/5)*.125;
         coin.position.set(.56+(x-.56)*f,1.214+.116*(1-f)+.045*Math.sin(f*Math.PI),.035+(z-.035)*f);
         coin.rotation.set(.9*(1-f),i*.64+f*2.7,.4*(1-f));
       });

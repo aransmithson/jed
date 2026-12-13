@@ -1,5 +1,5 @@
 // All dimensions are in scene metres. The open middle aisle leads straight to this counter.
-export const coinsPerNote = 6;
+export const coinsPerNote = 10;
 export const cashier = { x: 0, z: -7.55, rot: 0 };
 
 export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles }) {
@@ -35,7 +35,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
     box(-.20+col*.090,1.467-row*.008,.04+row*.066,.054,.023,.047,col===4?gold:'#ddd4bf',keypad);
   box(-.70,1.58,z-.16,.59,.21,.13,dark);
   box(-.99,1.50,z-.12,.087,.085,.02,'#f3e6cc').rotation.x=-.29;
-  // Empty felt-lined payout tray, sized for two rows of three tokens.
+  // Empty felt-lined payout tray, sized for two rows of five tokens.
   box(.61,1.185,z+.21,.65,.036,.43,'#584356');
   box(.61,1.205,z+.21,.62,.004,.40,'#24525a');
   for (const x of [.295,.925]) box(x,1.216,z+.21,.014,.024,.42,gold);
