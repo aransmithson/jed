@@ -6,15 +6,18 @@
   <meta name="theme-color" content="#121823">
   <meta name="description" content="Walk into an after-dark arcade and play the JEDIN collection.">
   <title>JEDIN / Arcade Street</title>
-  <link rel="stylesheet" href="./street/street.css">
-  <script type="module" src="./street/street.js"></script>
+  <link rel="stylesheet" href="./street/street.css?v=night">
+  <script type="module" src="./street/street.js?v=night"></script>
 </head>
 <body>
   <main class="experience">
     <div class="world" aria-label="Arcade Street 3D scene"></div>
     <header class="topbar">
       <a href="/home" class="wordmark">JEDIN<span>.</span></a>
-      <button type="button" class="browse">Game library</button>
+      <div class="top-actions">
+        <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">Sound off</button>
+        <button type="button" class="browse">Game library</button>
+      </div>
     </header>
     <div class="crosshair" aria-hidden="true" hidden></div>
     <div class="hud" hidden>

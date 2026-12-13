@@ -1,4 +1,5 @@
-import { buildStreet } from './world.js';
+import { buildStreet } from './world.js?v=night';
+import { makeAmbience } from './ambience.js';
 
 const games = [
   ['Tidekeepers', 'tidekeepers', 'https://tidekeepers.pages.dev/'],
@@ -14,6 +15,7 @@ const world = $('.world');
 const intro = $('.intro');
 const start = $('.start');
 const browse = $('.browse');
+const sound = $('.sound');
 const hud = $('.hud');
 const objective = $('.objective');
 const interact = $('.interact');
@@ -64,6 +66,20 @@ const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'
 const eyeHeight = 1.63;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const player = { x: .19, z: 11.75, yaw: .016, pitch: -.04 };
+const ambience = makeAmbience();
+
+sound?.addEventListener('click', async () => {
+  sound.disabled = true;
+  try {
+    const active = await ambience.toggle(player.z < 1.65);
+    sound.textContent = active ? 'Sound on' : 'Sound off';
+    sound.setAttribute('aria-pressed', active);
+  } catch {
+    sound.textContent = 'Sound unavailable';
+  } finally {
+    sound.disabled = false;
+  }
+});
 
 function guide() {
   if (state !== 'walk') return;
@@ -184,12 +200,12 @@ async function init() {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.24;
+  renderer.toneMappingExposure = 1.18;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, screen, screenGlow } = await buildStreet(T);
+  const { scene, obstacles, screen, screenGlow } = await buildStreet(T, coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
@@ -223,7 +239,7 @@ async function init() {
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, coarse.matches ? 1.4 : 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, coarse.matches ? 1.45 : 2));
     renderer.setSize(innerWidth, innerHeight, false);
   }
   window.addEventListener('resize', resize);
@@ -266,6 +282,7 @@ async function init() {
     const z = player.z + rate * (-cos * forward - sin * side);
     if (canStand(x, player.z)) player.x = x;
     if (canStand(player.x, z)) player.z = z;
+    ambience.setLocation(player.z < 1.65);
     guide();
   }
 

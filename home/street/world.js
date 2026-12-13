@@ -1,12 +1,14 @@
-export async function buildStreet(T) {
+import { makeCabinetBuilder } from './cabinet.js';
+
+export async function buildStreet(T, mobile = false) {
   const scene = new T.Scene();
-  scene.background = new T.Color('#26374b');
-  scene.fog = new T.FogExp2('#26374b', .025);
-  scene.add(new T.HemisphereLight('#c7d9f3', '#8c6d63', 1.14));
-  const moon = new T.DirectionalLight('#c9dafa', 1.55);
+  scene.background = new T.Color('#121b2c');
+  scene.fog = new T.FogExp2('#192335', .022);
+  scene.add(new T.HemisphereLight('#b3c8f1', '#74675c', .88));
+  const moon = new T.DirectionalLight('#c4d7fd', 1.32);
   moon.position.set(-12, 17, 5);
   moon.castShadow = true;
-  moon.shadow.mapSize.set(1024, 1024);
+  moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
   Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 17, bottom: -17, far: 65 });
   moon.shadow.camera.updateProjectionMatrix();
   moon.shadow.normalBias = .04;
@@ -17,7 +19,7 @@ export async function buildStreet(T) {
   const plane = new T.PlaneGeometry();
   const materialCache = new Map();
   const loader = new T.TextureLoader();
-  const textureNames = ['brick', 'asphalt', 'concrete', 'carpet'];
+  const textureNames = ['brick', 'asphalt', 'concrete', 'carpet', 'night-sky', 'enamel', 'plastic', 'aluminium', 'plaster'];
   const assets = await Promise.all(textureNames.map(async name => {
     try {
       const texture = await loader.loadAsync(new URL(`./materials/${name}.webp`, import.meta.url).href);
@@ -30,6 +32,33 @@ export async function buildStreet(T) {
     }
   }));
   const materials = Object.fromEntries(assets);
+  if (materials['night-sky']) {
+    const sky = new T.Mesh(new T.SphereGeometry(77, 32, 18), new T.ShaderMaterial({
+      uniforms: { skyMap: { value: materials['night-sky'] } },
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 direction;
+        void main() {
+          direction = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        uniform sampler2D skyMap;
+        varying vec3 direction;
+        void main() {
+          vec3 dir = normalize(direction);
+          float azimuth = atan(dir.x, -dir.z);
+          float altitude = asin(dir.y);
+          vec2 uv = vec2(0.55 + azimuth * 0.47, clamp(0.09 + altitude * 1.32, 0.0, 1.0));
+          gl_FragColor = texture2D(skyMap, uv);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    sky.renderOrder = -10;
+    sky.position.y = 1.63;
+    scene.add(sky);
+  }
   function surface(name, width, height, color, roughness, bumpScale) {
     const map = materials[name]?.clone() || null;
     map?.repeat.set(width, height);
@@ -213,15 +242,6 @@ export async function buildStreet(T) {
     const h = 2 + random() * 11;
     box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#373a58', '#4c4865', '#46415d'][i % 3]);
   }
-  const moonDisk = new T.Mesh(new T.CircleGeometry(.88, 36), lit('#fff0cf'));
-  moonDisk.position.set(-13, 11.5, -33);
-  scene.add(moonDisk);
-  glow(-13, 11.5, -32.9, 12, 12, '#fbc693', .21);
-  const skySpeckles = [];
-  for (let i = 0; i < 180; i++) skySpeckles.push((random() - .5) * 110, 7 + random() * 31, -38 - random() * 9);
-  const sky = new T.BufferGeometry();
-  sky.setAttribute('position', new T.Float32BufferAttribute(skySpeckles, 3));
-  scene.add(new T.Points(sky, new T.PointsMaterial({ color: '#d8b8b2', size: .065, fog: false })));
 
   // The entry is a real opening in the facade, not a teleport.
   const pink = lit('#fb8dba');
@@ -230,8 +250,9 @@ export async function buildStreet(T) {
   const frame = '#383239';
   const brick = surface('brick', 1.65, 1, '#e6d7d2', .87, .035);
   const insideBrick = surface('brick', 4.2, 2.8, '#a49bb1', .92, .026);
-  wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, frame);
-  wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, frame);
+  const plaster = surface('plaster', 4.2, 2, '#a49ba7', .96, .025);
+  wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
+  wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   wall(0, 2.02, -9.13, 10.3, 4.0, .25, insideBrick);
   box(0, 4.02, -3.59, 10.6, .29, 11.53, '#392f39').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#7b5267');
@@ -316,9 +337,10 @@ export async function buildStreet(T) {
       glow(x * .973, 2.55, z, .88, .53, '#febb83', .16).rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
     }
   }
-  face(0, 3.0, -8.982, 3.25, .62, sign('GAME SELECT', '#ffe1a2', '#503246'));
-  bulb('#fd97bc', 24, 0, 3.04, -.9, 9);
-  bulb('#8affdd', 32, 0, 2.4, -6.5, 7.5);
+  face(0, 3.19, -8.982, 2.45, .43, sign('GAME SELECT', '#ffe1a2', '#503246'));
+  bulb('#ffaabe', 25, 0, 3.04, -.9, 9);
+  bulb('#e7b087', 23, -.04, 3.32, -4.13, 8.8);
+  bulb('#8affdd', 27, 0, 2.64, -6.55, 7.5);
 
   const screenTexture = active => sprite(320, 200, ctx => {
     ctx.fillStyle = '#101b35';
@@ -337,39 +359,20 @@ export async function buildStreet(T) {
   });
   const standby = screenTexture(false);
   const activeScreen = screenTexture(true);
-  function cabinet(x, z, rot, palette, active = false) {
-    const cab = new T.Group();
-    cab.position.set(x, .055, z);
-    cab.rotation.y = rot;
-    scene.add(cab);
-    const w = active ? 1.63 : 1.27;
-    box(0, .48, 0, w, .96, .88, palette, cab);
-    box(0, 1.48, -.075, w, 1.41, .71, palette, cab);
-    box(0, 2.22, -.055, w, .31, .78, '#29263c', cab);
-    box(0, 1.05, .313, w + .018, .17, .56, '#29283d', cab).rotation.x = -.15;
-    box(0, 1.58, .299, w - .15, .93, .071, '#171e32', cab);
-    face(0, 2.224, .35, w - .10, .25, sign(active ? 'JEDIN' : 'ARCADE', active ? '#ffc478' : '#dec0ce', '#452943', 168), cab);
-    const screen = face(0, 1.58, .34, w - .28, .76, active ? activeScreen : standby, cab);
-    for (const side of [-1, 1]) {
-      box(side * (w / 2 - .048), 1.53, .328, .052, 1.05, .046, active ? mint : pink, cab);
-      box(side * (w / 2 - .055), .52, .446, .076, .76, .025, active ? mint : '#a76e95', cab);
-    }
-    box(-.28, 1.23, .46, .035, .122, .039, '#9b98ae', cab);
-    box(-.28, 1.302, .46, .096, .066, .088, active ? amber : pink, cab);
-    for (let i = 0; i < 3; i++) box(.15 + i * .105, 1.16, .46, .071, .04, .078, i % 2 ? pink : mint, cab);
-    box(0, .62, .447, .30, .27, .025, '#212334', cab);
-    box(0, .645, .462, .093, .033, .012, amber, cab);
-    const half = Math.abs(rot) > 1 ? .63 : w / 2 + .12;
-    const depth = Math.abs(rot) > 1 ? w / 2 : .63;
-    obstacles.push([x - half, x + half, z - depth, z + depth]);
-    return screen;
-  }
+  const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, sign, box, materials });
   for (let i = 0; i < 3; i++) {
-    cabinet(-4.35, -.3 - i * 2.5, Math.PI / 2, ['#a85878', '#5d5b83', '#4a6b8c'][i]);
-    cabinet(4.35, -.6 - i * 2.5, -Math.PI / 2, ['#63608b', '#87715b', '#995477'][i]);
+    const lanes = [
+      { x: -4.35, z: -.3 - i * 2.5, rot: Math.PI / 2, color: ['#773344', '#45446e', '#305476'][i], name: ['RALLY', 'ORBIT', 'METEOR'][i] },
+      { x: 4.35, z: -.6 - i * 2.5, rot: -Math.PI / 2, color: ['#47436f', '#725740', '#70374f'][i], name: ['BONUS', 'HI-SCORE', 'VECTOR'][i] },
+    ];
+    for (const lane of lanes) {
+      arcadeCabinet({ ...lane, texture: standby });
+      obstacles.push([lane.x - .64, lane.x + .64, lane.z - .62, lane.z + .62]);
+    }
   }
-  const screen = cabinet(0, -7.68, 0, '#417c78', true);
-  const screenGlow = glow(0, 1.72, -7.31, 3.9, 3.35, '#72ffdc', .24);
+  const screen = arcadeCabinet({ x: 0, z: -7.68, rot: 0, color: '#285c57', name: 'JEDIN', texture: activeScreen, active: true });
+  obstacles.push([-.88, .88, -8.33, -7.05]);
+  const screenGlow = glow(0, 1.75, -7.20, 3.65, 2.95, '#72ffdc', .24);
   glow(0, .092, -6.84, 4.5, 3.2, '#68ffd4', .30, true);
   for (const x of [-2.83, 2.83]) {
     for (const z of [-1.7, -4.2, -6.7]) {
