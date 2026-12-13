@@ -183,7 +183,13 @@ async function init() {
   const T = await import('https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js');
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
-  const { scene, obstacles, screen, screenGlow } = buildStreet(T);
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const { scene, obstacles, screen, screenGlow } = await buildStreet(T);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);

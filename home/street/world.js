@@ -1,15 +1,40 @@
-export function buildStreet(T) {
+export async function buildStreet(T) {
   const scene = new T.Scene();
-  scene.background = new T.Color('#302e49');
-  scene.fog = new T.FogExp2('#302e49', .027);
-  scene.add(new T.HemisphereLight('#c8dcff', '#716080', 2.15));
-  const moon = new T.DirectionalLight('#bdceff', 1.45);
-  moon.position.set(-12, 19, 8);
+  scene.background = new T.Color('#26374b');
+  scene.fog = new T.FogExp2('#26374b', .025);
+  scene.add(new T.HemisphereLight('#c7d9f3', '#8c6d63', 1.14));
+  const moon = new T.DirectionalLight('#c9dafa', 1.55);
+  moon.position.set(-12, 17, 5);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(1024, 1024);
+  Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 17, bottom: -17, far: 65 });
+  moon.shadow.camera.updateProjectionMatrix();
+  moon.shadow.normalBias = .04;
+  moon.shadow.bias = -.00012;
   scene.add(moon);
 
   const cube = new T.BoxGeometry();
   const plane = new T.PlaneGeometry();
   const materialCache = new Map();
+  const loader = new T.TextureLoader();
+  const textureNames = ['brick', 'asphalt', 'concrete', 'carpet'];
+  const assets = await Promise.all(textureNames.map(async name => {
+    try {
+      const texture = await loader.loadAsync(new URL(`./materials/${name}.webp`, import.meta.url).href);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 4;
+      texture.wrapS = texture.wrapT = name === 'brick' ? T.RepeatWrapping : T.MirroredRepeatWrapping;
+      return [name, texture];
+    } catch {
+      return [name, null];
+    }
+  }));
+  const materials = Object.fromEntries(assets);
+  function surface(name, width, height, color, roughness, bumpScale) {
+    const map = materials[name]?.clone() || null;
+    map?.repeat.set(width, height);
+    return new T.MeshStandardMaterial({ map, color, roughness, bumpMap: map, bumpScale });
+  }
   const solid = color => {
     if (!materialCache.has(color)) materialCache.set(color, new T.MeshStandardMaterial({ color, roughness: .9 }));
     return materialCache.get(color);
@@ -28,12 +53,15 @@ export function buildStreet(T) {
     const mesh = new T.Mesh(cube, typeof surface === 'string' ? solid(surface) : surface);
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, d);
+    mesh.receiveShadow = mesh.material.isMeshStandardMaterial;
     parent.add(mesh);
     return mesh;
   }
   function wall(x, y, z, w, h, d, surface) {
     obstacles.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
-    return box(x, y, z, w, h, d, surface);
+    const mesh = box(x, y, z, w, h, d, surface);
+    mesh.castShadow = mesh.material.isMeshStandardMaterial && h > .5;
+    return mesh;
   }
   function sprite(w, h, paint) {
     const canvas = document.createElement('canvas');
@@ -91,24 +119,52 @@ export function buildStreet(T) {
     scene.add(light);
     return light;
   }
+  function ground(x, y, z, w, d, material) {
+    const patch = new T.Mesh(plane, material);
+    patch.position.set(x, y, z);
+    patch.scale.set(w, d, 1);
+    patch.rotation.x = -Math.PI / 2;
+    patch.receiveShadow = true;
+    scene.add(patch);
+    return patch;
+  }
+
+  const concrete = surface('concrete', 15, 2.5, '#c7c7d1', .82, .045);
+  const asphalt = surface('asphalt', 9, 3, '#8b92a4', .43, .043);
+  const pipe = new T.CylinderGeometry(.065, .065, 1, 9);
 
   // The street sits on a raised, model-like slab.
   box(0, -.7, 4, 38, 1.1, 31, '#312f44');
-  box(0, -.15, 8.2, 37, .22, 10, '#2a314a');
-  box(0, -.04, 3.8, 37, .15, 3.8, '#73718b');
-  box(0, .02, 5.65, 37, .12, .2, '#9a8da1');
-  box(0, -.05, 13.2, 37, .14, 1.2, '#66637e');
+  box(0, -.15, 8.2, 37, .22, 10, '#30303c');
+  ground(0, -.037, 8.57, 37, 8.15, asphalt);
+  box(0, -.04, 3.8, 37, .15, 3.8, '#77757c');
+  ground(0, .038, 3.8, 37, 3.8, concrete);
+  box(0, .02, 5.65, 37, .12, .2, '#929092');
+  ground(0, .024, 13.13, 37, 1.19, concrete);
   for (let x = -17; x <= 17; x += 2.25) {
-    box(x, .039, 3.82, .018, .005, 3.53, '#575773');
     box(x, -.034, 10.1, .83, .012, .064, '#d6a76d');
   }
   for (let z = 6.3; z < 9.6; z += .6) {
     box(.2, -.031, z, 2.7, .01, .26, '#8f91a8');
   }
+  for (const x of [-3.35, 3.55]) {
+    box(x, -.024, 5.91, .72, .026, .30, '#4a4c53');
+    for (let slat = 0; slat < 8; slat++) {
+      box(x - .29 + slat * .083, -.009, 5.91, .037, .006, .23, '#23262e');
+    }
+  }
   for (let i = 0; i < 22; i++) {
     const x = (random() - .5) * 33;
     const z = 6 + random() * 6;
     glow(x, -.031, z, .6 + random() * 2.2, .15 + random() * .33, i % 3 ? '#7686bb' : '#ed708d', .19, true);
+  }
+  // Break up the reflected light with narrow horizontal ripples in the wet road.
+  for (const [x, z, color, width] of [[-7.4, 7.2, '#f4a867', 2.8], [7, 7.2, '#f4a867', 2.8], [0, 6.97, '#d880b1', 4.2], [0, 8.1, '#8acdc0', 1.9]]) {
+    glow(x, -.031, z, width, 3.4, color, .17, true);
+    for (let i = 0; i < 11; i++) {
+      glow(x + (random() - .5) * width * .6, -.030, z + (random() - .5) * 2.7, .3 + random() * width * .48,
+        .032 + random() * .07, color, .12 + random() * .20, true);
+    }
   }
   for (const x of [-7, 7.3]) {
     box(x, .16, 5.04, .56, .3, .58, '#3e3c51');
@@ -117,17 +173,37 @@ export function buildStreet(T) {
     box(x - .36, 3.09, 5.04, .35, .049, .32, lit('#ffd593'));
     glow(x - .36, 3.1, 5.24, 1.55, 1.2, '#ffb261', .34);
     glow(x - .36, .041, 4.76, 4.7, 4.3, '#ffc982', .28, true);
+    bulb('#ffba74', 29, x - .36, 2.94, 5.04, 8);
   }
 
   for (const [x, w, h, color] of [[-13, 7, 6.4, '#41506a'], [-7.7, 3.4, 4.9, '#725365'], [8, 3.7, 5.3, '#4c6983'], [13.5, 7, 7.1, '#68556c']]) {
-    wall(x, h / 2, -.66, w, h, 5.45, color);
+    wall(x, h / 2, -.66, w, h, 5.45, surface('brick', w / 2.8, h / 1.4, new T.Color(color).lerp(new T.Color('#ffffff'), .78), .88, .036));
     box(x, h + .05, -.53, w + .28, .24, 5.7, '#333550');
     box(x, 1.3, 2.1, w - .4, 2.1, .10, '#2b3549');
     box(x, 2.42, 2.18, w - .2, .14, .43, '#37364b');
+    const drain = new T.Mesh(pipe, solid('#31323a'));
+    drain.position.set(x + w / 2 - .17, h / 2, 2.23);
+    drain.scale.y = h - .4;
+    scene.add(drain);
+    if (w < 4) {
+      box(x, 1.18, 2.174, w - .6, 1.9, .087, '#292830');
+      for (let i = 0; i < 10; i++) box(x, .35 + i * .165, 2.23, w - .71, .034, .035, '#59555a');
+      box(x, .65, 2.258, .16, .042, .045, '#888286');
+    } else {
+      const glass = '#252e3a';
+      for (const offset of [-w * .24, w * .24]) {
+        box(x + offset, 1.31, 2.164, w * .41, 1.64, .064, glass);
+        box(x + offset, 1.56, 2.214, w * .43, .049, .061, '#5d574f');
+        box(x + offset, .45, 2.203, w * .44, .094, .17, '#6d625a');
+      }
+    }
     for (let lx = x - w / 2 + .66; lx < x + w / 2 - .4; lx += .97) {
       for (let y = 3.14; y < h - .36; y += 1.13) {
         box(lx, y, 2.1, .51, .64, .055, '#212c44');
-        if (random() > .44) box(lx, y, 2.138, .38, .51, .03, lit(random() > .5 ? '#d99f83' : '#6f9aab'));
+        if (random() > .44) box(lx, y, 2.138, .38, .51, .03, lit(random() > .5 ? '#c29168' : '#526878'));
+        box(lx, y - .33, 2.16, .58, .075, .16, '#7d7471');
+        box(lx, y, 2.16, .025, .54, .03, '#37353b');
+        box(lx, y + .035, 2.16, .43, .024, .03, '#37353b');
       }
     }
   }
@@ -137,7 +213,7 @@ export function buildStreet(T) {
     const h = 2 + random() * 11;
     box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#373a58', '#4c4865', '#46415d'][i % 3]);
   }
-  const moonDisk = new T.Mesh(new T.CircleGeometry(2.2, 36), lit('#fff0cf'));
+  const moonDisk = new T.Mesh(new T.CircleGeometry(.88, 36), lit('#fff0cf'));
   moonDisk.position.set(-13, 11.5, -33);
   scene.add(moonDisk);
   glow(-13, 11.5, -32.9, 12, 12, '#fbc693', .21);
@@ -151,15 +227,16 @@ export function buildStreet(T) {
   const pink = lit('#fb8dba');
   const mint = lit('#91ffe0');
   const amber = lit('#ffcd83');
-  const frame = '#3f304c';
-  const brick = '#80586e';
+  const frame = '#383239';
+  const brick = surface('brick', 1.65, 1, '#e6d7d2', .87, .035);
+  const insideBrick = surface('brick', 4.2, 2.8, '#a49bb1', .92, .026);
   wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, frame);
   wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, frame);
-  wall(0, 2.02, -9.13, 10.3, 4.0, .25, '#5a4362');
-  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#58415a');
+  wall(0, 2.02, -9.13, 10.3, 4.0, .25, insideBrick);
+  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#392f39').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#7b5267');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
-  box(0, 2.95, 1.84, 10.45, .83, .35, brick);
+  box(0, 2.95, 1.84, 10.45, .83, .35, surface('brick', 4.38, .76, '#e1d8d3', .9, .034));
   box(0, 2.61, 2.03, 10.5, .09, .45, '#392a45');
   for (const direction of [-1, 1]) {
     wall(direction * 3.35, .38, 1.84, 3.82, .72, .25, brick);
@@ -170,12 +247,16 @@ export function buildStreet(T) {
     wall(direction * 3.23, 1.68, 1.84, 3.45, 1.8, .04, glass);
     box(direction * 3.23, 1.73, 1.88, 3.45, .062, .083, frame);
     box(direction * 3.23, 1.68, 1.88, .082, 1.8, .083, frame);
+    box(direction * 3.23, .82, 2.005, 3.59, .087, .26, '#615957').castShadow = true;
+    box(direction * 3.23, 2.38, 1.913, 3.45, .031, .045, '#a09288');
+    box(direction * 4.77, 1.63, 2.03, .1, 2.5, .11, '#5e5260');
     box(direction * 1.39, 1.36, 2.045, .042, 2.66, .048, mint);
     for (let i = 0; i < 4; i++) box(direction * (2.05 + i * .86), .55, 1.976, .65, .02, .035, '#a87280');
   }
   box(0, 2.69, 2.07, 2.77, .071, .14, mint);
   box(0, 3.52, 2.06, 6.63, 1.31, .24, '#392b45');
   face(0, 3.52, 2.188, 6.43, 1.22, sign('JEDIN ARCADE', '#ffcf8b', '#3b2543', 420));
+  bulb('#ffd495', 30, 0, 3.71, 3.03, 7);
   glow(0, 3.58, 2.22, 8.9, 2.8, '#ff8bb5', .18);
   glow(0, .045, 3.85, 8.3, 4.1, '#ec8ac3', .29, true);
   glow(0, .046, 2.48, 4.32, 3.38, '#83fadb', .21, true);
@@ -217,7 +298,7 @@ export function buildStreet(T) {
   floor.scale.set(10.12, 11, 1);
   floor.position.set(0, .055, -3.59);
   scene.add(floor);
-  box(0, .067, -3.1, 2.23, .018, 9.2, '#4f3e65');
+  ground(0, .076, -3.1, 2.24, 9.2, surface('carpet', 1.5, 6.5, '#eee0db', .98, .012));
   for (let i = 0; i < 8; i++) {
     const z = 1.04 - i * 1.14;
     for (const x of [-1.12, 1.12]) box(x, .077, z, .045, .012, .54, i % 2 ? mint : pink);
@@ -226,6 +307,14 @@ export function buildStreet(T) {
     box(0, 3.68, z, 9.9, .3, .18, '#433b55');
     box(0, 3.5, z, 2.17, .05, .16, amber);
     glow(0, 3.44, z + .1, 3.3, .58, '#ffbe89', .26);
+  }
+  for (const x of [-4.96, 4.96]) {
+    box(x, .22, -3.5, .12, .31, 10.7, '#433438');
+    for (const z of [-.38, -3.9, -7.3]) {
+      box(x, 2.55, z, .07, .25, .38, '#5c403e');
+      box(x * .984, 2.59, z, .04, .10, .24, amber);
+      glow(x * .973, 2.55, z, .88, .53, '#febb83', .16).rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+    }
   }
   face(0, 3.0, -8.982, 3.25, .62, sign('GAME SELECT', '#ffe1a2', '#503246'));
   bulb('#fd97bc', 24, 0, 3.04, -.9, 9);
