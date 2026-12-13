@@ -1,4 +1,5 @@
 // All dimensions are in scene metres. The open middle aisle leads straight to this counter.
+export const coinsPerNote = 6;
 export const cashier = { x: 0, z: -7.55, rot: 0 };
 
 export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles }) {
@@ -23,7 +24,7 @@ export function furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, b
   box(0,1.087,z+.555,3.25,.035,.04,gold);
   box(0,.29,z+.65,2.80,.048,.047,gold);
   for (const x of [-1.22,1.22]) box(x,.25,z+.56,.045,.12,.24,steel);
-  board(0,.66,z+.538,1.68,.32,'1 NOTE = 4 COINS','#ffe6a0','#352132');
+  board(0,.66,z+.538,1.68,.32,`1 NOTE = ${coinsPerNote} COINS`,'#ffe6a0','#352132');
   obstacles.push([-1.62,1.62,z-.59,z+.67]);
   // Register with a sloped keypad, receipt roll and green vacuum-fluorescent display.
   box(-.70,1.25,z,.75,.16,.50,'#afa48e');

@@ -1,4 +1,4 @@
-import { furnishArcade } from './cash-floor.js';
+import { furnishArcade } from './cash-floor.js?v=six-coins';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=change';

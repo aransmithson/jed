@@ -1,7 +1,7 @@
-import { buildStreet } from './world.js?v=change-86';
+import { buildStreet } from './world.js?v=six-coins';
 import { makeAmbience } from './ambience.js?v=change-86';
 import { lineup } from './arcade-lineup.js?v=change';
-import { cashier } from './cash-floor.js';
+import { cashier, coinsPerNote } from './cash-floor.js?v=six-coins';
 import { makeCoinShot } from './coin-shot.js';
 
 const $ = selector => document.querySelector(selector);
@@ -65,7 +65,7 @@ try {
 } catch { /* Private browsing can still play with an in-memory wallet. */ }
 const money = $('.wallet'), exchange = $('.exchange'), flatInsert = $('.flat-insert');
 function tillLabel() {
-  if (wallet.notes) return 'Exchange 1 note for 4 coins';
+  if (wallet.notes) return `Exchange 1 note for ${coinsPerNote} coins`;
   return wallet.coins ? 'All notes exchanged' : 'Collect a free arcade note';
 }
 function updateWallet() {
@@ -83,8 +83,8 @@ function notify(message) {
 function changeNote() {
   if (state !== 'walk' && state !== 'menu') return;
   if (wallet.notes > 0) {
-    wallet.notes--; wallet.coins += 4;
-    updateWallet(); notify('Four coins from the cashier.'); ambience.coinSound(true);
+    wallet.notes--; wallet.coins += coinsPerNote;
+    updateWallet(); notify(`${coinsPerNote} coins from the cashier.`); ambience.coinSound(true);
   } else if (!wallet.coins) {
     wallet.notes = 1; updateWallet(); notify('A fresh note, on the house.');
   }
