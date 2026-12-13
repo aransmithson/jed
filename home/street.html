@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101023">
   <meta name="description" content="Walk into a 1980s neon arcade and play six JEDIN games on their own machines.">
   <title>JEDIN / Arcade Street</title>
-  <link rel="stylesheet" href="./street/street.css?v=nightfall">
-  <script type="module" src="./street/street.js?v=nightfall"></script>
+  <link rel="stylesheet" href="./street/street.css?v=thumbstick">
+  <script type="module" src="./street/street.js?v=thumbstick"></script>
 </head>
 <body>
   <main class="experience">
@@ -24,20 +24,15 @@
     <div class="crosshair" aria-hidden="true" hidden></div>
     <div class="hud" hidden>
       <p class="objective" role="status">Go through the arcade entrance.</p>
-      <button type="button" class="interact" hidden><kbd>E</kbd> <span>Play game</span></button>
+      <button type="button" class="interact" hidden><kbd>E</kbd><span class="touch-action">Interact</span> <span class="action-name">Play game</span></button>
     </div>
-    <div class="touch" hidden>
-      <button type="button" data-move="KeyW" aria-label="Move forward">▲</button>
-      <button type="button" data-move="KeyA" aria-label="Move left">◀</button>
-      <button type="button" data-move="KeyS" aria-label="Move backward">▼</button>
-      <button type="button" data-move="KeyD" aria-label="Move right">▶</button>
-    </div>
+    <div class="touch" role="group" aria-label="Movement joystick" hidden><span class="stick-cap"></span></div>
     <section class="intro" aria-labelledby="street-title">
       <h1 id="street-title">Arcade<br>Street<span>.</span></h1>
-      <p class="instructions">Take your notes to Jed at the change desk. One arcade coin buys one play.</p>
+      <p class="instructions">Need more notes? Use the ATM outside. Jed changes notes for coins inside; one coin buys one play.</p>
       <button type="button" class="start" disabled>Loading street…</button>
       <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
-      <p class="touch-guide">Use the arrows to move and drag to look.</p>
+      <p class="touch-guide">Move with the left stick. Drag to look. Tap Interact to use what’s in front of you.</p>
     </section>
     <dialog class="cabinet" aria-labelledby="library-title">
       <div class="crt">

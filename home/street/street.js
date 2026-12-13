@@ -1,7 +1,8 @@
 import { createPodLibrary } from './pod-library.js?v=nightfall';
 import { insideRetreat, threshold } from './quiet-room.js?v=nightfall';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
-import { buildStreet } from './world.js?v=nightfall';
+import { buildStreet } from './world.js?v=street-atm';
+import { withdrawal } from './cash-machine.js';
 import { makeAmbience } from './ambience.js?v=nightfall';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
@@ -17,6 +18,8 @@ const hud = $('.hud');
 const objective = $('.objective');
 const interact = $('.interact');
 const touch = $('.touch');
+const stickCap = $('.stick-cap');
+const stick = { pointer: null, side: 0, forward: 0 };
 const crosshair = $('.crosshair');
 const menu = $('.cabinet');
 const back = $('.back');
@@ -195,20 +198,23 @@ function guide() {
   const atTill = Math.abs(dx) < 1.85 && dz > .5 && dz < 2.60
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
   const retreatTarget=runtime.quietRoom.target(player);
-  target = retreatTarget || (atTill ? cashier : best);
+  const atATM = runtime.atm.inReach(player);
+  target = retreatTarget || (atATM ? runtime.atm : atTill ? cashier : best);
   let action = '';
-  if (retreatTarget?.kind==='door') action=insideRetreat(player.z)?'Open door to arcade':'Open Relax door';
+  if (atATM) action='Withdraw ' + withdrawal + ' notes';
+  else if (retreatTarget?.kind==='door') action=insideRetreat(player.z)?'Open door to arcade':'Open Relax door';
   else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
   else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
   const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Go through the arcade entrance.'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
-  const message = performance.now() < noticeUntil ? notice : action ? '' : hint;
+  const message = performance.now() < noticeUntil ? notice : action ? (coarse.matches ? action : '') : hint;
   if (objective.textContent !== message) objective.textContent = message;
   objective.hidden = !message;
   if (interact.lastElementChild.textContent !== action) interact.lastElementChild.textContent = action;
-  interact.hidden = !action;
+  interact.hidden = !coarse.matches && !action;
+  interact.disabled = !action;
 }
 
 function walking(active) {
@@ -220,6 +226,7 @@ function walking(active) {
 function resetInput() {
   keys.clear();
   drag = undefined;
+  resetStick();
 }
 
 function requestLook() {
@@ -248,7 +255,15 @@ function openMenu() {
 }
 
 function interactHere() {
-  if (state !== 'walk' || interact.hidden) return;
+  if (state !== 'walk' || interact.disabled || interact.hidden) return;
+  if (target?.kind === 'atm') {
+    wallet.notes += withdrawal;
+    updateWallet();
+    target.dispense();
+    notify('Withdrew ' + withdrawal + ' notes · ' + wallet.notes + ' in wallet');
+    guide();
+    return;
+  }
   if (target?.kind==='door') {runtime.quietRoom.openDoor();guide();return;}
   if (target?.kind==='pod') {
     seatedPod=target; seatingTime=0;state='pod-entry';walking(false);resetInput();
@@ -315,7 +330,18 @@ function closeMenu() {
 }
 
 browse.addEventListener('click', openMenu);
-interact.addEventListener('click', interactHere);
+let handledTouchRelease = false;
+interact.addEventListener('pointerdown', () => { handledTouchRelease = false; });
+interact.addEventListener('click', event => {
+  if (!handledTouchRelease || event.detail === 0) interactHere();
+});
+// A second thumb may not generate a compatibility click while the stick is held.
+interact.addEventListener('pointerup', event => {
+  if (event.pointerType !== 'touch' || event.isPrimary ||
+      !interact.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+  handledTouchRelease = true;
+  interactHere();
+});
 back.addEventListener('click', closeMenu);
 menu.addEventListener('cancel', event => {
   event.preventDefault();
@@ -341,12 +367,40 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', resetInput);
 document.addEventListener('visibilitychange', () => { if (document.hidden) resetInput(); });
-for (const button of touch.querySelectorAll('button')) {
-  button.addEventListener('pointerdown', event => {
-    button.setPointerCapture(event.pointerId);
-    keys.add(button.dataset.move);
+function resetStick() {
+  const pointer = stick.pointer;
+  stick.pointer = null;
+  stick.side = stick.forward = 0;
+  stickCap.style.transform = '';
+  if (pointer !== null && touch.hasPointerCapture(pointer)) touch.releasePointerCapture(pointer);
+}
+
+function aimStick(event) {
+  const bounds = touch.getBoundingClientRect();
+  const travel = (bounds.width - stickCap.offsetWidth) / 2;
+  const x = (event.clientX - bounds.left - bounds.width / 2) / travel;
+  const y = (event.clientY - bounds.top - bounds.height / 2) / travel;
+  const length = Math.hypot(x, y);
+  const radius = Math.min(length, 1);
+  const nx = length ? x / length : 0, ny = length ? y / length : 0;
+  const speed = Math.max(0, (radius - .12) / .88);
+  stick.side = nx * speed;
+  stick.forward = -ny * speed;
+  stickCap.style.transform = 'translate(' + nx * radius * travel + 'px,' + ny * radius * travel + 'px)';
+}
+touch.addEventListener('pointerdown', event => {
+  if (stick.pointer !== null || event.button !== 0) return;
+  touch.setPointerCapture(event.pointerId);
+  stick.pointer = event.pointerId;
+  aimStick(event);
+});
+touch.addEventListener('pointermove', event => {
+  if (event.pointerId === stick.pointer) aimStick(event);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  touch.addEventListener(type, event => {
+    if (event.pointerId === stick.pointer) resetStick();
   });
-  button.addEventListener('lostpointercapture', () => keys.delete(button.dataset.move));
 }
 
 async function init() {
@@ -359,13 +413,13 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom } = await buildStreet(T, coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm } = await buildStreet(T, coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  runtime = { canvas, camera, cabinets, changeScene, quietRoom, shot: makeCoinShot(T,camera) };
+  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, shot: makeCoinShot(T,camera) };
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
@@ -384,17 +438,19 @@ async function init() {
     if (document.pointerLockElement === canvas) interactHere();
   });
   canvas.addEventListener('pointerdown', event => {
-    if (handoff || state !== 'walk' || !event.isPrimary || event.button !== 0 || document.pointerLockElement === canvas) return;
+    if (handoff || state !== 'walk' || drag || event.button !== 0 || document.pointerLockElement === canvas) return;
     canvas.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, y: event.clientY };
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
   });
-  canvas.addEventListener('lostpointercapture', () => { drag = undefined; });
+  canvas.addEventListener('lostpointercapture', event => {
+    if (drag?.pointer === event.pointerId) drag = undefined;
+  });
   document.addEventListener('pointermove', event => {
-    if (state !== 'walk' || !event.isPrimary) return;
-    if (document.pointerLockElement === canvas) turn(event.movementX, event.movementY);
-    else if (drag) {
+    if (state !== 'walk') return;
+    if (document.pointerLockElement === canvas && event.pointerType === 'mouse') turn(event.movementX, event.movementY);
+    else if (drag?.pointer === event.pointerId) {
       turn(event.clientX - drag.x, event.clientY - drag.y);
-      drag = { x: event.clientX, y: event.clientY };
+      drag.x = event.clientX; drag.y = event.clientY;
     }
   });
 
@@ -405,11 +461,11 @@ async function init() {
   }
 
   function move(dt) {
-    const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
-    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    const forward = stick.forward + Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
+    const side = stick.side + Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     player.yaw += (Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))) * dt * 1.8;
     if (!forward && !side) return;
-    const rate = dt * 3.35 / (forward && side ? Math.SQRT2 : 1);
+    const rate = dt * 3.35 / Math.max(1, Math.hypot(forward, side));
     const sin = Math.sin(player.yaw);
     const cos = Math.cos(player.yaw);
     const x = player.x + rate * (-sin * forward + cos * side);
@@ -450,6 +506,7 @@ async function init() {
     last = now;
     if (document.hidden || state === 'menu' || state==='pod-view' || state==='pod-flat') return;
     quietRoom.update(dt,player,reduceMotion.matches);
+    atm.update(dt,reduceMotion.matches);
     if (state==='pod-entry') {
       seatingTime=reduceMotion.matches?1.21:seatingTime+dt;
       quietRoom.seatCamera(camera,seatingTime);

@@ -1,4 +1,5 @@
 import { buildQuietRoom, threshold } from './quiet-room.js?v=nightfall';
+import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeChangeScene } from './change-scene.js?v=jed';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
@@ -257,7 +258,6 @@ export async function buildStreet(T, mobile = false) {
   // The entry is a real opening in the facade, not a teleport.
   const pink = lit('#ff3183');
   const mint = lit('#3bebfa');
-  const amber = lit('#ffbe57');
   const frame = '#2c2945';
   const frosting = '#22192f';
   const plaster = solid('#27203d');
@@ -309,17 +309,6 @@ export async function buildStreet(T, mobile = false) {
   box(0, .38, -.15, .64, .67, .08, '#353343', pavementSign).rotation.x = .28;
   face(0, .62, .056, .62, .63, sign('OPEN', '#ff6298', '#1a1c32', 168), pavementSign);
   obstacles.push([-2.76, -1.84, 2.95, 3.39]);
-  wall(5.92, .92, 2.59, .81, 1.73, .63, '#114764');
-  box(5.92, 1.78, 2.62, .9, .12, .69, '#f3d9bd');
-  face(5.92, 1.60, 2.913, .72, .26, sign('SODA', '#7af2fc', '#161e32', 168));
-  box(5.92, 1.14, 2.91, .57, .52, .045, '#9b86ad');
-  for (let column = 0; column < 4; column++) {
-    for (let row = 0; row < 2; row++) {
-      box(5.73 + column * .126, 1.02 + row * .19, 2.944, .073, .12, .028, [pink, mint, amber, pink][column]);
-    }
-  }
-  box(5.92, .49, 2.918, .42, .105, .05, '#8e7395');
-  glow(5.92, 1.21, 2.975, 1.75, 1.83, '#94f3e9', .18);
 
 
   // The inset lightbox and three luminous fascia rails silhouette the entrance.
@@ -377,8 +366,9 @@ export async function buildStreet(T, mobile = false) {
     return { game, screen, slot };
   }));
   batchStaticScenery(T, scene);
+  const atm = buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles});
   const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit});
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm };
 }
