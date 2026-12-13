@@ -43,7 +43,7 @@ export function makeAmbience() {
     filtered(noise(5), 900, .19, outdoor);
     filtered(noise(8), 92, .23, outdoor);
     filtered(noise(4), 180, .11, indoor);
-    for (const [frequency, volume] of [[60, .018], [120, .006], [240, .0025]]) {
+    for (const [frequency, volume] of [[130.81, .009], [196, .0045], [261.63, .0025]]) {
       const oscillator = context.createOscillator();
       oscillator.frequency.value = frequency;
       oscillator.connect(gain(volume, indoor));

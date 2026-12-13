@@ -1,11 +1,13 @@
 export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
   const { enamel: powdercoat, plastic, aluminium } = materials;
   const black = new T.MeshStandardMaterial({
-    color: plastic ? '#787d82' : '#1d2024', map: plastic, bumpMap: plastic, bumpScale: .011, roughness: .62,
+    color: '#8f6a9c', bumpMap: plastic, bumpScale: .010, roughness: .66,
   });
-  const rubber = new T.MeshStandardMaterial({ color: '#14181b', roughness: .79 });
-  const metal = new T.MeshStandardMaterial({ color: '#bbb9b4', map: aluminium, metalness: .64, roughness: .36 });
-  const plate = new T.MeshStandardMaterial({ color: '#413e42', metalness: .46, roughness: .53 });
+  const rubber = new T.MeshStandardMaterial({ color: '#634d78', roughness: .79 });
+  const metal = new T.MeshStandardMaterial({ color: '#e9cad5', map: aluminium, metalness: .34, roughness: .48 });
+  const plate = new T.MeshStandardMaterial({ color: '#a17fa6', metalness: .14, roughness: .68 });
+  const blush = new T.MeshStandardMaterial({ color: '#ee9abe', roughness: .72 });
+  const icing = new T.MeshStandardMaterial({ color: '#fff0db', roughness: .72 });
   const buttonBase = new T.CylinderGeometry(1, 1, 1, 18);
   const roundKnob = new T.SphereGeometry(1, 18, 12);
   const frontPlane = new T.PlaneGeometry();
@@ -107,7 +109,7 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
     scene.add(cab);
     const w = active ? 1.50 : 1.18;
     const parts = partsFor(w);
-    const accent = active ? '#74ffe0' : color;
+    const accent = active ? '#fff0b9' : color;
     const enamel = new T.MeshStandardMaterial({
       color, bumpMap: powdercoat, bumpScale: .014, roughness: .47, metalness: .13,
     });
@@ -125,7 +127,7 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
     add(glassGroup, parts.screen, glass, 0, 0, .038, w - .33, .67);
     add(cab, parts.marquee, black, 0, 2.174, .405);
     add(cab, frontPlane, new T.MeshBasicMaterial({
-      map: sign(name, active ? '#ffd698' : '#e1c6ba', '#33263b', 288), toneMapped: false,
+      map: sign(name, '#764b7c', active ? '#fff0d8' : '#f6dae9', 288), toneMapped: false,
     }), 0, 2.172, .451, w - .20, .198);
 
     for (const side of [-1, 1]) {
@@ -151,6 +153,13 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
     box(-.048, .658, .487, .029, .008, .004, rubber, cab);
     box(.054, .657, .478, .051, .036, .018, trim, cab);
     box(0, .545, .480, .10, .035, .018, rubber, cab);
+    if (active) {
+      for (const side of [-1, 1]) {
+        add(cab, roundKnob, icing, side * .40, 2.46, -.06, .154, .34, .14).rotation.z = side * -.26;
+        add(cab, roundKnob, blush, side * .40, 2.48, .057, .087, .248, .054).rotation.z = side * -.26;
+        add(cab, roundKnob, blush, side * .43, .83, .457, .132, .075, .027);
+      }
+    }
     return screen;
   };
 }

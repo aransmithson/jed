@@ -1,4 +1,4 @@
-import { buildStreet } from './world.js?v=night';
+import { buildStreet } from './world.js?v=kawaii';
 import { makeAmbience } from './ambience.js';
 
 const games = [
@@ -200,7 +200,7 @@ async function init() {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -302,7 +302,7 @@ async function init() {
   let last;
   let idle = 0;
   function frame(now) {
-    const dt = Math.min((now - (last ?? now)) / 1000, .045);
+    const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
     if (document.hidden || state === 'menu') return;
     if (state === 'walk') move(dt);

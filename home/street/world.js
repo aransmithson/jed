@@ -1,11 +1,12 @@
 import { makeCabinetBuilder } from './cabinet.js';
+import { decorateKawaii } from './kawaii.js';
 
 export async function buildStreet(T, mobile = false) {
   const scene = new T.Scene();
-  scene.background = new T.Color('#121b2c');
-  scene.fog = new T.FogExp2('#192335', .022);
-  scene.add(new T.HemisphereLight('#b3c8f1', '#74675c', .88));
-  const moon = new T.DirectionalLight('#c4d7fd', 1.32);
+  scene.background = new T.Color('#c8a9df');
+  scene.fog = new T.FogExp2('#b6a9d7', .018);
+  scene.add(new T.HemisphereLight('#ffe6ed', '#bba6d6', 1.68));
+  const moon = new T.DirectionalLight('#fff0d9', 1.27);
   moon.position.set(-12, 17, 5);
   moon.castShadow = true;
   moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
@@ -19,22 +20,22 @@ export async function buildStreet(T, mobile = false) {
   const plane = new T.PlaneGeometry();
   const materialCache = new Map();
   const loader = new T.TextureLoader();
-  const textureNames = ['brick', 'asphalt', 'concrete', 'carpet', 'night-sky', 'enamel', 'plastic', 'aluminium', 'plaster'];
+  const textureNames = ['cotton-sky', 'cloud-mural', 'enamel', 'plastic', 'aluminium', 'plaster'];
   const assets = await Promise.all(textureNames.map(async name => {
     try {
       const texture = await loader.loadAsync(new URL(`./materials/${name}.webp`, import.meta.url).href);
       texture.colorSpace = T.SRGBColorSpace;
       texture.anisotropy = 4;
-      texture.wrapS = texture.wrapT = name === 'brick' ? T.RepeatWrapping : T.MirroredRepeatWrapping;
+      texture.wrapS = texture.wrapT = T.MirroredRepeatWrapping;
       return [name, texture];
     } catch {
       return [name, null];
     }
   }));
   const materials = Object.fromEntries(assets);
-  if (materials['night-sky']) {
+  if (materials['cotton-sky']) {
     const sky = new T.Mesh(new T.SphereGeometry(77, 32, 18), new T.ShaderMaterial({
-      uniforms: { skyMap: { value: materials['night-sky'] } },
+      uniforms: { skyMap: { value: materials['cotton-sky'] } },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `
@@ -50,7 +51,8 @@ export async function buildStreet(T, mobile = false) {
           vec3 dir = normalize(direction);
           float azimuth = atan(dir.x, -dir.z);
           float altitude = asin(dir.y);
-          vec2 uv = vec2(0.55 + azimuth * 0.47, clamp(0.09 + altitude * 1.32, 0.0, 1.0));
+          float skyHeight = 0.24 + 0.76 * (1.0 - exp(-3.65 * max(altitude, 0.0)));
+          vec2 uv = vec2(0.54 + azimuth * 0.41, skyHeight);
           gl_FragColor = texture2D(skyMap, uv);
           #include <colorspace_fragment>
         }`,
@@ -58,11 +60,6 @@ export async function buildStreet(T, mobile = false) {
     sky.renderOrder = -10;
     sky.position.y = 1.63;
     scene.add(sky);
-  }
-  function surface(name, width, height, color, roughness, bumpScale) {
-    const map = materials[name]?.clone() || null;
-    map?.repeat.set(width, height);
-    return new T.MeshStandardMaterial({ map, color, roughness, bumpMap: map, bumpScale });
   }
   const solid = color => {
     if (!materialCache.has(color)) materialCache.set(color, new T.MeshStandardMaterial({ color, roughness: .9 }));
@@ -113,12 +110,12 @@ export async function buildStreet(T, mobile = false) {
     return sprite(width, 84, ctx => {
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, width, 84);
-      ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
       ctx.strokeStyle = color;
       ctx.strokeRect(5, 5, width - 10, 74);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 42px monospace';
+    ctx.font = '900 42px Arial, sans-serif';
       ctx.fillStyle = color;
       ctx.fillText(text, width / 2, 44, width - 22);
     });
@@ -158,23 +155,24 @@ export async function buildStreet(T, mobile = false) {
     return patch;
   }
 
-  const concrete = surface('concrete', 15, 2.5, '#c7c7d1', .82, .045);
-  const asphalt = surface('asphalt', 9, 3, '#8b92a4', .43, .043);
+  const concrete = solid('#edd1cb');
+  const lavenderRoad = solid('#9b86ba');
   const pipe = new T.CylinderGeometry(.065, .065, 1, 9);
 
   // The street sits on a raised, model-like slab.
-  box(0, -.7, 4, 38, 1.1, 31, '#312f44');
-  box(0, -.15, 8.2, 37, .22, 10, '#30303c');
-  ground(0, -.037, 8.57, 37, 8.15, asphalt);
-  box(0, -.04, 3.8, 37, .15, 3.8, '#77757c');
+  box(0, -.7, 4, 38, 1.1, 31, '#9b84af');
+  box(0, -.15, 8.2, 37, .22, 10, '#8c77a9');
+  ground(0, -.037, 8.57, 37, 8.15, lavenderRoad);
+  box(0, -.04, 3.8, 37, .15, 3.8, '#d7aab1');
   ground(0, .038, 3.8, 37, 3.8, concrete);
-  box(0, .02, 5.65, 37, .12, .2, '#929092');
+  box(0, .02, 5.65, 37, .12, .2, '#ffe6d2');
   ground(0, .024, 13.13, 37, 1.19, concrete);
   for (let x = -17; x <= 17; x += 2.25) {
-    box(x, -.034, 10.1, .83, .012, .064, '#d6a76d');
+    box(x, .040, 3.78, .024, .005, 3.53, '#d6aeaf');
+    box(x, -.034, 10.1, .83, .012, .064, '#f0cbb6');
   }
-  for (let z = 6.3; z < 9.6; z += .6) {
-    box(.2, -.031, z, 2.7, .01, .26, '#8f91a8');
+  for (const [i, color] of ['#eab1cc', '#f8d5b8', '#ffe6a7', '#c4e5c7', '#b5dee0', '#d4bced'].entries()) {
+    box(.2, -.031, 6.3 + i * .60, 2.7, .01, .30, color);
   }
   for (const x of [-3.35, 3.55]) {
     box(x, -.024, 5.91, .72, .026, .30, '#4a4c53');
@@ -196,43 +194,45 @@ export async function buildStreet(T, mobile = false) {
     }
   }
   for (const x of [-7, 7.3]) {
-    box(x, .16, 5.04, .56, .3, .58, '#3e3c51');
-    box(x, 1.7, 5.04, .105, 3, .10, '#31314a');
-    box(x - .21, 3.16, 5.04, .52, .13, .23, '#423f55');
-    box(x - .36, 3.09, 5.04, .35, .049, .32, lit('#ffd593'));
+    box(x, .16, 5.04, .56, .3, .58, '#cf9fcb');
+    box(x, 1.7, 5.04, .105, 3, .10, '#8a74ae');
+    box(x - .21, 3.16, 5.04, .52, .13, .23, '#d69fc6');
+    const globe = new T.Mesh(new T.SphereGeometry(.23, 16, 10), lit('#fff1c2'));
+    globe.position.set(x - .36, 3.0, 5.04);
+    scene.add(globe);
     glow(x - .36, 3.1, 5.24, 1.55, 1.2, '#ffb261', .34);
     glow(x - .36, .041, 4.76, 4.7, 4.3, '#ffc982', .28, true);
     bulb('#ffba74', 29, x - .36, 2.94, 5.04, 8);
   }
 
-  for (const [x, w, h, color] of [[-13, 7, 6.4, '#41506a'], [-7.7, 3.4, 4.9, '#725365'], [8, 3.7, 5.3, '#4c6983'], [13.5, 7, 7.1, '#68556c']]) {
-    wall(x, h / 2, -.66, w, h, 5.45, surface('brick', w / 2.8, h / 1.4, new T.Color(color).lerp(new T.Color('#ffffff'), .78), .88, .036));
-    box(x, h + .05, -.53, w + .28, .24, 5.7, '#333550');
-    box(x, 1.3, 2.1, w - .4, 2.1, .10, '#2b3549');
-    box(x, 2.42, 2.18, w - .2, .14, .43, '#37364b');
-    const drain = new T.Mesh(pipe, solid('#31323a'));
+  for (const [x, w, h, color] of [[-13, 7, 6.4, '#bd9ada'], [-7.7, 3.4, 4.9, '#ebbea8'], [8, 3.7, 5.3, '#98cabc'], [13.5, 7, 7.1, '#d9a6c4']]) {
+    wall(x, h / 2, -.66, w, h, 5.45, color);
+    box(x, h + .05, -.53, w + .28, .24, 5.7, '#f4d9e8');
+    box(x, 1.3, 2.1, w - .4, 2.1, .10, '#a488b4');
+    box(x, 2.42, 2.18, w - .2, .14, .43, '#f4d1dc');
+    const drain = new T.Mesh(pipe, solid('#b58caf'));
     drain.position.set(x + w / 2 - .17, h / 2, 2.23);
     drain.scale.y = h - .4;
     scene.add(drain);
     if (w < 4) {
-      box(x, 1.18, 2.174, w - .6, 1.9, .087, '#292830');
-      for (let i = 0; i < 10; i++) box(x, .35 + i * .165, 2.23, w - .71, .034, .035, '#59555a');
-      box(x, .65, 2.258, .16, .042, .045, '#888286');
+      box(x, 1.18, 2.174, w - .6, 1.9, .087, '#b59cc4');
+      for (let i = 0; i < 10; i++) box(x, .35 + i * .165, 2.23, w - .71, .034, .035, '#cab5d9');
+      box(x, .65, 2.258, .16, .042, .045, '#f3e0e1');
     } else {
-      const glass = '#252e3a';
+      const glass = '#ad9bbe';
       for (const offset of [-w * .24, w * .24]) {
         box(x + offset, 1.31, 2.164, w * .41, 1.64, .064, glass);
-        box(x + offset, 1.56, 2.214, w * .43, .049, .061, '#5d574f');
-        box(x + offset, .45, 2.203, w * .44, .094, .17, '#6d625a');
+        box(x + offset, 1.56, 2.214, w * .43, .049, .061, '#f2d2dc');
+        box(x + offset, .45, 2.203, w * .44, .094, .17, '#f5c9ce');
       }
     }
     for (let lx = x - w / 2 + .66; lx < x + w / 2 - .4; lx += .97) {
       for (let y = 3.14; y < h - .36; y += 1.13) {
-        box(lx, y, 2.1, .51, .64, .055, '#212c44');
-        if (random() > .44) box(lx, y, 2.138, .38, .51, .03, lit(random() > .5 ? '#c29168' : '#526878'));
-        box(lx, y - .33, 2.16, .58, .075, .16, '#7d7471');
-        box(lx, y, 2.16, .025, .54, .03, '#37353b');
-        box(lx, y + .035, 2.16, .43, .024, .03, '#37353b');
+        box(lx, y, 2.1, .51, .64, .055, '#f6deca');
+        box(lx, y, 2.138, .38, .51, .03, lit(random() > .49 ? '#ffe3ac' : '#a799c7'));
+        box(lx, y - .33, 2.16, .58, .075, .16, '#fce1db');
+        box(lx, y, 2.16, .025, .54, .03, '#fff1db');
+        box(lx, y + .035, 2.16, .43, .024, .03, '#fff1db');
       }
     }
   }
@@ -240,44 +240,49 @@ export async function buildStreet(T, mobile = false) {
     const x = (random() - .5) * 88;
     const z = -13 - random() * 24;
     const h = 2 + random() * 11;
-    box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#373a58', '#4c4865', '#46415d'][i % 3]);
+    box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#ab9ac3', '#ba9db9', '#9c90c1'][i % 3]);
   }
 
   // The entry is a real opening in the facade, not a teleport.
-  const pink = lit('#fb8dba');
-  const mint = lit('#91ffe0');
-  const amber = lit('#ffcd83');
-  const frame = '#383239';
-  const brick = surface('brick', 1.65, 1, '#e6d7d2', .87, .035);
-  const insideBrick = surface('brick', 4.2, 2.8, '#a49bb1', .92, .026);
-  const plaster = surface('plaster', 4.2, 2, '#a49ba7', .96, .025);
+  const pink = lit('#ff9ece');
+  const mint = lit('#a2f2d6');
+  const amber = lit('#fff0bc');
+  const frame = '#92658e';
+  const frosting = '#f6bcd2';
+  const plaster = solid('#f2c4d9');
+  plaster.bumpMap = materials.plaster;
+  plaster.bumpScale = .012;
   wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
-  wall(0, 2.02, -9.13, 10.3, 4.0, .25, insideBrick);
-  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#392f39').castShadow = true;
-  box(0, 4.25, 1.98, 10.83, .37, .42, '#7b5267');
+  wall(0, 2.02, -9.13, 10.3, 4.0, .25, '#e4c7ef');
+  if (materials['cloud-mural']) {
+    const mural = face(0, 2.015, -8.994, 10.14, 3.98, materials['cloud-mural']);
+    mural.material.toneMapped = false;
+  }
+  box(0, 4.02, -3.59, 10.6, .29, 11.53, '#e7c1dd').castShadow = true;
+  box(0, 4.25, 1.98, 10.83, .37, .42, '#d889b6');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
-  box(0, 2.95, 1.84, 10.45, .83, .35, surface('brick', 4.38, .76, '#e1d8d3', .9, .034));
-  box(0, 2.61, 2.03, 10.5, .09, .45, '#392a45');
+  box(0, 2.95, 1.84, 10.45, .83, .35, frosting);
+  box(0, 2.61, 2.03, 10.5, .09, .45, '#c685af');
   for (const direction of [-1, 1]) {
-    wall(direction * 3.35, .38, 1.84, 3.82, .72, .25, brick);
+    wall(direction * 3.35, .38, 1.84, 3.82, .72, .25, frosting);
     wall(direction * 1.47, 1.55, 1.84, .25, 3.08, .36, frame);
     wall(direction * 5.05, 1.55, 1.84, .38, 3.08, .39, frame);
     // Window glazing is passable to light and sight but not to the player.
-    const glass = new T.MeshBasicMaterial({ color: '#9ccce1', transparent: true, opacity: .13, depthWrite: false });
+    const glass = new T.MeshBasicMaterial({ color: '#cbe8ef', transparent: true, opacity: .11, depthWrite: false });
     wall(direction * 3.23, 1.68, 1.84, 3.45, 1.8, .04, glass);
     box(direction * 3.23, 1.73, 1.88, 3.45, .062, .083, frame);
     box(direction * 3.23, 1.68, 1.88, .082, 1.8, .083, frame);
-    box(direction * 3.23, .82, 2.005, 3.59, .087, .26, '#615957').castShadow = true;
-    box(direction * 3.23, 2.38, 1.913, 3.45, .031, .045, '#a09288');
-    box(direction * 4.77, 1.63, 2.03, .1, 2.5, .11, '#5e5260');
+    box(direction * 3.23, .82, 2.005, 3.59, .087, .26, '#f5d5ce').castShadow = true;
+    box(direction * 3.23, 2.38, 1.913, 3.45, .031, .045, '#f5dfd3');
+    box(direction * 4.77, 1.63, 2.03, .1, 2.5, .11, '#deb0c5');
     box(direction * 1.39, 1.36, 2.045, .042, 2.66, .048, mint);
     for (let i = 0; i < 4; i++) box(direction * (2.05 + i * .86), .55, 1.976, .65, .02, .035, '#a87280');
   }
   box(0, 2.69, 2.07, 2.77, .071, .14, mint);
-  box(0, 3.52, 2.06, 6.63, 1.31, .24, '#392b45');
-  face(0, 3.52, 2.188, 6.43, 1.22, sign('JEDIN ARCADE', '#ffcf8b', '#3b2543', 420));
-  bulb('#ffd495', 30, 0, 3.71, 3.03, 7);
+  box(0, 3.52, 2.06, 6.63, 1.31, .24, '#d887b5');
+  face(0, 3.52, 2.188, 6.43, 1.22, sign('JEDIN ARCADE', '#7b416c', '#fff0d7', 420)).material.toneMapped = false;
+  bulb('#ffd8bb', 18, 0, 3.71, 3.03, 7);
   glow(0, 3.58, 2.22, 8.9, 2.8, '#ff8bb5', .18);
   glow(0, .045, 3.85, 8.3, 4.1, '#ec8ac3', .29, true);
   glow(0, .046, 2.48, 4.32, 3.38, '#83fadb', .21, true);
@@ -286,31 +291,34 @@ export async function buildStreet(T, mobile = false) {
   pavementSign.position.set(-2.3, 0, 3.18);
   pavementSign.rotation.y = .13;
   scene.add(pavementSign);
-  box(0, .55, 0, .75, .96, .10, '#5c354c', pavementSign);
-  box(0, .38, -.15, .64, .67, .08, '#4d3e55', pavementSign).rotation.x = .28;
-  face(0, .62, .056, .62, .63, sign('OPEN', '#ffc482', '#3e293f', 168), pavementSign);
+  box(0, .55, 0, .75, .96, .10, '#dba0c4', pavementSign);
+  box(0, .38, -.15, .64, .67, .08, '#be89af', pavementSign).rotation.x = .28;
+  face(0, .62, .056, .62, .63, sign('OPEN', '#754665', '#ffebcd', 168), pavementSign);
   obstacles.push([-2.76, -1.84, 2.95, 3.39]);
-  wall(5.92, .92, 2.59, .81, 1.73, .63, '#3c657c');
-  box(5.92, 1.78, 2.62, .9, .12, .69, '#272b45');
-  face(5.92, 1.60, 2.913, .72, .26, sign('SODA', '#ffadbf', '#31364d', 168));
-  box(5.92, 1.14, 2.91, .57, .52, .045, '#1f283d');
+  wall(5.92, .92, 2.59, .81, 1.73, .63, '#88cbbd');
+  box(5.92, 1.78, 2.62, .9, .12, .69, '#f3d9bd');
+  face(5.92, 1.60, 2.913, .72, .26, sign('SODA', '#705178', '#ffebd7', 168));
+  box(5.92, 1.14, 2.91, .57, .52, .045, '#9b86ad');
   for (let column = 0; column < 4; column++) {
     for (let row = 0; row < 2; row++) {
       box(5.73 + column * .126, 1.02 + row * .19, 2.944, .073, .12, .028, [pink, mint, amber, pink][column]);
     }
   }
-  box(5.92, .49, 2.918, .42, .105, .05, '#242638');
+  box(5.92, .49, 2.918, .42, .105, .05, '#8e7395');
   glow(5.92, 1.21, 2.975, 1.75, 1.83, '#94f3e9', .18);
 
-  const tiles = sprite(64, 64, ctx => {
-    ctx.fillStyle = '#25354b';
-    ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = '#364359';
-    ctx.fillRect(1, 1, 30, 30);
-    ctx.fillRect(33, 33, 30, 30);
-    ctx.fillStyle = '#48415a';
-    ctx.fillRect(33, 1, 30, 30);
-    ctx.fillRect(1, 33, 30, 30);
+  const tiles = sprite(128, 128, ctx => {
+    ctx.fillStyle = '#dfb1d6';
+    ctx.fillRect(0, 0, 128, 128);
+    ['#f9d7dd', '#cfe6db', '#ffedce', '#decef3'].forEach((color, index) => {
+      const x = index % 2 * 64, y = (index >> 1) * 64;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, 60, 60, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff60';
+      ctx.fillRect(x + 14, y + 10, 34, 2);
+    });
   });
   tiles.wrapS = tiles.wrapT = T.RepeatWrapping;
   tiles.repeat.set(6, 7);
@@ -319,39 +327,51 @@ export async function buildStreet(T, mobile = false) {
   floor.scale.set(10.12, 11, 1);
   floor.position.set(0, .055, -3.59);
   scene.add(floor);
-  ground(0, .076, -3.1, 2.24, 9.2, surface('carpet', 1.5, 6.5, '#eee0db', .98, .012));
+  const rugTile = sprite(128, 128, ctx => {
+    ctx.fillStyle = '#d680b2';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#f6bcd7';
+    for (const [x, y, r] of [[26, 28, 5], [87, 69, 7], [49, 107, 4]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  rugTile.wrapT = T.RepeatWrapping;
+  rugTile.repeat.y = 6;
+  ground(0, .076, -3.1, 2.24, 9.2, new T.MeshStandardMaterial({ map: rugTile, roughness: 1 }));
   for (let i = 0; i < 8; i++) {
     const z = 1.04 - i * 1.14;
     for (const x of [-1.12, 1.12]) box(x, .077, z, .045, .012, .54, i % 2 ? mint : pink);
   }
   for (const z of [.32, -2.6, -5.5, -8.32]) {
-    box(0, 3.68, z, 9.9, .3, .18, '#433b55');
-    box(0, 3.5, z, 2.17, .05, .16, amber);
-    glow(0, 3.44, z + .1, 3.3, .58, '#ffbe89', .26);
+    box(0, 3.68, z, 9.9, .3, .18, '#d59dc7');
+    box(0, 3.5, z, 1.67, .08, .24, amber);
+    glow(0, 3.44, z + .1, 3.3, .58, '#ffe4b9', .16);
   }
   for (const x of [-4.96, 4.96]) {
-    box(x, .22, -3.5, .12, .31, 10.7, '#433438');
+    box(x, .22, -3.5, .12, .31, 10.7, '#ca8eb4');
+    box(x, 1.03, -3.5, .13, .093, 10.7, '#fff1d3');
     for (const z of [-.38, -3.9, -7.3]) {
-      box(x, 2.55, z, .07, .25, .38, '#5c403e');
+      box(x, 2.55, z, .07, .25, .38, '#ca8db8');
       box(x * .984, 2.59, z, .04, .10, .24, amber);
       glow(x * .973, 2.55, z, .88, .53, '#febb83', .16).rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
     }
   }
-  face(0, 3.19, -8.982, 2.45, .43, sign('GAME SELECT', '#ffe1a2', '#503246'));
-  bulb('#ffaabe', 25, 0, 3.04, -.9, 9);
-  bulb('#e7b087', 23, -.04, 3.32, -4.13, 8.8);
-  bulb('#8affdd', 27, 0, 2.64, -6.55, 7.5);
+  bulb('#ffd6e7', 17, 0, 3.04, -.9, 9);
+  bulb('#ffe7bb', 14, -.04, 3.32, -4.13, 8.8);
+  bulb('#f2fff2', 12, 0, 2.64, -6.55, 7.5);
 
   const screenTexture = active => sprite(320, 200, ctx => {
-    ctx.fillStyle = '#101b35';
+    ctx.fillStyle = active ? '#463357' : '#645278';
     ctx.fillRect(0, 0, 320, 200);
-    ctx.fillStyle = active ? '#18485a' : '#283658';
+    ctx.fillStyle = active ? '#6b4a7d' : '#82709a';
     for (let y = 0; y < 200; y += 5) ctx.fillRect(0, y, 320, 1);
-    ctx.strokeStyle = active ? '#9dffe3' : '#7b88a5';
+    ctx.strokeStyle = active ? '#ffe8b9' : '#dcc6e8';
     ctx.lineWidth = 3;
     ctx.strokeRect(11, 11, 298, 178);
     ctx.textAlign = 'center';
-    ctx.fillStyle = active ? '#9dffe3' : '#b7afcb';
+    ctx.fillStyle = active ? '#ffe8b9' : '#f0d6eb';
     ctx.font = '900 43px monospace';
     ctx.fillText(active ? 'JEDIN' : 'ARCADE', 160, 99);
     ctx.font = 'bold 20px monospace';
@@ -362,25 +382,28 @@ export async function buildStreet(T, mobile = false) {
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, sign, box, materials });
   for (let i = 0; i < 3; i++) {
     const lanes = [
-      { x: -4.35, z: -.3 - i * 2.5, rot: Math.PI / 2, color: ['#773344', '#45446e', '#305476'][i], name: ['RALLY', 'ORBIT', 'METEOR'][i] },
-      { x: 4.35, z: -.6 - i * 2.5, rot: -Math.PI / 2, color: ['#47436f', '#725740', '#70374f'][i], name: ['BONUS', 'HI-SCORE', 'VECTOR'][i] },
+      { x: -4.35, z: -.3 - i * 2.5, rot: Math.PI / 2, color: ['#e6a2bf', '#b69adf', '#8dccbe'][i], name: ['RALLY', 'ORBIT', 'METEOR'][i] },
+      { x: 4.35, z: -.6 - i * 2.5, rot: -Math.PI / 2, color: ['#a1bfe6', '#e8b993', '#d89cc8'][i], name: ['BONUS', 'HI-SCORE', 'VECTOR'][i] },
     ];
     for (const lane of lanes) {
       arcadeCabinet({ ...lane, texture: standby });
       obstacles.push([lane.x - .64, lane.x + .64, lane.z - .62, lane.z + .62]);
     }
   }
-  const screen = arcadeCabinet({ x: 0, z: -7.68, rot: 0, color: '#285c57', name: 'JEDIN', texture: activeScreen, active: true });
+  const screen = arcadeCabinet({ x: 0, z: -7.68, rot: 0, color: '#96daca', name: 'JEDIN', texture: activeScreen, active: true });
   obstacles.push([-.88, .88, -8.33, -7.05]);
   const screenGlow = glow(0, 1.75, -7.20, 3.65, 2.95, '#72ffdc', .24);
   glow(0, .092, -6.84, 4.5, 3.2, '#68ffd4', .30, true);
   for (const x of [-2.83, 2.83]) {
     for (const z of [-1.7, -4.2, -6.7]) {
-      box(x, .32, z, .14, .53, .14, '#55506b');
-      box(x, .6, z, .5, .14, .5, '#af687c');
+      box(x, .32, z, .14, .53, .14, '#b78aad');
+      const seat = new T.Mesh(new T.CylinderGeometry(.28, .265, .14, 24), solid('#e8a1bf'));
+      seat.position.set(x, .60, z);
+      scene.add(seat);
       obstacles.push([x - .23, x + .23, z - .23, z + .23]);
     }
   }
+  obstacles.push(...decorateKawaii(T, scene));
   scene.updateMatrixWorld(true);
   return { scene, obstacles, screen, screenGlow };
 }
