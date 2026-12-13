@@ -1,6 +1,8 @@
-import { buildStreet } from './world.js?v=neon-86';
-import { makeAmbience } from './ambience.js?v=neon-86';
-import { lineup } from './arcade-lineup.js';
+import { buildStreet } from './world.js?v=change-86';
+import { makeAmbience } from './ambience.js?v=change-86';
+import { lineup } from './arcade-lineup.js?v=change';
+import { cashier } from './cash-floor.js';
+import { makeCoinShot } from './coin-shot.js';
 
 const $ = selector => document.querySelector(selector);
 const world = $('.world');
@@ -18,10 +20,12 @@ const back = $('.back');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
-const cartridges = lineup.map(({ title, asset, url }) => {
-  const link = document.createElement('a');
+const cartridges = lineup.map(game => {
+  const { title, asset } = game;
+  const link = document.createElement('button');
+  link.type = 'button';
   link.className = 'cartridge';
-  link.href = url;
+  link.addEventListener('click', () => startPlay(game, true));
   const image = new Image();
   image.alt = '';
   const label = document.createElement('span');
@@ -50,7 +54,44 @@ const cartridges = lineup.map(({ title, asset, url }) => {
 
 let state = 'intro';
 let previous = 'intro';
-let selectedCabinet = null;
+let target = null;
+let play = null;
+let notice = '', noticeUntil = 0;
+const walletKey = 'jedin.street.wallet.v1';
+const wallet = { notes: 3, coins: 0 };
+try {
+  const saved = JSON.parse(sessionStorage.getItem(walletKey));
+  if (saved && ['notes','coins'].every(k => Number.isSafeInteger(saved[k]) && saved[k] >= 0)) Object.assign(wallet, { notes:saved.notes, coins:saved.coins });
+} catch { /* Private browsing can still play with an in-memory wallet. */ }
+const money = $('.wallet'), exchange = $('.exchange'), flatInsert = $('.flat-insert');
+function tillLabel() {
+  if (wallet.notes) return 'Exchange 1 note for 4 coins';
+  return wallet.coins ? 'All notes exchanged' : 'Collect a free arcade note';
+}
+function updateWallet() {
+  const notes = wallet.notes + (wallet.notes === 1 ? ' note' : ' notes');
+  const coins = wallet.coins + (wallet.coins === 1 ? ' coin' : ' coins');
+  $('.note-count').textContent = notes; $('.coin-count').textContent = coins;
+  $('.menu-wallet').textContent = notes + '  /  ' + coins + '  ·  1 coin per play';
+  exchange.textContent = tillLabel(); exchange.disabled = !wallet.notes && wallet.coins > 0;
+  try { sessionStorage.setItem(walletKey, JSON.stringify(wallet)); } catch { /* Use memory. */ }
+}
+function notify(message) {
+  notice = message; noticeUntil = performance.now() + 2600;
+  if (state === 'menu') $('.menu-wallet').textContent += ' — ' + message;
+}
+function changeNote() {
+  if (state !== 'walk' && state !== 'menu') return;
+  if (wallet.notes > 0) {
+    wallet.notes--; wallet.coins += 4;
+    updateWallet(); notify('Four coins from the cashier.'); ambience.coinSound(true);
+  } else if (!wallet.coins) {
+    wallet.notes = 1; updateWallet(); notify('A fresh note, on the house.');
+  }
+  if (state === 'walk') guide();
+}
+updateWallet();
+exchange.addEventListener('click', changeNote);
 let runtime;
 let drag;
 const keys = new Set();
@@ -87,14 +128,20 @@ function guide() {
     const score = distance + (1 - facing) * 2.5;
     if (score < bestScore) { best = cabinet; bestScore = score; }
   }
-  if (selectedCabinet !== best) {
-    selectedCabinet = best;
-    if (best) interact.querySelector('span').textContent = 'Play ' + best.game.title;
-  }
-  const message = best ? '' : player.z < 1.67 ? 'Face a nearby cabinet to play.' : 'Go through the arcade entrance.';
+  const dx = player.x - cashier.x, dz = player.z - cashier.z;
+  const atTill = Math.abs(dx) < 1.85 && dz > .5 && dz < 2.60
+    && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
+  target = atTill ? cashier : best;
+  let action = '';
+  if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
+  else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
+  const hint = atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Go through the arcade entrance.'
+    : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
+  const message = performance.now() < noticeUntil ? notice : action ? '' : hint;
   if (objective.textContent !== message) objective.textContent = message;
-  objective.hidden = Boolean(best);
-  interact.hidden = !best;
+  objective.hidden = !message;
+  if (interact.lastElementChild.textContent !== action) interact.lastElementChild.textContent = action;
+  interact.hidden = !action;
 }
 
 function walking(active) {
@@ -116,6 +163,7 @@ function requestLook() {
 start.addEventListener('click', () => {
   if (!runtime) return;
   state = 'walk';
+  money.hidden = false;
   intro.hidden = true;
   walking(true);
   requestLook();
@@ -132,37 +180,68 @@ function openMenu() {
   cartridges[0].focus({ preventScroll: true });
 }
 
-function useCabinet() {
-  if (state !== 'walk' || !selectedCabinet) return;
-  state = 'zoom';
-  walking(false);
-  resetInput();
-  if (document.pointerLockElement) document.exitPointerLock();
-  if (reduceMotion.matches) location.assign(selectedCabinet.game.url);
-  else runtime.zoomFrom = performance.now();
+function interactHere() {
+  if (state !== 'walk' || interact.hidden) return;
+  if (target === cashier) changeNote();
+  else if (target) startPlay(target.game, false);
 }
 
-// Restore the arcade floor when returning via browser history, rather than launching twice.
-window.addEventListener('pageshow', () => {
-  if (state === 'zoom' && runtime) {
-    state = 'walk';
-    runtime.zoomFrom = null;
-    walking(true);
+function startPlay(game, fromLibrary) {
+  if (play || (fromLibrary ? state !== 'menu' : state !== 'walk')) return;
+  if (!wallet.coins) {
+    updateWallet(); notify('Exchange a note first.'); if (fromLibrary) exchange.focus();
+    return;
   }
+  const returnTo = fromLibrary ? previous : 'walk';
+  if (menu.open) menu.close();
+  state = 'zoom';
+  walking(false); resetInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  const cabinet = runtime?.cabinets.find(item => item.game.asset === game.asset);
+  const flat = !cabinet || reduceMotion.matches;
+  play = { game, returnTo, flat, elapsed: 0, last: performance.now(), paid: false };
+  money.hidden = false;
+  intro.hidden = true;
+  if (flat) {
+    flatInsert.hidden = false;
+    flatInsert.lastElementChild.textContent = 'Inserting coin';
+  } else runtime.shot.start(cabinet, fromLibrary);
+  requestAnimationFrame(insertFrame);
+}
+
+function insertFrame(now) {
+  if (!play || state !== 'zoom') return;
+  if (!document.hidden) play.elapsed += Math.min(.12, (now - play.last) / 1000);
+  play.last = now;
+  const quick = reduceMotion.matches;
+  if (!play.flat) runtime?.shot.frame(play.elapsed);
+  if (!play.paid && play.elapsed >= (quick ? .12 : 1.51)) {
+    play.paid = true; wallet.coins--; updateWallet(); ambience.coinSound(false);
+    if (play.flat) flatInsert.lastElementChild.textContent = '1 coin inserted · ' + wallet.coins + ' left';
+  }
+  if (play.elapsed >= (quick ? .72 : 2.38)) location.assign(play.game.url);
+  else requestAnimationFrame(insertFrame);
+}
+
+window.addEventListener('pageshow', () => {
+  if (!play) return;
+  runtime?.shot.stop();
+  state = runtime ? play.returnTo : 'intro'; play = null;
+  flatInsert.hidden = true; intro.hidden = state !== 'intro';
+  money.hidden = state === 'intro'; walking(state === 'walk');
 });
 
 function closeMenu() {
   if (state !== 'menu') return;
   menu.close();
   state = previous;
-  if (runtime) runtime.zoomFrom = null;
   resetInput();
   walking(state === 'walk');
   (state === 'walk' && !interact.hidden ? interact : browse).focus({ preventScroll: true });
 }
 
 browse.addEventListener('click', openMenu);
-interact.addEventListener('click', useCabinet);
+interact.addEventListener('click', interactHere);
 back.addEventListener('click', closeMenu);
 menu.addEventListener('cancel', event => {
   event.preventDefault();
@@ -180,7 +259,7 @@ menu.addEventListener('keydown', event => {
 
 document.addEventListener('keydown', event => {
   if (state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code === 'KeyE' && !event.repeat && !interact.hidden) useCabinet();
+  if (event.code === 'KeyE' && !event.repeat && !interact.hidden) interactHere();
   if (!movement.has(event.code)) return;
   event.preventDefault();
   keys.add(event.code);
@@ -212,12 +291,7 @@ async function init() {
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  const zoomLook = new T.Vector3();
-  const from = new T.Vector3();
-  const normal = new T.Vector3();
-  const work = new T.Vector3();
-  const zoom = new T.Vector3();
-  runtime = { canvas, cabinets, zoomFrom: null };
+  runtime = { canvas, cabinets, shot: makeCoinShot(T,camera) };
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
@@ -233,7 +307,7 @@ async function init() {
     player.pitch = clamp(player.pitch - dy * .0030, -1.24, 1.24);
   }
   canvas.addEventListener('click', () => {
-    if (document.pointerLockElement === canvas) useCabinet();
+    if (document.pointerLockElement === canvas) interactHere();
   });
   canvas.addEventListener('pointerdown', event => {
     if (state !== 'walk' || !event.isPrimary || event.button !== 0 || document.pointerLockElement === canvas) return;
@@ -268,7 +342,7 @@ async function init() {
     const z = player.z + rate * (-cos * forward - sin * side);
     if (canStand(x, player.z)) player.x = x;
     if (canStand(player.x, z)) player.z = z;
-    ambience.setLocation(player.z < 1.65);
+
   }
 
   canvas.addEventListener('webglcontextlost', event => {
@@ -277,6 +351,12 @@ async function init() {
     if (document.pointerLockElement) document.exitPointerLock();
     renderer.setAnimationLoop(null);
     runtime = undefined;
+    if (play) {
+      play.flat = true; flatInsert.hidden = false;
+      $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
+      start.textContent = 'Open game library'; start.disabled = false;
+      return;
+    }
     if (state === 'menu') previous = 'intro';
     else state = 'intro';
     intro.hidden = false;
@@ -290,27 +370,9 @@ async function init() {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
     if (document.hidden || state === 'menu') return;
-    if (state === 'walk') { move(dt); guide(); }
+    if (state === 'walk') { move(dt); guide(); ambience.position(player.x, player.z, player.yaw); }
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
-    if (state === 'zoom') {
-      if (runtime.zoomFrom === null) return;
-      const { screen, game } = selectedCabinet;
-      screen.getWorldPosition(zoomLook);
-      zoom.copy(zoomLook);
-      zoom.x += .24 * Math.sin(game.rot);
-      zoom.z += .24 * Math.cos(game.rot);
-      const t = clamp((now - runtime.zoomFrom) / 490, 0, 1);
-      const ease = t * t * (3 - 2 * t);
-      from.set(player.x, eyeHeight, player.z);
-      rotation.set(player.pitch, player.yaw, 0);
-      normal.set(0, 0, -1).applyEuler(rotation).multiplyScalar(4).add(from);
-      camera.position.lerpVectors(from, zoom, ease);
-      camera.lookAt(work.lerpVectors(normal, zoomLook, ease));
-      if (t === 1) {
-        runtime.zoomFrom = null;
-        location.assign(game.url);
-      }
-    } else {
+    if (state !== 'zoom') {
       camera.position.set(player.x, eyeHeight, player.z);
       camera.rotation.copy(rotation.set(player.pitch, player.yaw + (state === 'intro' ? Math.sin(idle * .45) * .032 : 0), 0));
     }

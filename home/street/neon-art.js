@@ -49,7 +49,7 @@ export function cabinetPrints(sprite, game, image) {
     for (let y = 0; y < 232; y += 4) ctx.fillRect(0, y, 352, 1);
     ctx.textAlign = 'center'; ctx.font = 'italic 900 36px Arial';
     ctx.fillStyle = '#fff'; ctx.fillText(title, 176, 179, 320);
-    ctx.fillStyle = game.color; ctx.font = 'bold 15px monospace'; ctx.fillText('•  FREE PLAY  •', 176, 207);
+    ctx.fillStyle = game.color; ctx.font = 'bold 15px monospace'; ctx.fillText('•  1 COIN / PLAY  •', 176, 207);
   });
   const side = sprite(262, 464, ctx => {
     ctx.fillStyle = ink; ctx.fillRect(0, 0, 262, 464);

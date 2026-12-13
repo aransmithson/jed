@@ -1,6 +1,7 @@
-import { makeCabinetBuilder } from './cabinet.js?v=neon';
-import { lineup } from './arcade-lineup.js';
-import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js';
+import { furnishArcade } from './cash-floor.js';
+import { makeCabinetBuilder } from './cabinet.js?v=change';
+import { lineup } from './arcade-lineup.js?v=change';
+import { cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=change';
 import { batchStaticScenery } from './scenery-batching.js';
 
 export async function buildStreet(T, mobile = false) {
@@ -348,16 +349,17 @@ export async function buildStreet(T, mobile = false) {
   bulb('#ffa9cf', 21, 2.45, 2.89, -3.35, 8.4);
   bulb('#cfbaff', 18, 0, 2.98, -6.05, 8.7);
 
+  furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles });
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, box, materials });
   const cabinets = await Promise.all(lineup.map(async game => {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
     const image = await new T.ImageLoader().loadAsync(url.href).catch(() => null);
     const prints = cabinetPrints(sprite, game, image);
-    const screen = arcadeCabinet(game, prints);
+    const { screen, slot } = arcadeCabinet(game, prints);
     const { x, z, rot, color } = game;
-    obstacles.push([x - .81, x + .81, z - .75, z + .75]);
+    obstacles.push([x - .63, x + .63, z - .79, z + .79]);
     glow(x + Math.sin(rot) * .56, .069, z + Math.cos(rot) * .56, 2.65, 2.18, color, .25, true);
-    return { game, screen };
+    return { game, screen, slot };
   }));
   batchStaticScenery(T, scene);
   scene.updateMatrixWorld(true);

@@ -5,6 +5,8 @@ export function makeAmbience() {
   let indoor;
   let enabled = false;
   let inside = false;
+  const banks = [];
+  let lastX, lastZ, lastYaw;
 
   function noise(seconds) {
     const frames = Math.ceil(context.sampleRate * seconds);
@@ -64,11 +66,75 @@ export function makeAmbience() {
     synth.loop = true;
     synth.connect(gain(.054, indoor));
     synth.start();
+    // Back-room drum machine: kick sweep, noise snare and gated hats under the synth.
+    const beat = .38;
+    const drums = context.createBuffer(1, Math.round(context.sampleRate * beat * 16), context.sampleRate);
+    const track = drums.getChannelData(0);
+    let hiss = 0;
+    for(let i=0;i<track.length;i++){
+      const time=i/context.sampleRate, count=Math.floor(time/beat), t=time%beat, hat=time%(beat/2);
+      const white=Math.random()*2-1, high=white-hiss; hiss=white;
+      const kick=count%2===0 ? Math.sin(2*Math.PI*(48*t+3.6*(1-Math.exp(-t*32))))*Math.exp(-t*20) : 0;
+      const snare=count%4===2 ? .40*white*Math.exp(-t*22) : 0;
+      const bass=[98,98,82.41,87.31][Math.floor(count/4)];
+      track[i]=.37*kick+snare+.08*high*Math.exp(-hat*74)+.23*Math.sin(2*Math.PI*bass*t)*Math.min(1,t/.012)*Math.exp(-t*8);
+    }
+    loop(drums, gain(.14, indoor));
+    // Different-length attract loops drift across the stereo field as the player turns.
+    for(const [x,z,period,base,steps] of [
+      [-4.4,-2.1,8.9,330,[0,7,12,19]], [4.4,-4.6,11.7,247,[12,7,3,0]],
+      [-4.4,-6.4,14.3,196,[0,12,7,15,12]],
+    ]){
+      const buffer=context.createBuffer(1,Math.ceil(22050*period),22050);
+      const data=buffer.getChannelData(0);
+      steps.forEach((pitch,n)=>{
+        const hz=base*2**(pitch/12), start=Math.floor((1.2+n*.125)*22050);
+        for(let k=0;k<4100;k++){
+          const t=k/22050, phase=t*hz*2*Math.PI;
+          data[start+k]+=.45*Math.min(1,t/.007)*Math.exp(-t*25)*(Math.sin(phase)+.25*Math.sin(3*phase));
+        }
+      });
+      const pan=context.createStereoPanner(); pan.connect(indoor);
+      const volume=gain(.045,pan);loop(buffer,volume);
+      banks.push({x,z,pan,volume});
+    }
     for (const [frequency, volume] of [[130.81, .009], [196, .0045], [261.63, .0025]]) {
       const oscillator = context.createOscillator();
       oscillator.frequency.value = frequency;
       oscillator.connect(gain(volume, indoor));
       oscillator.start();
+    }
+  }
+
+  function loop(buffer, output) {
+    const source=context.createBufferSource();
+    source.buffer=buffer;source.loop=true;source.connect(output);source.start();
+  }
+
+  function position(x,z,yaw) {
+    setLocation(z<1.65);
+    if (!enabled || !context || (x === lastX && z === lastZ && yaw === lastYaw)) return;
+    lastX = x; lastZ = z; lastYaw = yaw;
+    for(const bank of banks) {
+      const dx=bank.x-x, dz=bank.z-z, d=Math.max(.8,Math.hypot(dx,dz));
+      const side=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;
+      bank.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,side))*.85,context.currentTime,.14);
+      bank.volume.gain.setTargetAtTime(.20/(1+d*.52),context.currentTime,.18);
+    }
+  }
+
+  function coinSound(cashier) {
+    if(!enabled || !context) return;
+    const strikes=cashier ? [[0,890],[.10,1330],[.19,1046],[.29,1568]] : [[0,1740],[.048,2300],[.13,205],[.22,988],[.31,1480]];
+    for(const [delay,hz] of strikes){
+      const time=context.currentTime+delay;
+      const tone=context.createOscillator(), env=context.createGain();
+      tone.type=hz<300?'triangle':'sine';tone.frequency.setValueAtTime(hz,time);
+      tone.frequency.exponentialRampToValueAtTime(hz*.89,time+.13);
+      env.gain.setValueAtTime(.001,time); env.gain.exponentialRampToValueAtTime(.15,time+.005);
+      env.gain.exponentialRampToValueAtTime(.001,time+.18);
+      tone.connect(env);env.connect(level);tone.start(time);tone.stop(time+.20);
+      tone.onended=()=>{tone.disconnect();env.disconnect();};
     }
   }
 
@@ -91,6 +157,6 @@ export function makeAmbience() {
       setLocation(nextInside);
       return enabled;
     },
-    setLocation,
+    position, coinSound,
   };
 }

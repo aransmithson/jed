@@ -136,3 +136,19 @@ kbd { font: .8em ui-monospace, monospace; display: inline-grid; place-items: cen
   .crt-brand { font-size: .52rem; }
   .intro h1 { font-size: clamp(3.75rem, 15vw, 6.5rem); }
 }
+.wallet { position:fixed; top:73px; left:clamp(16px,4vw,58px); display:flex; align-items:center; gap:14px; background:#100e24ef; border:1px solid #625269; border-radius:3px; padding:10px 13px; font:700 .92rem Barlow,sans-serif; font-variant-numeric:tabular-nums; pointer-events:none; }
+.wallet span { display:flex; align-items:center; gap:7px; }
+.note-count::before { content:''; width:19px; height:12px; background:radial-gradient(circle,#a6ebbb 25%,transparent 26%),#416a63; border:2px solid #98d2b1; transform:rotate(-8deg); }
+.coin-count { color:#ffdd84; }
+.coin-count::before { content:'J'; display:grid; place-items:center; font:bold italic 10px Georgia; height:16px; width:16px; background:#efb550; color:#694523; border:2px solid #ffe6a0; border-radius:50%; }
+.library-till { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.menu-wallet { color:#ffe0a2; margin:0; }
+.exchange { color:var(--ink); border:1px solid #867ba0; border-radius:2px; background:#28203c; min-height:42px; padding:5px 12px; }
+.exchange:disabled { opacity:.6; cursor:default; }
+.cartridge { color:var(--ink); text-align:left; }
+.flat-insert { position:fixed; z-index:4; inset:0; display:grid; align-content:center; justify-items:center; background:#151126; color:#ffe0a5; font: .8rem/1.6 var(--pixel); }
+.flat-track { width:210px; height:72px; position:relative; border-bottom:4px solid #a2abc0; }
+.flat-track i { position:absolute; right:0; bottom:0; width:15px; height:70px; background:#0a0811; border:3px solid #8a8097; }
+.flat-track b { position:absolute; left:0; bottom:0; width:51px; height:51px; display:grid; place-items:center; border-radius:50%; border:4px double #fff5b8; background:#eabd57; color:#755225; font:bold italic 31px Georgia; animation:insert-quarter 1.52s ease-in-out both; }
+@keyframes insert-quarter { 0%,30% {transform:translateX(0) rotate(-180deg)} 91% {transform:translateX(151px) rotate(300deg)} 100% {transform:translateX(174px) scaleX(.05);opacity:0} }
+@media(prefers-reduced-motion:reduce){ .flat-track b{animation:none;left:68%;} }

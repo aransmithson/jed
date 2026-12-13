@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101023">
-  <meta name="description" content="Walk into an 1980s neon arcade and play six JEDIN games on their own machines.">
+  <meta name="description" content="Walk into a 1980s neon arcade and play six JEDIN games on their own machines.">
   <title>JEDIN / Arcade Street</title>
-  <link rel="stylesheet" href="./street/street.css?v=neon-86">
-  <script type="module" src="./street/street.js?v=neon-86"></script>
+  <link rel="stylesheet" href="./street/street.css?v=change-86">
+  <script type="module" src="./street/street.js?v=change-86"></script>
 </head>
 <body>
   <main class="experience">
@@ -19,6 +19,8 @@
         <button type="button" class="browse">Game library</button>
       </div>
     </header>
+    <div class="wallet" aria-label="Arcade wallet" aria-live="polite" hidden><span class="note-count"></span><span class="coin-count"></span></div>
+    <div class="flat-insert" hidden><div class="flat-track"><i></i><b>J</b></div><p>Inserting coin</p></div>
     <div class="crosshair" aria-hidden="true" hidden></div>
     <div class="hud" hidden>
       <p class="objective" role="status">Go through the arcade entrance.</p>
@@ -32,9 +34,9 @@
     </div>
     <section class="intro" aria-labelledby="street-title">
       <h1 id="street-title">Arcade<br>Street<span>.</span></h1>
-      <p class="instructions">Six games. Six cabinets. Walk in and pick a machine.</p>
+      <p class="instructions">Take your notes to the cashier. One arcade coin buys one play.</p>
       <button type="button" class="start" disabled>Loading street…</button>
-      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Play</p>
+      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
       <p class="touch-guide">Use the arrows to move and drag to look.</p>
     </section>
     <dialog class="cabinet" aria-labelledby="library-title">
@@ -43,6 +45,7 @@
           <div><p class="crt-brand">JEDIN SYSTEM</p><h2 id="library-title">Game select</h2></div>
           <button type="button" class="back" aria-label="Close the game library">← Back</button>
         </header>
+        <div class="library-till"><p class="menu-wallet" role="status"></p><button type="button" class="exchange"></button></div>
         <div class="cartridges"></div>
         <p class="crt-help">↑ ↓ ← → Select <span>·</span> Enter Play <span>·</span> Esc Back</p>
       </div>

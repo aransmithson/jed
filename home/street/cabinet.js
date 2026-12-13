@@ -158,10 +158,16 @@ export function makeCabinetBuilder(T, { scene, sprite, box, materials }) {
       add(cab, buttonBase, caps[i], bx, 1.195, bz, .040, .021, .040);
     }
     add(serviceDoor, coinGeometry, plate, .20, .61, .467);
-    box(.152, .658, .494, .067, .039, .017, metal, serviceDoor);
-    box(.152, .658, .504, .029, .008, .004, rubber, serviceDoor);
+    // A vertical mouth and a shallow projecting guide let the token roll in on edge.
+    const slot = new T.Group();
+    slot.position.set(.152, .678, .515);
+    serviceDoor.add(slot);
+    box(0, 0, -.015, .096, .15, .021, metal, slot);
+    box(0, 0, .001, .024, .116, .007, rubber, slot);
+    box(0, -.060, .104, .054, .011, .217, metal, slot);
+    for (const side of [-1,1]) box(side*.023, -.054, .105, .006, .014, .218, metal, slot);
     box(.254, .657, .495, .051, .036, .018, trim, serviceDoor);
     box(.20, .545, .497, .10, .035, .018, rubber, serviceDoor);
-    return screen;
+    return { screen, slot };
   };
 }
