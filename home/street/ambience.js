@@ -43,6 +43,27 @@ export function makeAmbience() {
     filtered(noise(5), 900, .19, outdoor);
     filtered(noise(8), 92, .23, outdoor);
     filtered(noise(4), 180, .11, indoor);
+    // A quiet two-bar attract-mode arpeggio, baked once rather than scheduled on timers.
+    const step = .19;
+    const notes = [50, 57, 62, 65, 69, 65, 62, 57, 46, 53, 58, 62, 65, 62, 58, 53];
+    const pulse = context.createBuffer(1, Math.ceil(notes.length * step * context.sampleRate), context.sampleRate);
+    const samples = pulse.getChannelData(0);
+    notes.forEach((note, i) => {
+      const hz = 440 * 2 ** ((note - 69) / 12);
+      const start = Math.round(i * step * context.sampleRate);
+      const end = Math.min(samples.length, start + Math.floor(.17 * context.sampleRate));
+      for (let n = start; n < end; n++) {
+        const t = (n - start) / context.sampleRate;
+        const env = Math.min(1, t / .007) * Math.exp(-t * 33);
+        const phase = t * hz * Math.PI * 2;
+        samples[n] = env * (Math.sin(phase) + .22 * Math.sin(phase * 3));
+      }
+    });
+    const synth = context.createBufferSource();
+    synth.buffer = pulse;
+    synth.loop = true;
+    synth.connect(gain(.054, indoor));
+    synth.start();
     for (const [frequency, volume] of [[130.81, .009], [196, .0045], [261.63, .0025]]) {
       const oscillator = context.createOscillator();
       oscillator.frequency.value = frequency;

@@ -1,14 +1,6 @@
-import { buildStreet } from './world.js?v=moon-parlor';
-import { makeAmbience } from './ambience.js';
-
-const games = [
-  ['Tidekeepers', 'tidekeepers', 'https://tidekeepers.pages.dev/'],
-  ['Sông Hoa', 'song-hoa', 'https://lantern-boat.pages.dev/'],
-  ['Forest Forage', 'forest-forage', 'https://forest-forage.pages.dev/'],
-  ['Wildframe', 'wildframe', 'https://wildlife-photographer.pages.dev/'],
-  ['Jed in Space', 'jed-in-space', 'https://jedin.space/'],
-  ['Zen Pond', 'zen-pond', 'https://zenfish.pages.dev/'],
-];
+import { buildStreet } from './world.js?v=neon-86';
+import { makeAmbience } from './ambience.js?v=neon-86';
+import { lineup } from './arcade-lineup.js';
 
 const $ = selector => document.querySelector(selector);
 const world = $('.world');
@@ -26,7 +18,7 @@ const back = $('.back');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
-const cartridges = games.map(([title, asset, url]) => {
+const cartridges = lineup.map(({ title, asset, url }) => {
   const link = document.createElement('a');
   link.className = 'cartridge';
   link.href = url;
@@ -58,7 +50,7 @@ const cartridges = games.map(([title, asset, url]) => {
 
 let state = 'intro';
 let previous = 'intro';
-let transition = 0;
+let selectedCabinet = null;
 let runtime;
 let drag;
 const keys = new Set();
@@ -83,12 +75,26 @@ sound?.addEventListener('click', async () => {
 
 function guide() {
   if (state !== 'walk') return;
-  const near = Math.hypot(player.x, player.z + 7.3) < 2.15 && player.z > -7.45;
-  const message = near ? 'You found the JEDIN cabinet.' : player.z < 1.65
-    ? 'Find the glowing cabinet at the back.'
-    : 'Go through the arcade entrance.';
+  let best = null;
+  let bestScore = Infinity;
+  for (const cabinet of runtime.cabinets) {
+    const { x, z, rot } = cabinet.game;
+    const dx = player.x - x, dz = player.z - z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 2.76 || dx * Math.sin(rot) + dz * Math.cos(rot) < .55) continue;
+    const facing = (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / distance;
+    if (facing < .44) continue;
+    const score = distance + (1 - facing) * 2.5;
+    if (score < bestScore) { best = cabinet; bestScore = score; }
+  }
+  if (selectedCabinet !== best) {
+    selectedCabinet = best;
+    if (best) interact.querySelector('span').textContent = 'Play ' + best.game.title;
+  }
+  const message = best ? '' : player.z < 1.67 ? 'Face a nearby cabinet to play.' : 'Go through the arcade entrance.';
   if (objective.textContent !== message) objective.textContent = message;
-  interact.hidden = !near;
+  objective.hidden = Boolean(best);
+  interact.hidden = !best;
 }
 
 function walking(active) {
@@ -115,43 +121,38 @@ start.addEventListener('click', () => {
   requestLook();
 });
 
-function openMenu(fromCabinet) {
+function openMenu() {
   if (state === 'menu' || state === 'zoom') return;
   previous = state;
-  state = fromCabinet ? 'zoom' : 'menu';
+  state = 'menu';
   walking(false);
   resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
-  if (fromCabinet && runtime && !reduceMotion.matches) {
-    runtime.zoomFrom = performance.now();
-    return;
-  }
-  showMenu(fromCabinet && runtime ? runtime.screenRect() : null);
-}
-
-function showMenu(rect) {
-  state = 'menu';
   menu.showModal();
   cartridges[0].focus({ preventScroll: true });
-  const token = ++transition;
-  if (!rect || reduceMotion.matches) return;
-  const top = clamp(rect.top, 0, innerHeight);
-  const left = clamp(rect.left, 0, innerWidth);
-  const bottom = clamp(innerHeight - rect.bottom, 0, innerHeight);
-  const right = clamp(innerWidth - rect.right, 0, innerWidth);
-  const animation = menu.animate([
-    { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 8px)`, filter: 'brightness(1.55)' },
-    { clipPath: 'inset(0px)', filter: 'brightness(1)' },
-  ], { duration: 420, easing: 'cubic-bezier(.22,.75,.2,1)' });
-  animation.finished.then(() => {
-    if (token === transition) animation.cancel();
-  }).catch(() => {});
 }
+
+function useCabinet() {
+  if (state !== 'walk' || !selectedCabinet) return;
+  state = 'zoom';
+  walking(false);
+  resetInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (reduceMotion.matches) location.assign(selectedCabinet.game.url);
+  else runtime.zoomFrom = performance.now();
+}
+
+// Restore the arcade floor when returning via browser history, rather than launching twice.
+window.addEventListener('pageshow', () => {
+  if (state === 'zoom' && runtime) {
+    state = 'walk';
+    runtime.zoomFrom = null;
+    walking(true);
+  }
+});
 
 function closeMenu() {
   if (state !== 'menu') return;
-  ++transition;
-  menu.getAnimations().forEach(animation => animation.cancel());
   menu.close();
   state = previous;
   if (runtime) runtime.zoomFrom = null;
@@ -160,8 +161,8 @@ function closeMenu() {
   (state === 'walk' && !interact.hidden ? interact : browse).focus({ preventScroll: true });
 }
 
-browse.addEventListener('click', () => openMenu(false));
-interact.addEventListener('click', () => openMenu(true));
+browse.addEventListener('click', openMenu);
+interact.addEventListener('click', useCabinet);
 back.addEventListener('click', closeMenu);
 menu.addEventListener('cancel', event => {
   event.preventDefault();
@@ -179,7 +180,7 @@ menu.addEventListener('keydown', event => {
 
 document.addEventListener('keydown', event => {
   if (state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code === 'KeyE' && !event.repeat && !interact.hidden) openMenu(true);
+  if (event.code === 'KeyE' && !event.repeat && !interact.hidden) useCabinet();
   if (!movement.has(event.code)) return;
   event.preventDefault();
   keys.add(event.code);
@@ -205,36 +206,18 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, screen, screenGlow } = await buildStreet(T, coarse.matches);
+  const { scene, obstacles, cabinets } = await buildStreet(T, coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  const planePoint = new T.Vector3();
-  const zoomLook = new T.Vector3(0, 1.64, -7.3);
+  const zoomLook = new T.Vector3();
   const from = new T.Vector3();
   const normal = new T.Vector3();
   const work = new T.Vector3();
-  const zoom = new T.Vector3(0, 1.65, -6.01);
-
-  runtime = {
-    canvas,
-    zoomFrom: null,
-    screenRect() {
-      const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-      for (const x of [-.5, .5]) for (const y of [-.5, .5]) {
-        planePoint.set(x, y, 0).applyMatrix4(screen.matrixWorld).project(camera);
-        const px = (planePoint.x + 1) * innerWidth / 2;
-        const py = (1 - planePoint.y) * innerHeight / 2;
-        bounds.left = Math.min(bounds.left, px);
-        bounds.right = Math.max(bounds.right, px);
-        bounds.top = Math.min(bounds.top, py);
-        bounds.bottom = Math.max(bounds.bottom, py);
-      }
-      return bounds;
-    },
-  };
+  const zoom = new T.Vector3();
+  runtime = { canvas, cabinets, zoomFrom: null };
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
@@ -249,6 +232,9 @@ async function init() {
     player.yaw -= dx * .0034;
     player.pitch = clamp(player.pitch - dy * .0030, -1.24, 1.24);
   }
+  canvas.addEventListener('click', () => {
+    if (document.pointerLockElement === canvas) useCabinet();
+  });
   canvas.addEventListener('pointerdown', event => {
     if (state !== 'walk' || !event.isPrimary || event.button !== 0 || document.pointerLockElement === canvas) return;
     canvas.setPointerCapture(event.pointerId);
@@ -283,7 +269,6 @@ async function init() {
     if (canStand(x, player.z)) player.x = x;
     if (canStand(player.x, z)) player.z = z;
     ambience.setLocation(player.z < 1.65);
-    guide();
   }
 
   canvas.addEventListener('webglcontextlost', event => {
@@ -305,10 +290,16 @@ async function init() {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
     if (document.hidden || state === 'menu') return;
-    if (state === 'walk') move(dt);
+    if (state === 'walk') { move(dt); guide(); }
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
     if (state === 'zoom') {
-      const t = clamp((now - runtime.zoomFrom) / 375, 0, 1);
+      if (runtime.zoomFrom === null) return;
+      const { screen, game } = selectedCabinet;
+      screen.getWorldPosition(zoomLook);
+      zoom.copy(zoomLook);
+      zoom.x += .24 * Math.sin(game.rot);
+      zoom.z += .24 * Math.cos(game.rot);
+      const t = clamp((now - runtime.zoomFrom) / 490, 0, 1);
       const ease = t * t * (3 - 2 * t);
       from.set(player.x, eyeHeight, player.z);
       rotation.set(player.pitch, player.yaw, 0);
@@ -316,14 +307,13 @@ async function init() {
       camera.position.lerpVectors(from, zoom, ease);
       camera.lookAt(work.lerpVectors(normal, zoomLook, ease));
       if (t === 1) {
-        camera.updateMatrixWorld();
-        showMenu(runtime.screenRect());
+        runtime.zoomFrom = null;
+        location.assign(game.url);
       }
     } else {
       camera.position.set(player.x, eyeHeight, player.z);
       camera.rotation.copy(rotation.set(player.pitch, player.yaw + (state === 'intro' ? Math.sin(idle * .45) * .032 : 0), 0));
     }
-    screenGlow.material.opacity = reduceMotion.matches ? .115 : .115 + Math.sin(now * .0024) * .025;
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
@@ -332,7 +322,7 @@ async function init() {
   start.textContent = 'Enter arcade';
 }
 
-start.addEventListener('click', () => { if (!runtime) openMenu(false); });
+start.addEventListener('click', () => { if (!runtime) openMenu(); });
 init().catch(() => {
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
   start.disabled = false;

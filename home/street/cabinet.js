@@ -1,14 +1,12 @@
-import { games, cabinetDecal } from './parlor-art.js';
-export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
+export function makeCabinetBuilder(T, { scene, sprite, box, materials }) {
   const { enamel: powdercoat, plastic, aluminium } = materials;
   const black = new T.MeshStandardMaterial({
-    color: '#48394e', bumpMap: plastic, bumpScale: .008, roughness: .50,
+    color: '#15141e', bumpMap: plastic, bumpScale: .008, roughness: .50,
   });
-  const rubber = new T.MeshStandardMaterial({ color: '#634d78', roughness: .79 });
-  const metal = new T.MeshStandardMaterial({ color: '#e9cad5', map: aluminium, metalness: .34, roughness: .48 });
-  const plate = new T.MeshStandardMaterial({ color: '#a17fa6', metalness: .14, roughness: .68 });
-  const blush = new T.MeshStandardMaterial({ color: '#ee9abe', roughness: .72 });
-  const icing = new T.MeshStandardMaterial({ color: '#fff0db', roughness: .72 });
+  const rubber = new T.MeshStandardMaterial({ color: '#1a1722', roughness: .79 });
+  const metal = new T.MeshStandardMaterial({ color: '#acb5c7', map: aluminium, metalness: .34, roughness: .48 });
+  const plate = new T.MeshStandardMaterial({ color: '#3f4253', metalness: .14, roughness: .68 });
+  const doorMetal = new T.MeshStandardMaterial({ color: '#292937', roughness: .72 });
   const buttonBase = new T.CylinderGeometry(1, 1, 1, 18);
   const roundKnob = new T.SphereGeometry(1, 18, 12);
   const frontPlane = new T.PlaneGeometry();
@@ -103,33 +101,31 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
   }
   const coinGeometry = roundedPlate(.26, .34, .017, .026);
 
-  const caps = ['#df5c82', '#f6bf69', '#64c7b1'].map(color => new T.MeshStandardMaterial({ color, roughness: .32 }));
-  return function buildCabinet({ x, z, rot, theme, texture, active }) {
-    const { color, title: name } = games[theme];
+  const caps = ['#ff3467', '#ffb12c', '#13dae5'].map(color => new T.MeshStandardMaterial({ color, roughness: .32 }));
+  return function buildCabinet({ x, z, rot, color }, prints) {
     const cab = new T.Group();
     cab.position.set(x, .055, z);
     cab.rotation.y = rot;
     scene.add(cab);
-    const w = active ? 1.50 : 1.18;
+    const w = 1.50;
     const parts = partsFor(w);
-    const accent = active ? '#fff0b9' : color;
     const enamel = new T.MeshStandardMaterial({
-      color, bumpMap: powdercoat, bumpScale: .014, roughness: .47, metalness: .13,
+      color: new T.Color(color).multiplyScalar(.39), bumpMap: powdercoat, bumpScale: .014, roughness: .47, metalness: .13,
     });
     const trim = new T.MeshStandardMaterial({
-      color: accent, emissive: accent, emissiveIntensity: active ? .68 : .08, roughness: .39, metalness: .14,
+      color, emissive: color, emissiveIntensity: .52, roughness: .39, metalness: .14,
     });
     add(cab, parts.body, enamel, 0, 0, 0).castShadow = true;
-    const decal = new T.MeshStandardMaterial({ map: cabinetDecal(sprite, theme), roughness: .55 });
+    const decal = new T.MeshStandardMaterial({ map: prints.side, emissiveMap: prints.side, emissive: 0xffffff, emissiveIntensity: .37, roughness: .55 });
     for (const side of [-1, 1]) {
       const panel = add(cab, frontPlane, decal, side * (w / 2 + .026), 1.05, -.01, .77, 1.62);
       panel.rotation.y = side * Math.PI / 2;
     }
-    // The cream service door and printed kick plate break up the broad lower shell.
+    // The steel service door and printed kick plate break up the broad lower shell.
     const serviceDoor = new T.Group();
     serviceDoor.position.z = .044;
     cab.add(serviceDoor);
-    box(0, .60, .451, w - .23, .73, .025, icing, serviceDoor);
+    box(0, .60, .451, w - .23, .73, .025, doorMetal, serviceDoor);
     add(serviceDoor, frontPlane, decal, -.23, .62, .469, .35, .51);
     box(0, .095, .016, w + .012, .12, .87, rubber, cab);
     const glassGroup = new T.Group();
@@ -137,11 +133,11 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
     glassGroup.rotation.x = -.11;
     cab.add(glassGroup);
     add(glassGroup, parts.bezel, black, 0, 0, .038);
-    const screen = add(glassGroup, parts.screen, new T.MeshBasicMaterial({ map: texture, toneMapped: false }), 0, 0, .035, w - .32, .68);
+    const screen = add(glassGroup, parts.screen, new T.MeshBasicMaterial({ map: prints.screen, toneMapped: false }), 0, 0, .035, w - .32, .68);
     add(glassGroup, parts.screen, glass, 0, 0, .038, w - .33, .67);
     add(cab, parts.marquee, black, 0, 2.174, .405);
     add(cab, frontPlane, new T.MeshBasicMaterial({
-      map: sign(name, '#4e344d', active ? '#ffedb5' : color, 288), toneMapped: false,
+      map: prints.marquee, toneMapped: false,
     }), 0, 2.172, .451, w - .20, .198);
 
     for (const side of [-1, 1]) {
@@ -166,13 +162,6 @@ export function makeCabinetBuilder(T, { scene, sprite, sign, box, materials }) {
     box(.152, .658, .504, .029, .008, .004, rubber, serviceDoor);
     box(.254, .657, .495, .051, .036, .018, trim, serviceDoor);
     box(.20, .545, .497, .10, .035, .018, rubber, serviceDoor);
-    if (active) {
-      for (const side of [-1, 1]) {
-        add(cab, roundKnob, icing, side * .40, 2.46, -.06, .154, .34, .14).rotation.z = side * -.26;
-        add(cab, roundKnob, blush, side * .40, 2.48, .057, .087, .248, .054).rotation.z = side * -.26;
-        add(serviceDoor, roundKnob, blush, side * .43, .83, .461, .132, .075, .027);
-      }
-    }
     return screen;
   };
 }
