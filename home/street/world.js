@@ -1,7 +1,7 @@
-import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=twin-shops';
+import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=nebula';
 import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
-import { makeChangeScene } from './change-scene.js?v=ten-coins';
+import { makeChangeScene } from './change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
 import { lineup } from './arcade-lineup.js?v=change';
 import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=relax';

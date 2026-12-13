@@ -29,7 +29,7 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font=script?'142px Allura, cursive':'500 74px Georgia, serif';
       ctx.shadowColor=script?'#b1ffe4':'#98cec9';ctx.shadowBlur=script?21:5;
-      ctx.fillStyle='#f3fff3';ctx.fillText(word,320,script?107:94);
+      ctx.fillStyle='#f3fff3';ctx.fillText(word,320,script?107:94,604);
       if(script){ctx.shadowBlur=4;ctx.fillText(word,320,107);}
     });
   }
@@ -86,7 +86,30 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       ctx.fillStyle=light;ctx.fillRect(x-200,y-200,400,400);}
   });
   const mosaic=face(0,.073,-7.42,12.1,14.7,tiles,room);mosaic.rotation.x=-Math.PI/2;
-  const skyPanel=face(0,4.39,-7.42,12.1,14.7,vista,room);skyPanel.rotation.x=Math.PI/2;skyPanel.material.color.set('#59627c');
+  const nebula = sprite(896,1024,ctx=>{
+    ctx.fillStyle='#090b1b';ctx.fillRect(0,0,896,1024);
+    ctx.globalCompositeOperation='screen';
+    const colors=['8060bf','478ba7','b45b9d','506db4'];
+    for(let i=0;i<150;i++){
+      const t=i/149, x=52+782*t+80*Math.sin(i*3.41);
+      const y=785-556*t+103*Math.sin(t*8)+120*Math.cos(i*2.37);
+      const radius=47+(i*53)%142;
+      const color=colors[i%colors.length];
+      const cloud=ctx.createRadialGradient(x,y,0,x,y,radius);
+      cloud.addColorStop(0,'#'+color+(i%7===0?'25':'10'));
+      cloud.addColorStop(.45,'#'+color+'0a');cloud.addColorStop(1,'#'+color+'00');
+      ctx.fillStyle=cloud;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    }
+    for(let i=0;i<390;i++){
+      const x=(i*367)%896,y=(i*i*17+i*39)%1024;
+      ctx.fillStyle=i%27===0?'#e7ddf3':'#c4cbe465';
+      const radius=i%27===0?1.7:.65;
+      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+    }
+  });
+  nebula.magFilter=T.LinearFilter;
+  const skyPanel=face(0,4.39,-7.42,12.1,14.7,nebula,room);
+  skyPanel.rotation.x=Math.PI/2;skyPanel.material.toneMapped=false;
   rect(0,4.48,-7.37,12.3,.14,14.9,'#303a59');
   rect(0,2.21,-14.83,12.2,4.5,.16,'#405165');
   const back=face(0,2.27,-14.72,12.18,4.43,vista,room);back.material.toneMapped=false;
@@ -136,9 +159,11 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
   const shellGeo=new T.SphereGeometry(1,40,24,Math.PI,Math.PI,0,Math.PI*.62);
   const shieldGeo=new T.SphereGeometry(1,40,20,0,Math.PI,0,Math.PI*.48);
   const shell=new T.MeshStandardMaterial({color:'#435166',side:T.DoubleSide,emissive:'#203045',emissiveIntensity:.18,roughness:.58});
-  const pods=[[-3.35,-4.97,.61,'Meditate'],[3.35,-6.02,-.53,'Sleep'],[-3.40,-11.02,.57,'Sleep'],[3.35,-11.72,-.55,'Meditate']].map(([x,z,rot,label])=>{
+  const candlePositions=[];
+  const pods=[[-3.35,-4.97,.61,'Meditate'],[3.35,-6.02,-.53,'Sleep'],[-3.40,-11.02,.57,'Sleep'],[3.35,-11.72,-.55,'Meditate'],[0,-12.3,0,'Calm Moments']].map(([x,z,rot,label])=>{
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;room.add(g);
-    const meditation=label==='Meditate', color=meditation?mint:lilac;
+    const meditation=label==='Meditate';
+    const color=label==='Calm Moments' ? lit('#dcbd83') : meditation ? mint : lilac;
     part(g,cylinder,metal,0,.17,0,1.34,.22,1.48);
     part(g,cylinder,color,0,.292,0,1.28,.026,1.42);
     oval(g,pearl,0,.51,0,1.30,.32,1.45);
@@ -155,8 +180,33 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     ribbon(hinge,rimPoints,color,.029);
     rect(0,.59,1.46,1.02,.32,.12,'#273946',g);
     inscription(g,0,.59,1.527,.98,.32,lettering(label));
+    // Leave the front arc clear so the player can approach the pod.
+    for(let i=0;i<10;i++){
+      const a=.98+i*(2*Math.PI-1.96)/9;
+      const cx=1.57*Math.sin(a), cz=1.67*Math.cos(a), height=.13+(i%3)*.035;
+      candlePositions.push([x+cx*Math.cos(rot)+cz*Math.sin(rot),z-cx*Math.sin(rot)+cz*Math.cos(rot),height]);
+    }
     return {kind:'pod', x: shopCenterX+x, z: threshold.z+z, rot,label,hinge,open:0};
   });
+  const wax = new T.InstancedMesh(cylinder, solid('#e0bc91'), candlePositions.length);
+  const flames = new T.InstancedMesh(ball, lit('#ffd49b'), candlePositions.length);
+  const candle = new T.Object3D();
+  candlePositions.forEach(([x,z,height],index)=>{
+    candle.position.set(x,.073+height/2,z);candle.scale.set(.047,height,.047);
+    candle.updateMatrix();wax.setMatrixAt(index,candle.matrix);
+  });
+  function flicker(time) {
+    candlePositions.forEach(([x,z,height],index)=>{
+      const phase=index*2.39;
+      const shimmer=1+.19*Math.sin(time*8+phase)+.10*Math.sin(time*13.7-phase);
+      candle.position.set(x+.006*Math.sin(time*6+phase),.099+height,z);
+      candle.scale.set(.023,.037*shimmer,.023);
+      candle.updateMatrix();flames.setMatrixAt(index,candle.matrix);
+    });
+    flames.instanceMatrix.needsUpdate=true;
+  }
+  flicker(0);
+  room.add(wax,flames);
   let doorOpen=false, slide=0, active=null, time=0;
   const from=new T.Vector3(),seat=new T.Vector3(),qFrom=new T.Quaternion(),qSeat=new T.Quaternion(),euler=new T.Euler(0,0,0,'YXZ');
   return {
@@ -185,7 +235,7 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       slide=T.MathUtils.clamp(slide+(doorOpen?1:-1)*(reduced?1:dt*2.25),0,1);
       leaves.forEach((leaf,i)=>leaf.position.x=door.x+(i?1:-1)*(.454+smooth(slide)*.93));
       room.visible=slide>0||insideRetreat(p.x,p.z);
-      if(room.visible&&!reduced){time+=dt;motes.position.y=Math.sin(time*.32)*.065;}
+      if(room.visible&&!reduced){time+=dt;motes.position.y=Math.sin(time*.32)*.065;flicker(time);}
       for(const pod of pods){
         pod.open=T.MathUtils.clamp(pod.open+(pod===active?1:-1)*(reduced?1:dt*1.85),0,1);
         pod.hinge.rotation.x=-smooth(pod.open)*1.50;

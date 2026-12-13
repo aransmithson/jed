@@ -156,6 +156,7 @@ export function makeAttendant(T, root, sprite) {
   const viewer=new T.Vector3(), eyeTarget=new T.Vector3();
   const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   const clamp=T.MathUtils.clamp;
+  let trackedPitch = 0;
   return {
     watch(worldPoint,dt) {
       root.worldToLocal(viewer.copy(worldPoint));
@@ -169,7 +170,8 @@ export function makeAttendant(T, root, sprite) {
       const pitch=clamp(Math.atan2(1.817-viewer.y,Math.max(.08,Math.hypot(dx,dz))),-.55,.62);
       const headStep=-Math.expm1(-10*dt);
       head.rotation.y+=(neckYaw-head.rotation.y)*headStep;
-      head.rotation.x+=(pitch-head.rotation.x)*headStep;
+      trackedPitch+=(pitch-trackedPitch)*headStep;
+      head.rotation.x=trackedPitch;
       head.rotation.z=-.045*Math.sin(head.rotation.y);
       head.worldToLocal(eyeTarget.copy(worldPoint));
       for(let i=0;i<eyes.length;i++){
@@ -179,13 +181,19 @@ export function makeAttendant(T, root, sprite) {
         pupils[i].position.set(.012*Math.sin(clamp(eyeYaw,-1.15,1.15)),.005*Math.sin(clamp(eyePitch,-.78,.78)),0);
       }
     },
-    pose(t,reach,pass,sweep) {
+    pose(t,reach,pass,sweep,idleTime=0,greeting=0) {
       const breath=Math.sin(t*1.75)*.003;
       const blink=t%4.9;
       eyes.forEach(eye=>eye.scale.y=blink<.14?Math.max(.1,Math.abs(blink-.07)/.07):1);
-      head.position.y=1.79+breath;
+      const sway = Math.sin(idleTime*.86);
+      const fidgetPhase = idleTime % 9;
+      // A short pair of fingertip taps, with a longer pause between bursts.
+      const tapping = fidgetPhase > 5 && fidgetPhase < 5.65;
+      const tap = tapping ? .027 * Math.sin((fidgetPhase-5)*Math.PI/.65) * Math.sin((fidgetPhase-5)*Math.PI/.325)**2 : 0;
+      head.position.set(.018*sway,1.79+breath-.014*greeting,.025+.012*Math.sin(idleTime*.74));
+      head.rotation.x=trackedPitch+.19*greeting;
       receive(-.21-.10*reach-.19*pass,1.207+.107*reach+.22*pass,-.14+.37*reach+.07*pass,Math.min(1,reach+pass));
-      give(.36+.24*sweep,1.205+.12*sweep,-.135+.24*sweep,sweep);
+      give(.36+.24*sweep+.023*sway,1.205+.12*sweep+tap,-.135+.24*sweep,sweep);
     }
   };
 }

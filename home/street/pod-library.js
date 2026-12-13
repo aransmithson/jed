@@ -12,17 +12,20 @@ const films = {
     ['F7rAMg7YG5U','Under a Meteor Shower','Ocean waves and fire · 8 hours'],
   ],
 };
+const calmURL = 'https://calm-moments-cqf.pages.dev/';
 export function createPodLibrary(onLeave, onPlayback) {
   const dialog=document.querySelector('.pod-library'),list=dialog.querySelector('.pod-films');
   const playback=dialog.querySelector('.pod-playback'), choice=dialog.querySelector('.pod-choice');
   const title=dialog.querySelector('.pod-title'), exit=dialog.querySelector('.pod-leave');
   const other=dialog.querySelector('.pod-other'), again=dialog.querySelector('.pod-again');
   const player=dialog.querySelector('.pod-player'), link=dialog.querySelector('.pod-youtube');
+  const calm=dialog.querySelector('.pod-calm');
   let mode,selected;
-  function stop(){player.replaceChildren();playback.hidden=true;choice.hidden=false;onPlayback(false);}
+  function stop(){player.replaceChildren();dialog.classList.remove('calm-session');playback.hidden=true;choice.hidden=false;onPlayback(false);}
   function showFilms(category){
     mode=category;title.textContent=category;stop();list.replaceChildren();
     other.textContent=category==='Sleep'?'Meditation videos':'Sleep videos';
+    again.hidden=false;again.textContent='Choose another video';link.textContent='Watch on YouTube ↗';
     for(const [id,name,details] of films[category]){
       const button=document.createElement('button');button.type='button';
       const text=document.createElement('strong'),sub=document.createElement('span');
@@ -44,13 +47,35 @@ export function createPodLibrary(onLeave, onPlayback) {
     }
   }
   other.addEventListener('click',()=>{showFilms(mode==='Sleep'?'Meditate':'Sleep');list.firstElementChild.focus();});
-  again.addEventListener('click',()=>{stop();title.textContent=mode;selected?.focus();});
+  function showCalm(fromLibrary) {
+    selected=fromLibrary ? calm : null;
+    dialog.classList.add('calm-session');
+    title.textContent='Calm Moments';
+    choice.hidden=true;
+    playback.hidden=false;
+    again.hidden=!fromLibrary;
+    again.textContent='Back to videos';
+    link.href=calmURL;
+    link.textContent='Open Calm Moments separately ↗';
+    const frame=document.createElement('iframe');
+    frame.title='Calm Moments guided breathing';
+    frame.src=calmURL;
+    player.replaceChildren(frame);
+    onPlayback(true);
+    exit.focus();
+  }
+  calm.addEventListener('click',()=>showCalm(true));
+  again.addEventListener('click',()=>{
+    stop();title.textContent=mode;again.textContent='Choose another video';link.textContent='Watch on YouTube ↗';selected?.focus();
+  });
   exit.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>{stop();onLeave();});
   return {
     open(category,flat=false){
-      showFilms(category);other.hidden=!flat;
-      exit.textContent=flat?'Back to library':'Leave pod';dialog.showModal();list.firstElementChild.focus();
+      other.hidden=calm.hidden=!flat;
+      exit.textContent=flat?'Back to library':'Leave pod';dialog.showModal();
+      if(category==='Calm Moments') showCalm(false);
+      else {showFilms(category);list.firstElementChild.focus();}
     },
     close(){if(dialog.open)dialog.close();}
   };

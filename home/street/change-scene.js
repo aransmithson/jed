@@ -1,4 +1,4 @@
-import { makeAttendant } from './cashier-model.js?v=jed';
+import { makeAttendant } from './cashier-model.js?v=jed-idle';
 
 export const exchangeDuration = 3.35;
 export const firstCoin = 1.32;
@@ -52,9 +52,19 @@ export function makeChangeScene(T, scene, sprite, cashier, count) {
   const facing=new T.Quaternion(), endFacing=new T.Quaternion(), matrix=new T.Matrix4();
   const take=new T.Vector3(-.31,1.30,.30), till=new T.Vector3(-.44,1.43,-.013);
   let clock=1;
+  let guestNearby=false, greetTime=1;
   return {
     watch(playerEye,dt) { jed.watch(playerEye,dt); },
-    idle(dt, reduced) { if(!reduced) clock+=dt;jed.pose(reduced?1:clock,0,0,0); },
+    idle(dt, reduced, playerEye) {
+      if(reduced) { jed.pose(1,0,0,0); return; }
+      clock+=dt;
+      const distance = Math.hypot(playerEye.x-cashier.x,playerEye.z-cashier.z);
+      const approaching = playerEye.z > cashier.z && distance < 3.2;
+      if(approaching && !guestNearby) { guestNearby=true; greetTime=0; }
+      else if(distance > 4.1) guestNearby=false;
+      greetTime=Math.min(1,greetTime+dt/1.05);
+      jed.pose(clock,0,0,0,clock-1,Math.sin(Math.PI*greetTime)**2);
+    },
     start(camera) {
       readout.map=screens[1];
       start.copy(camera.position);facing.copy(camera.quaternion);

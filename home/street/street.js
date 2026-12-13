@@ -1,9 +1,9 @@
-import { createPodLibrary } from './pod-library.js?v=nightfall';
-import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=twin-shops';
-import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=ten-coins';
-import { buildStreet } from './world.js?v=poster-mix';
+import { createPodLibrary } from './pod-library.js?v=calm-pod';
+import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=nebula';
+import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed-idle';
+import { buildStreet } from './world.js?v=nebula';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=twin-shops';
+import { makeAmbience } from './ambience.js?v=nebula';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeCoinShot } from './coin-shot.js';
@@ -572,7 +572,7 @@ async function init() {
     }
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
     if (handoff?.atCounter) { renderer.render(scene,camera); return; }
-    changeScene.idle(dt,reduceMotion.matches);
+    changeScene.idle(dt,reduceMotion.matches,playerEye);
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
     if (state !== 'zoom') {
       camera.position.set(player.x, eyeHeight, player.z);
