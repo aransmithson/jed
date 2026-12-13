@@ -1,7 +1,7 @@
 import { createPodLibrary } from './pod-library.js?v=nightfall';
 import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=twin-shops';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=ten-coins';
-import { buildStreet } from './world.js?v=ten-coins';
+import { buildStreet } from './world.js?v=poster-mix';
 import { withdrawal } from './cash-machine.js';
 import { makeAmbience } from './ambience.js?v=twin-shops';
 import { lineup } from './arcade-lineup.js?v=change';

@@ -372,21 +372,25 @@ export async function buildStreet(T, mobile = false) {
 
   furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles });
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, box, materials });
-  const cabinets = await Promise.all(lineup.map(async (game,index) => {
+  const artwork = await Promise.all(lineup.map(game => {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
-    const image = await new T.ImageLoader().loadAsync(url.href).catch(() => null);
+    return new T.ImageLoader().loadAsync(url.href).catch(() => null);
+  }));
+  const posterOrder = [3, 4, 5, 0, 1, 2];
+  const taglines = ['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Frame the wild.','Beyond the atmosphere.','Drift among the koi.'];
+  const cabinets = lineup.map((game,index) => {
     const side=index%2?1:-1, pz=game.z-1.42;
     box(side*4.93,1.81,pz,.055,1.36,.92,'#211c30');
-    const copy=['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Frame the wild.','Beyond the atmosphere.','Drift among the koi.'];
-    const ad=face(side*4.89,1.81,pz,.85,1.28,gamePoster(sprite,game,image,copy[index]));
+    const poster = posterOrder[index];
+    const ad=face(side*4.89,1.81,pz,.85,1.28,gamePoster(sprite,lineup[poster],artwork[poster],taglines[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
-    const prints = cabinetPrints(sprite, game, image);
+    const prints = cabinetPrints(sprite, game, artwork[index]);
     const { screen, slot } = arcadeCabinet(game, prints);
     const { x, z, rot, color } = game;
     obstacles.push([x - .63, x + .63, z - .79, z + .79]);
     glow(x + Math.sin(rot) * .56, .069, z + Math.cos(rot) * .56, 2.65, 2.18, color, .25, true);
     return { game, screen, slot };
-  }));
+  });
   batchStaticScenery(T, scene);
   const atm = buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles});
   const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit});
