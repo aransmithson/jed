@@ -1,10 +1,10 @@
 import { createPodLibrary } from './pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=exit-sign';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=exit-sign';
+import { buildStreet } from './world.js?v=clawmania';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=nebula';
-import { lineup } from './arcade-lineup.js?v=change';
+import { makeAmbience } from './ambience.js?v=clawmania';
+import { lineup } from './arcade-lineup.js?v=clawmania';
 import { cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeCoinShot } from './coin-shot.js';
 
@@ -337,7 +337,7 @@ function insertFrame(now) {
   }
   if (play.elapsed >= (quick ? .72 : 2.38)) {
     history.replaceState({ ...history.state, cabinet: play.game.asset }, '');
-    const url = new URL('./play.html', import.meta.url);
+    const url = new URL('./play.html?v=clawmania', import.meta.url);
     url.searchParams.set('game', play.game.asset);
     location.assign(url);
   } else requestAnimationFrame(insertFrame);

@@ -1,4 +1,4 @@
-import { lineup } from './arcade-lineup.js?v=change';
+import { lineup } from './arcade-lineup.js?v=clawmania';
 
 const game = lineup.find(item => item.asset === new URLSearchParams(location.search).get('game'));
 if (game) {

@@ -2,7 +2,7 @@ const games = [
   { name: 'Tidekeepers', art: 'tidekeepers', genre: 'Seafaring sim', summary: 'Take the helm in the Driftwater Isles.', color: '#fbc363', url: 'https://tidekeepers.pages.dev/' },
   { name: 'Sông Hoa', art: 'song-hoa', genre: 'River adventure', summary: 'Follow the River of Blossoms by lantern light.', color: '#ffb3c5', url: 'https://lantern-boat.pages.dev/' },
   { name: 'Forest Forage', art: 'forest-forage', genre: 'Woodland exploration', summary: 'Look closer at what grows off the trail.', color: '#d1dc87', url: 'https://forest-forage.pages.dev/' },
-  { name: 'Wildframe', art: 'wildframe', genre: 'Wildlife photography', summary: 'Go quietly and catch the woods in a single frame.', color: '#a7cfed', url: 'https://wildlife-photographer.pages.dev/' },
+  { name: 'Clawmania', art: 'clawmania', genre: 'Claw arcade', summary: 'Aim the claw and collect plush food prizes.', color: '#ffbb9b', url: 'https://clawmania.pages.dev/' },
   { name: 'Jed in Space', art: 'jed-in-space', genre: 'Space adventure', summary: 'Leave familiar ground behind with Jed.', color: '#f5a591', url: 'https://jedin.space/' },
   { name: 'Zen Pond', art: 'zen-pond', genre: 'Relaxing pond sim', summary: 'Feed the koi and watch the ripples spread.', color: '#f6bb9f', url: 'https://zenfish.pages.dev/' },
 ];

@@ -15,9 +15,9 @@ const games = [
     url: 'https://forest-forage.pages.dev/',
   },
   {
-    name: 'Wildframe', art: 'wildframe', genre: 'Wildlife photography', color: '#a7cfed',
-    description: 'Step into the woods with a camera. Find the wildlife, frame the shot and catch the moment before it disappears.',
-    url: 'https://wildlife-photographer.pages.dev/',
+    name: 'Clawmania', art: 'clawmania', genre: 'Claw arcade', color: '#ffbb9b',
+    description: 'Pick Baozi Claw or Mochi Grab, aim the claw and collect plush food prizes.',
+    url: 'https://clawmania.pages.dev/',
   },
   {
     name: 'Jed in Space', art: 'jed-in-space', genre: 'Space adventure', color: '#f5a591',

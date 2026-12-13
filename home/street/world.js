@@ -3,7 +3,7 @@ import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeChangeScene } from './change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from './cabinet.js?v=change';
-import { lineup } from './arcade-lineup.js?v=change';
+import { lineup } from './arcade-lineup.js?v=clawmania';
 import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=relax';
 import { batchStaticScenery } from './scenery-batching.js';
 
@@ -377,7 +377,7 @@ export async function buildStreet(T, mobile = false) {
     return new T.ImageLoader().loadAsync(url.href).catch(() => null);
   }));
   const posterOrder = [3, 4, 5, 0, 1, 2];
-  const taglines = ['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Frame the wild.','Beyond the atmosphere.','Drift among the koi.'];
+  const taglines = ['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Grab a plush prize.','Beyond the atmosphere.','Drift among the koi.'];
   const cabinets = lineup.map((game,index) => {
     const side=index%2?1:-1, pz=game.z-1.42;
     box(side*4.93,1.81,pz,.055,1.36,.92,'#211c30');
