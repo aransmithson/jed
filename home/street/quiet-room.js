@@ -123,8 +123,22 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       ribbon(room,[[s*5.91,.13,pz],[s*5.76,2.81,pz],[s*4.48,4.01,pz],[s*2.08,4.32,pz],[0,4.32,pz]],pearl,.042);
     }
   }
-  // Inner face of the doorway identifies the return route.
-  inscription(room,door.x,3.19,door.z-.23,1.85,.42,lettering('Street')).rotation.y=Math.PI;
+  // Backlit exit box on the inside of the doorway.
+  rect(door.x,3.19,door.z-.145,1.69,.46,.13,'#172c29');
+  const exitPanel=sprite(512,144,ctx=>{
+    const backlight=ctx.createLinearGradient(0,0,0,144);
+    backlight.addColorStop(0,'#125144');
+    backlight.addColorStop(.52,'#18755a');
+    backlight.addColorStop(1,'#104c3b');
+    ctx.fillStyle=backlight;
+    ctx.fillRect(0,0,512,144);
+    ctx.strokeStyle='#8ff4b7';ctx.lineWidth=4;ctx.strokeRect(8,8,496,128);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 96px Arial,sans-serif';
+    ctx.shadowColor='#70ffa3';ctx.shadowBlur=14;ctx.fillStyle='#e4ffe9';
+    ctx.fillText('EXIT',256,75);
+  });
+  exitPanel.magFilter=T.LinearFilter;
+  inscription(room,door.x,3.19,door.z-.216,1.6,.39,exitPanel).rotation.y=Math.PI;
   const moonMap=sprite(512,512,ctx=>{
     const haze=ctx.createRadialGradient(256,256,0,256,256,254);
     haze.addColorStop(0,'#d4d7ca99');haze.addColorStop(.28,'#b2c4c94a');

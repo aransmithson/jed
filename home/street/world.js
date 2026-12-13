@@ -1,4 +1,4 @@
-import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=nebula';
+import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=exit-sign';
 import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeChangeScene } from './change-scene.js?v=jed-idle';
