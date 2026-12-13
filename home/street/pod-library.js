@@ -20,8 +20,21 @@ export function createPodLibrary(onLeave, onPlayback) {
   const other=dialog.querySelector('.pod-other'), again=dialog.querySelector('.pod-again');
   const player=dialog.querySelector('.pod-player'), link=dialog.querySelector('.pod-youtube');
   const calm=dialog.querySelector('.pod-calm');
+  const calmLink=document.createElement('a');
+  calmLink.className='calm-external';
+  calmLink.href=calmURL;
+  calmLink.target='_blank';
+  calmLink.rel='noopener';
+  calmLink.textContent='Open separately ↗';
+  calmLink.hidden=true;
+  exit.before(calmLink);
+  let fitObserver;
   let mode,selected;
-  function stop(){player.replaceChildren();dialog.classList.remove('calm-session');playback.hidden=true;choice.hidden=false;onPlayback(false);}
+  function stop(){
+    fitObserver?.disconnect();fitObserver=undefined;
+    calmLink.hidden=true;
+    player.replaceChildren();dialog.classList.remove('calm-session');playback.hidden=true;choice.hidden=false;onPlayback(false);
+  }
   function showFilms(category){
     mode=category;title.textContent=category;stop();list.replaceChildren();
     other.textContent=category==='Sleep'?'Meditation videos':'Sleep videos';
@@ -50,6 +63,8 @@ export function createPodLibrary(onLeave, onPlayback) {
   function showCalm(fromLibrary) {
     selected=fromLibrary ? calm : null;
     dialog.classList.add('calm-session');
+    calmLink.hidden=false;
+    exit.textContent=fromLibrary?'Back to videos':'Leave pod';
     title.textContent='Calm Moments';
     choice.hidden=true;
     playback.hidden=false;
@@ -59,8 +74,22 @@ export function createPodLibrary(onLeave, onPlayback) {
     link.textContent='Open Calm Moments separately ↗';
     const frame=document.createElement('iframe');
     frame.title='Calm Moments guided breathing';
+    frame.allow='autoplay';
     frame.src=calmURL;
     player.replaceChildren(frame);
+    // The embedded site has a taller minimum layout than some screens. Give it
+    // a large enough viewport, then fit that viewport inside the pod.
+    fitObserver=new ResizeObserver(([entry])=>{
+      const {width,height}=entry.contentRect;
+      if(!width || !height)return;
+      let minimum = width >= height && height <= 510 ? 390 : width <= 540 ? 480 : 670;
+      if(minimum===480 && width*480/height>540)minimum=670;
+      const scale=Math.min(1,height/minimum);
+      frame.style.width=width/scale+'px';
+      frame.style.height=height/scale+'px';
+      frame.style.transform='scale('+scale+')';
+    });
+    fitObserver.observe(player);
     onPlayback(true);
     exit.focus();
   }
@@ -68,7 +97,13 @@ export function createPodLibrary(onLeave, onPlayback) {
   again.addEventListener('click',()=>{
     stop();title.textContent=mode;again.textContent='Choose another video';link.textContent='Watch on YouTube ↗';selected?.focus();
   });
-  exit.addEventListener('click',()=>dialog.close());
+  exit.addEventListener('click',()=>{
+    if(dialog.classList.contains('calm-session') && !calm.hidden){
+      showFilms(mode);
+      exit.textContent='Back to library';
+      calm.focus();
+    } else dialog.close();
+  });
   dialog.addEventListener('close',()=>{stop();onLeave();});
   return {
     open(category,flat=false){
