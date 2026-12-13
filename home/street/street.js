@@ -3,7 +3,7 @@ import { insideRetreat, threshold } from './quiet-room.js?v=nightfall';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
 import { buildStreet } from './world.js?v=street-atm';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=nightfall';
+import { makeAmbience } from './ambience.js?v=afterhours';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeCoinShot } from './coin-shot.js';
@@ -65,10 +65,13 @@ let play = null;
 let notice = '', noticeUntil = 0;
 const walletKey = 'jedin.street.wallet.v1';
 const wallet = { notes: 3, coins: 0 };
-try {
-  const saved = JSON.parse(sessionStorage.getItem(walletKey));
-  if (saved && ['notes','coins'].every(k => Number.isSafeInteger(saved[k]) && saved[k] >= 0)) Object.assign(wallet, { notes:saved.notes, coins:saved.coins });
-} catch { /* Private browsing can still play with an in-memory wallet. */ }
+function readWallet() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(walletKey));
+    if (saved && ['notes','coins'].every(k => Number.isSafeInteger(saved[k]) && saved[k] >= 0)) Object.assign(wallet, { notes:saved.notes, coins:saved.coins });
+  } catch { /* Private browsing can still play with an in-memory wallet. */ }
+}
+readWallet();
 const money = $('.wallet'), exchange = $('.exchange'), flatInsert = $('.flat-insert');
 function tillLabel() {
   if (wallet.notes) return `Exchange 1 note for ${coinsPerNote} coins`;
@@ -118,7 +121,10 @@ function handoffFrame(now, tx) {
   tx.last = now;
   if (tx.atCounter && runtime) runtime.changeScene.frame(runtime.camera, tx.time);
   const landed = Math.min(coinsPerNote,Math.max(0,Math.floor((tx.time-firstCoin-.34)/coinInterval)+1));
-  if (landed > tx.landed) { tx.landed=landed; ambience.tokenTap(landed); }
+  if (landed > tx.landed) {
+    if (!tx.landed) ambience.change(tx.atCounter);
+    tx.landed = landed;
+  }
   if (landed === coinsPerNote) creditChange(tx);
   if (tx.time >= exchangeDuration || reduceMotion.matches) settleChange();
   else requestAnimationFrame(time => handoffFrame(time, tx));
@@ -129,7 +135,7 @@ function changeNote() {
   if (wallet.notes > 0) {
     const atCounter = state === 'walk';
     handoff = { atCounter, time:0, last:performance.now(), landed:0, credited:false };
-    if (reduceMotion.matches) { settleChange(); ambience.coinSound(true); return; }
+    if (reduceMotion.matches) { settleChange(); ambience.change(atCounter); return; }
     resetInput(); exchange.disabled = true;
     if (atCounter) {
       walking(false); runtime.changeScene.start(runtime.camera);
@@ -167,18 +173,40 @@ flatRetreat.addEventListener('click',()=>{
   state='pod-flat';ambience.setQuiet(true);podLibrary.open('Meditate',true);
 });
 
+const soundKey = 'jedin.street.sound.v1';
+function soundStatus(active) {
+  sound.textContent = active ? 'Sound on' : 'Sound off';
+  sound.setAttribute('aria-pressed', active);
+}
+
 sound?.addEventListener('click', async () => {
   sound.disabled = true;
   try {
-    const active = await ambience.toggle(player.z < 1.65);
-    sound.textContent = active ? 'Sound on' : 'Sound off';
-    sound.setAttribute('aria-pressed', active);
+    const active = await ambience.toggle();
+    soundStatus(active);
+    try { sessionStorage.setItem(soundKey, active ? 'on' : 'off'); } catch {}
   } catch {
     sound.textContent = 'Sound unavailable';
   } finally {
     sound.disabled = false;
   }
 });
+
+function restoreCabinetSound() {
+  try {
+    if (sessionStorage.getItem(soundKey) !== 'on' || sound.getAttribute('aria-pressed') === 'true') return;
+  } catch { return; }
+  sound.textContent = 'Resume sound';
+  // Mobile browsers can require a fresh gesture after returning from the game.
+  const unlock = new AbortController();
+  const resume = event => {
+    if (event && sound.contains(event.target)) { unlock.abort(); return; }
+    ambience.enable().then(() => { unlock.abort(); soundStatus(true); }).catch(() => {});
+  };
+  document.addEventListener('pointerdown', resume, {signal: unlock.signal});
+  document.addEventListener('keydown', resume, {signal: unlock.signal});
+  resume();
+}
 
 function guide() {
   if (state !== 'walk') return;
@@ -260,6 +288,7 @@ function interactHere() {
     wallet.notes += withdrawal;
     updateWallet();
     target.dispense();
+    ambience.cashFeed();
     notify('Withdrew ' + withdrawal + ' notes · ' + wallet.notes + ' in wallet');
     guide();
     return;
@@ -280,14 +309,13 @@ function startPlay(game, fromLibrary) {
     updateWallet(); notify('Exchange a note first.'); if (fromLibrary) exchange.focus();
     return;
   }
-  const returnTo = fromLibrary ? previous : 'walk';
   if (menu.open) menu.close();
   state = 'zoom';
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
   const cabinet = runtime?.cabinets.find(item => item.game.asset === game.asset);
   const flat = !cabinet || reduceMotion.matches;
-  play = { game, returnTo, flat, elapsed: 0, last: performance.now(), paid: false };
+  play = { game, fromLibrary, flat, elapsed: 0, last: performance.now(), paid: false };
   money.hidden = false;
   intro.hidden = true;
   if (flat) {
@@ -304,19 +332,41 @@ function insertFrame(now) {
   const quick = reduceMotion.matches;
   if (!play.flat) runtime?.shot.frame(play.elapsed);
   if (!play.paid && play.elapsed >= (quick ? .12 : 1.51)) {
-    play.paid = true; wallet.coins--; updateWallet(); ambience.coinSound(false);
+    play.paid = true; wallet.coins--; updateWallet(); ambience.insertCoin(play.game, play.fromLibrary);
     if (play.flat) flatInsert.lastElementChild.textContent = '1 coin inserted · ' + wallet.coins + ' left';
   }
-  if (play.elapsed >= (quick ? .72 : 2.38)) location.assign(play.game.url);
-  else requestAnimationFrame(insertFrame);
+  if (play.elapsed >= (quick ? .72 : 2.38)) {
+    history.replaceState({ ...history.state, cabinet: play.game.asset }, '');
+    const url = new URL('./play.html', import.meta.url);
+    url.searchParams.set('game', play.game.asset);
+    location.assign(url);
+  } else requestAnimationFrame(insertFrame);
 }
 
-window.addEventListener('pageshow', () => {
-  if (!play) return;
+function returnToCabinet() {
+  const asset = location.hash.startsWith('#cabinet=') ? location.hash.slice(9) : history.state?.cabinet;
+  const index = lineup.findIndex(game => game.asset === asset);
+  if (index < 0) return;
+  const game = lineup[index];
+  history.replaceState({ ...history.state, cabinet: asset }, '', location.pathname + location.search);
   runtime?.shot.stop();
-  state = runtime ? play.returnTo : 'intro'; play = null;
-  flatInsert.hidden = true; intro.hidden = state !== 'intro';
-  money.hidden = state === 'intro'; walking(state === 'walk');
+  play = null; flatInsert.hidden = true; resetInput();
+  restoreCabinetSound();
+  if (!runtime) {
+    state = 'intro'; openMenu(); cartridges[index].focus();
+    return;
+  }
+  player.x = game.x + 1.65 * Math.sin(game.rot);
+  player.z = game.z + 1.65 * Math.cos(game.rot);
+  player.yaw = game.rot; player.pitch = -.10;
+  state = 'walk'; intro.hidden = true; money.hidden = false;
+  notify('Back at ' + game.title + '.');
+  walking(true);
+}
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted) { readWallet(); updateWallet(); }
+  if (event.persisted && play?.paid) returnToCabinet();
 });
 
 function closeMenu() {
@@ -532,6 +582,7 @@ async function init() {
   frame(performance.now());
   start.disabled = false;
   start.textContent = 'Enter arcade';
+  returnToCabinet();
 }
 
 start.addEventListener('click', () => { if (!runtime) openMenu(); });
@@ -539,5 +590,6 @@ init().catch(() => {
   flatRetreat.hidden = false;
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
   start.disabled = false;
+  returnToCabinet();
   start.textContent = 'Open game library';
 });

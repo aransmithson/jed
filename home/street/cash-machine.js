@@ -1,7 +1,8 @@
 export const withdrawal = 3;
+export const atmPosition = { x: 5.92, z: 2.59 };
 
 export function buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles}) {
-  const x = 5.92, z = 2.59;
+  const { x, z } = atmPosition;
   const body = new T.Group();
   body.position.set(x, 0, z);
   scene.add(body);
