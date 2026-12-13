@@ -1,4 +1,4 @@
-import { buildQuietRoom, threshold } from './quiet-room.js?v=nightfall';
+import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=twin-shops';
 import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeChangeScene } from './change-scene.js?v=jed';
@@ -184,7 +184,7 @@ export async function buildStreet(T, mobile = false) {
     box(x, .040, 3.78, .024, .005, 3.53, '#d6aeaf');
     box(x, -.034, 10.1, .83, .012, .064, '#f0cbb6');
   }
-  for (let i = 0; i < 6; i++) box(.2, -.031, 6.3 + i * .60, 2.7, .01, .30, '#9f98a2');
+  for (let i = 0; i < 6; i++) box(streetStart.x, -.031, 6.3 + i * .60, 2.7, .01, .30, '#9f98a2');
   for (const x of [-3.35, 3.55]) {
     box(x, -.024, 5.91, .72, .026, .30, '#4a4c53');
     for (let slat = 0; slat < 8; slat++) {
@@ -204,7 +204,7 @@ export async function buildStreet(T, mobile = false) {
         .032 + random() * .07, color, .12 + random() * .20, true);
     }
   }
-  for (const x of [-7, 7.3]) {
+  for (const x of [-12.4, 7.3]) {
     box(x, .16, 5.04, .56, .3, .58, '#cf9fcb');
     box(x, 1.7, 5.04, .105, 3, .10, '#8a74ae');
     box(x - .21, 3.16, 5.04, .52, .13, .23, '#d69fc6');
@@ -216,7 +216,7 @@ export async function buildStreet(T, mobile = false) {
     bulb('#ffba74', 29, x - .36, 2.94, 5.04, 8);
   }
 
-  for (const [x, w, h, color] of [[-13, 7, 6.4, '#3b4059'], [-7.7, 3.4, 4.9, '#65474c'], [8, 3.7, 5.3, '#35505b'], [13.5, 7, 7.1, '#48394f']]) {
+  for (const [x, w, h, color] of [[8, 3.7, 5.3, '#35505b'], [13.5, 7, 7.1, '#48394f']]) {
     wall(x, h / 2, -.66, w, h, 5.45, color);
     box(x, h + .05, -.53, w + .28, .24, 5.7, '#58566d');
     box(x, 1.3, 2.1, w - .4, 2.1, .10, '#373d53');
@@ -250,7 +250,7 @@ export async function buildStreet(T, mobile = false) {
   for (let i = 0; i < 32; i++) {
     const x = (random() - .5) * 88;
     const z = -13 - random() * 24;
-    if (Math.abs(x)<9 && z>-27) continue;
+    if (z > -18 && (Math.abs(x)<9 || Math.abs(x-shopCenterX)<8)) continue;
     const h = 2 + random() * 11;
     box(x, h / 2 - 1, z, 1 + random() * 4, h, 2.5, ['#685a7a', '#7d647d', '#625b79'][i % 3]);
   }
@@ -266,14 +266,8 @@ export async function buildStreet(T, mobile = false) {
   wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   const mural=horizonMural(sprite);
-  const openingLeft=threshold.x-threshold.halfWidth, openingRight=threshold.x+threshold.halfWidth;
-  for(const [left,right] of [[-5.15,openingLeft],[openingRight,5.15]]){
-    const w=right-left, center=(left+right)/2;
-    wall(center,2.02,threshold.z,w,4,.25,'#33234a');
-    const segment=mural.clone();segment.offset.x=(left+5.15)/10.3;segment.repeat.x=w/10.3;segment.needsUpdate=true;
-    face(center,2.015,-8.994,w,3.98,segment).material.toneMapped=false;
-  }
-  box(threshold.x,3.36,threshold.z,threshold.halfWidth*2,1.34,.25,'#33234a');
+  wall(0,2.02,-9.13,10.3,4,.25,'#33234a');
+  face(0,2.015,-8.994,10.3,3.98,mural).material.toneMapped=false;
   box(0, 4.02, -3.59, 10.6, .29, 11.53, '#201a31').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#46315d');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
@@ -321,9 +315,37 @@ export async function buildStreet(T, mobile = false) {
     box(side * 3.27, .55, 2.0, 3.47, .054, .06, pink);
     box(side * 3.27, .43, 2.0, 3.47, .025, .05, mint);
   }
-  for (const [x, label, color] of [[-7.7, 'VIDEO', '#ff648c'], [8, 'RECORDS', '#51dcf0']]) {
-    face(x, 2.66, 2.23, 2.76, .40, sign(label, color, '#161527')).material.toneMapped = false;
+  face(8,2.66,2.23,2.76,.40,sign('RECORDS','#51dcf0','#161527')).material.toneMapped=false;
+
+  // Relax has its own shell, always visible from the street even with its doors shut.
+  const front = threshold.z, left = shopCenterX-6.1, right = shopCenterX+6.1;
+  for (const side of [-1,1]) wall(shopCenterX+side*6.1,2.23,front-7.4,.18,4.48,14.8,'#243640');
+  wall(shopCenterX,2.23,front-15.04,12.2,4.48,.18,'#243640');
+  for (const [a,b] of [[left,threshold.x-threshold.halfWidth],[threshold.x+threshold.halfWidth,right]]) {
+    wall((a+b)/2,2.2,front,b-a,4.4,.22,'#283d46');
+    box((a+b)/2,.31,front+.13,b-a,.59,.09,'#344e53');
+    for(let x=a+.12; x<b-.05; x+=.22) box(x,2.21,front+.12,.035,4.32,.055,'#3d5659');
   }
+  box(threshold.x,3.56,front,threshold.halfWidth*2,1.65,.22,'#283d46');
+  box(shopCenterX,4.42,front-.02,12.45,.22,.7,'#486265');
+  box(shopCenterX,4.39,front+.35,12.32,.028,.03,lit('#9ccabd'));
+  const windowX = shopCenterX-1.9;
+  box(windowX,2.06,front+.18,6.35,2.46,.11,'#647e7e');
+  const windowArt = sprite(768,288,ctx=>{
+    const sky=ctx.createLinearGradient(0,0,0,288);
+    sky.addColorStop(0,'#112635');sky.addColorStop(.67,'#38545d');sky.addColorStop(1,'#85847f');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,768,288);
+    const halo=ctx.createRadialGradient(180,105,16,180,105,100);
+    halo.addColorStop(0,'#e6e1b955');halo.addColorStop(1,'#e6e1b900');
+    ctx.fillStyle=halo;ctx.fillRect(80,5,200,200);
+    ctx.fillStyle='#dfddbd';ctx.beginPath();ctx.arc(180,105,26,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(0,288);
+      for(let x=0;x<=768;x+=4)ctx.lineTo(x,180+i*27+23*Math.sin(x*.009+i*1.1)+11*Math.sin(x*.021+i));
+      ctx.lineTo(768,288);ctx.closePath();ctx.fillStyle=['#456570','#334f5c','#213b48'][i];ctx.fill();}
+  });
+  face(windowX,2.06,front+.24,6.16,2.27,windowArt).material.toneMapped=false;
+  for(const dx of [-1.04,1.04])box(windowX+dx,2.06,front+.26,.05,2.29,.035,'#475f63');
+  glow(threshold.x,.047,front+1.38,3.4,2.6,'#90ccb6',.27,true);
   const carpet = arcadeCarpet(sprite);
   carpet.wrapS = carpet.wrapT = T.RepeatWrapping;
   carpet.repeat.set(7, 7.6);

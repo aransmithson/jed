@@ -1,9 +1,9 @@
 import { createPodLibrary } from './pod-library.js?v=nightfall';
-import { insideRetreat, threshold } from './quiet-room.js?v=nightfall';
+import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=twin-shops';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed';
-import { buildStreet } from './world.js?v=street-atm';
+import { buildStreet } from './world.js?v=twin-shops';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=soft-room';
+import { makeAmbience } from './ambience.js?v=twin-shops';
 import { lineup } from './arcade-lineup.js?v=change';
 import { cashier, coinsPerNote } from './cash-floor.js?v=relax';
 import { makeCoinShot } from './coin-shot.js';
@@ -158,7 +158,7 @@ const keys = new Set();
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const eyeHeight = 1.63;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-const player = { x: .19, z: 11.75, yaw: .016, pitch: -.04 };
+const player = { ...streetStart };
 const ambience = makeAmbience();
 let seatedPod=null, seatingTime=0;
 const flatRetreat=$('.flat-retreat');
@@ -230,12 +230,12 @@ function guide() {
   target = retreatTarget || (atATM ? runtime.atm : atTill ? cashier : best);
   let action = '';
   if (atATM) action='Withdraw ' + withdrawal + ' notes';
-  else if (retreatTarget?.kind==='door') action=insideRetreat(player.z)?'Open door to arcade':'Open Relax door';
+  else if (retreatTarget?.kind==='door') action=insideRetreat(player.x,player.z)?'Open door to street':'Open Relax door';
   else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
   else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
-  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Go through the arcade entrance.'
+  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Relax on the left. Arcade on the right.'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   const message = performance.now() < noticeUntil ? notice : action ? (coarse.matches ? action : '') : hint;
   if (objective.textContent !== message) objective.textContent = message;
@@ -473,6 +473,8 @@ async function init() {
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
+    // Keep both doors in view from the opposite pavement, including portrait phones.
+    camera.fov = Math.max(67, Math.min(103, T.MathUtils.radToDeg(2 * Math.atan(.49 / camera.aspect))));
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, coarse.matches ? 1.45 : 2));
     renderer.setSize(innerWidth, innerHeight, false);
@@ -506,7 +508,7 @@ async function init() {
 
   function canStand(x, z) {
     const r = .25;
-    return x > -17.8 && x < 17.8 && z < 13.65 && quietRoom.canStand(x,z,player.z)
+    return x > -17.8 && x < 17.8 && z < 13.65 && z > (insideRetreat(x,z) ? threshold.z-14.7 : -9.13) && quietRoom.canStand(x,z,player.z)
       && !obstacles.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
   }
 
@@ -565,7 +567,7 @@ async function init() {
       return;
     }
     if (state === 'walk' && !handoff?.atCounter) {
-      move(dt); guide(); const retreat=insideRetreat(player.z);
+      move(dt); guide(); const retreat=insideRetreat(player.x,player.z);
       money.hidden=retreat; ambience.setQuiet(retreat); ambience.position(player.x, player.z, player.yaw);
     }
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
@@ -581,7 +583,7 @@ async function init() {
   renderer.setAnimationLoop(frame);
   frame(performance.now());
   start.disabled = false;
-  start.textContent = 'Enter arcade';
+  start.textContent = 'Explore the street';
   returnToCabinet();
 }
 

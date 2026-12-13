@@ -1,10 +1,16 @@
-// The arcade and the retreat share a real threshold and the same player coordinates.
-export const threshold = { x:3.04, z:-9.13, halfWidth:.91 };
-export const insideRetreat = z => z < threshold.z;
+// World-space shop entrance. Interior geometry is local to the shop's front wall.
+export const shopCenterX = -11.52;
+const entranceOffset = 3.04;
+export const threshold = { x: shopCenterX + entranceOffset, z: 1.84, halfWidth: .91 };
+export const streetStart = { x: threshold.x / 2, z: 13.12, yaw: 0, pitch: .035 };
+export const insideRetreat = (x, z) => Math.abs(x - shopCenterX) < 6.1 && z < threshold.z && z > threshold.z - 14.9;
 const smooth = t => t*t*(3-2*t);
 
 export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
-  const door=threshold, room=new T.Group(), entry=new T.Group(); scene.add(room,entry);
+  const door = {x: entranceOffset, z: 0}, room = new T.Group(), entry = new T.Group();
+  room.position.set(shopCenterX, 0, threshold.z);
+  entry.position.copy(room.position);
+  scene.add(room, entry);
   const doorObject={kind:'door'};
   const pearl=solid('#3c485b'), metal=solid('#283446'), mint=lit('#649f99'), lilac=lit('#a18daf');
   const ball=new T.SphereGeometry(1,32,20), cylinder=new T.CylinderGeometry(1,1,1,48);
@@ -36,8 +42,8 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     rect(door.x+side*.913,1.37,door.z+.16,.027,2.70,.035,mint,entry);
   }
   rect(door.x,2.76,door.z,2.1,.13,.32,metal,entry);
-  rect(door.x,3.34,door.z+.14,2.38,.87,.12,'#162735',entry);
-  inscription(entry,door.x,3.35,door.z+.211,2.30,.79,lettering('Relax',true));
+  rect(door.x,3.34,door.z+.14,4.0,1.13,.12,'#162735',entry);
+  inscription(entry,door.x,3.35,door.z+.211,3.88,1.06,lettering('Relax',true));
   const leaves=[-1,1].map(side=>{
     const leaf=new T.Group();entry.add(leaf);leaf.position.set(door.x+side*.454,0,door.z);
     rect(0,1.36,0,.90,2.69,.11,'#506978',leaf);
@@ -67,7 +73,7 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       ctx.lineTo(1536,512);ctx.closePath();ctx.fillStyle=['#31394b','#293247','#202c3c','#182636','#111e29'][n];ctx.fill();
     }
   });
-  rect(0,.00,-16.5,12.2,.13,14.8,'#526a78');
+  rect(0,.00,-7.37,12.2,.13,14.8,'#526a78');
   const tiles=sprite(1024,1024,ctx=>{
     const g=ctx.createLinearGradient(0,0,1024,1024);
     g.addColorStop(0,'#182433');g.addColorStop(.46,'#121d2a');g.addColorStop(1,'#202738');ctx.fillStyle=g;ctx.fillRect(0,0,1024,1024);
@@ -79,25 +85,23 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       const light=ctx.createRadialGradient(x,y,16,x,y,200);light.addColorStop(0,'#'+tint+'70');light.addColorStop(.56,'#'+tint+'27');light.addColorStop(1,'#'+tint+'00');
       ctx.fillStyle=light;ctx.fillRect(x-200,y-200,400,400);}
   });
-  const mosaic=face(0,.073,-16.55,12.1,14.7,tiles,room);mosaic.rotation.x=-Math.PI/2;
-  const skyPanel=face(0,4.39,-16.55,12.1,14.7,vista,room);skyPanel.rotation.x=Math.PI/2;skyPanel.material.color.set('#59627c');
-  rect(0,4.48,-16.5,12.3,.14,14.9,'#303a59');
-  rect(0,2.21,-23.96,12.2,4.5,.16,'#405165');
-  const back=face(0,2.27,-23.85,12.18,4.43,vista,room);back.material.toneMapped=false;
+  const mosaic=face(0,.073,-7.42,12.1,14.7,tiles,room);mosaic.rotation.x=-Math.PI/2;
+  const skyPanel=face(0,4.39,-7.42,12.1,14.7,vista,room);skyPanel.rotation.x=Math.PI/2;skyPanel.material.color.set('#59627c');
+  rect(0,4.48,-7.37,12.3,.14,14.9,'#303a59');
+  rect(0,2.21,-14.83,12.2,4.5,.16,'#405165');
+  const back=face(0,2.27,-14.72,12.18,4.43,vista,room);back.material.toneMapped=false;
   for(const s of [-1,1]){
-    rect(s*6.09,2.21,-16.5,.18,4.5,14.9,'#445369');
-    const window=face(s*5.985,2.25,-16.5,14.8,4.4,vista,room);window.rotation.y=-s*Math.PI/2;window.material.toneMapped=false;
-    rect(s*5.98,.20,-16.5,.1,.07,14.7,mint);
-    // Short returns close the wider room on both sides of the original arcade.
-    rect(s*5.58,2.20,-9.15,1.05,4.4,.20,'#364852');
-    rect(s*5.94,2.25,-23.75,.17,4.38,.18,'#788e99');
+    rect(s*6.09,2.21,-7.37,.18,4.5,14.9,'#445369');
+    const window=face(s*5.985,2.25,-7.37,14.8,4.4,vista,room);window.rotation.y=-s*Math.PI/2;window.material.toneMapped=false;
+    rect(s*5.98,.20,-7.37,.1,.07,14.7,mint);
+    rect(s*5.94,2.25,-14.62,.17,4.38,.18,'#788e99');
     for(let i=0;i<3;i++){
-      const pz=-11.5-i*4.65;
+      const pz=-2.37-i*4.65;
       ribbon(room,[[s*5.91,.13,pz],[s*5.76,2.81,pz],[s*4.48,4.01,pz],[s*2.08,4.32,pz],[0,4.32,pz]],pearl,.042);
     }
   }
   // Inner face of the doorway identifies the return route.
-  inscription(room,door.x,3.19,door.z-.23,1.85,.42,lettering('Arcade')).rotation.y=Math.PI;
+  inscription(room,door.x,3.19,door.z-.23,1.85,.42,lettering('Street')).rotation.y=Math.PI;
   const moonMap=sprite(512,512,ctx=>{
     const haze=ctx.createRadialGradient(256,256,0,256,256,254);
     haze.addColorStop(0,'#d4d7ca99');haze.addColorStop(.28,'#b2c4c94a');
@@ -108,14 +112,14 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     ctx.fillStyle=disc;ctx.beginPath();ctx.arc(256,256,74,0,2*Math.PI);ctx.fill();
   });
   moonMap.magFilter=T.LinearFilter;
-  inscription(room,.1,3.02,-23.72,3.8,3.8,moonMap);
+  inscription(room,.1,3.02,-14.59,3.8,3.8,moonMap);
   const moonFill=new T.PointLight('#a1bfd8',10,7,2);
-  moonFill.position.set(.1,3,-22.9);room.add(moonFill);
+  moonFill.position.set(.1,3,-13.77);room.add(moonFill);
   // Reeds and seed lights at the margins break up the horizon without blocking the aisle.
   const frond=new T.SphereGeometry(1,9,6);
   const stems=[], seeds=[];
   for(const side of [-1,1])for(let bed=0;bed<4;bed++)for(let j=0;j<15;j++){
-    const n=bed*15+j, x=side*(5.44+.26*Math.sin(n*1.86)),z=-10.95-bed*3.49+.62*Math.cos(n*2.2);
+    const n=bed*15+j, x=side*(5.44+.26*Math.sin(n*1.86)),z=-1.82-bed*3.49+.62*Math.cos(n*2.2);
     const height=.28+.54*(.5+.5*Math.sin(n*4.18));
     const leaf=new T.Object3D();leaf.position.set(x,.10+height*.5,z);leaf.scale.set(.046,height*.5,.023);
     leaf.rotation.set(.32*Math.cos(n),n*.73,side*.28*Math.sin(n*1.6));leaf.updateMatrix();stems.push(leaf.matrix);
@@ -125,14 +129,14 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     const group=new T.InstancedMesh(frond,mat,poses.length);poses.forEach((m,i)=>group.setMatrixAt(i,m));room.add(group);
   }
   const specks=new Float32Array(132*3);
-  for(let i=0;i<132;i++){specks[i*3]=((i*397)%101)/101*11.1-5.55;specks[i*3+1]=1.3+((i*173)%109)/109*2.9;specks[i*3+2]=-10.1-((i*131)%103)/103*13.1;}
+  for(let i=0;i<132;i++){specks[i*3]=((i*397)%101)/101*11.1-5.55;specks[i*3+1]=1.3+((i*173)%109)/109*2.9;specks[i*3+2]=-0.97-((i*131)%103)/103*13.1;}
   const dustGeo=new T.BufferGeometry();dustGeo.setAttribute('position',new T.BufferAttribute(specks,3));
   const motes=new T.Points(dustGeo,new T.PointsMaterial({size:.019,color:'#afc4cb',transparent:true,opacity:.44,depthWrite:false}));room.add(motes);
 
   const shellGeo=new T.SphereGeometry(1,40,24,Math.PI,Math.PI,0,Math.PI*.62);
   const shieldGeo=new T.SphereGeometry(1,40,20,0,Math.PI,0,Math.PI*.48);
   const shell=new T.MeshStandardMaterial({color:'#435166',side:T.DoubleSide,emissive:'#203045',emissiveIntensity:.18,roughness:.58});
-  const pods=[[-3.35,-14.1,.61,'Meditate'],[3.35,-15.15,-.53,'Sleep'],[-3.40,-20.15,.57,'Sleep'],[3.35,-20.85,-.55,'Meditate']].map(([x,z,rot,label])=>{
+  const pods=[[-3.35,-4.97,.61,'Meditate'],[3.35,-6.02,-.53,'Sleep'],[-3.40,-11.02,.57,'Sleep'],[3.35,-11.72,-.55,'Meditate']].map(([x,z,rot,label])=>{
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;room.add(g);
     const meditation=label==='Meditate', color=meditation?mint:lilac;
     part(g,cylinder,metal,0,.17,0,1.34,.22,1.48);
@@ -151,15 +155,15 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
     ribbon(hinge,rimPoints,color,.029);
     rect(0,.59,1.46,1.02,.32,.12,'#273946',g);
     inscription(g,0,.59,1.527,.98,.32,lettering(label));
-    return {kind:'pod',x,z,rot,label,hinge,open:0};
+    return {kind:'pod', x: shopCenterX+x, z: threshold.z+z, rot,label,hinge,open:0};
   });
   let doorOpen=false, slide=0, active=null, time=0;
   const from=new T.Vector3(),seat=new T.Vector3(),qFrom=new T.Quaternion(),qSeat=new T.Quaternion(),euler=new T.Euler(0,0,0,'YXZ');
   return {
     target(p){
-      const dx=p.x-door.x,dz=p.z-door.z;
+      const dx=p.x-threshold.x,dz=p.z-threshold.z;
       if(!doorOpen && Math.abs(dx)<1.40 && Math.abs(dz)<2.30 && (dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))>0) return doorObject;
-      if(!insideRetreat(p.z))return null;
+      if(!insideRetreat(p.x,p.z))return null;
       let best=null, nearest=Infinity;
       for(const pod of pods){
         const x=p.x-pod.x,z=p.z-pod.z,d=Math.hypot(x,z);
@@ -169,18 +173,18 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
       return best;
     },
     canStand(x,z,previousZ){
-      if(Math.abs(z-door.z)<.40 || (z-door.z)*(previousZ-door.z)<0){
-        return slide>.87 && Math.abs(x-door.x)<door.halfWidth-.25;
+      if (Math.abs(x-threshold.x)<threshold.halfWidth &&
+          (Math.abs(z-threshold.z)<.4 || (z-threshold.z)*(previousZ-threshold.z)<0)) {
+        return slide>.87 && Math.abs(x-threshold.x)<threshold.halfWidth-.25;
       }
-      if(z>=door.z)return true;
-      return Math.abs(x)<5.72 && z> -23.60 && pods.every(p=>Math.hypot(x-p.x,z-p.z)>1.61);
+      return !insideRetreat(x,z) || pods.every(p=>Math.hypot(x-p.x,z-p.z)>1.61);
     },
     openDoor(){doorOpen=true;},
     update(dt,p,reduced){
-      if(Math.hypot(p.x-door.x,p.z-door.z)>3.5)doorOpen=false;
+      if(Math.hypot(p.x-threshold.x,p.z-threshold.z)>3.5)doorOpen=false;
       slide=T.MathUtils.clamp(slide+(doorOpen?1:-1)*(reduced?1:dt*2.25),0,1);
       leaves.forEach((leaf,i)=>leaf.position.x=door.x+(i?1:-1)*(.454+smooth(slide)*.93));
-      room.visible=slide>0||insideRetreat(p.z);
+      room.visible=slide>0||insideRetreat(p.x,p.z);
       if(room.visible&&!reduced){time+=dt;motes.position.y=Math.sin(time*.32)*.065;}
       for(const pod of pods){
         pod.open=T.MathUtils.clamp(pod.open+(pod===active?1:-1)*(reduced?1:dt*1.85),0,1);

@@ -1,4 +1,4 @@
-﻿// Local edits of CC0 field recordings. No synthetic noise beds or generated notes.
+// Local edits of CC0 field recordings. No synthetic noise beds or generated notes.
 // Night traffic: ericnorcross81 / Freesound 555734; room tone: Kinoton / https://freesound.org/s/393574/.
 // Controls: portwain / 261178; bank machine: malisz99 / 405302; coin mechanisms: ToniTobe / 233288.
 // Lounge: sonicalypse / 733004 and SoundsLikeYukon / 758708.
@@ -6,12 +6,15 @@ import { lineup } from './arcade-lineup.js?v=change';
 import { cashier } from './cash-floor.js?v=relax';
 import { atmPosition } from './cash-machine.js?v=afterhours';
 
+import { streetStart, threshold } from './quiet-room.js?v=twin-shops';
+
 const unit = n => Math.min(1, Math.max(0, n));
 
 export function makeAmbience() {
   let context, main, street, arcade, filter, effects, lounge, creek, lake;
   let enabled = false, quiet = false, video = false;
-  let x = .19, z = 11.75, yaw = .016, nextClick = 0, nextMachine = 0;
+  let { x, z, yaw } = streetStart;
+  let nextClick = 0, nextMachine = 0;
   const buffers = new Map(), loops = new Map(), emitters = new Map();
 
   function gain(value, destination) {
@@ -35,7 +38,10 @@ export function makeAmbience() {
     filter.type = 'lowpass'; filter.Q.value = .55; filter.connect(main);
     arcade = gain(0, filter);
     effects = gain(0, main);
-    lounge = gain(0, main);
+    const softWater = context.createBiquadFilter();
+    softWater.type = 'lowpass'; softWater.frequency.value = 2600; softWater.Q.value = .5;
+    softWater.connect(main);
+    lounge = gain(0, softWater);
     creek = gain(.74, lounge); lake = gain(.4, lounge);
     for (const game of lineup) emitter(game, effects);
     emitter(cashier, effects); emitter(atmPosition, effects);
@@ -88,17 +94,17 @@ export function makeAmbience() {
   function mix() {
     if (!context) return;
     const now = context.currentTime;
-    const hallway = unit((4.65 - z) / 4.8);
-    const depth = unit((-z - 10) / 11);
+    const hallway = unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2);
+    const depth = unit((threshold.z - z - 1) / 11);
     const audible = enabled && !document.hidden && !video;
     main.gain.setTargetAtTime(audible ? .86 : 0, now, audible ? .2 : .07);
     street.gain.setTargetAtTime(quiet ? 0 : .68 * (1 - .95 * hallway), now, .25);
     arcade.gain.setTargetAtTime(quiet ? 0 : .035 + .55 * hallway, now, .45);
     filter.frequency.setTargetAtTime(440 + 10500 * hallway * hallway, now, .2);
     effects.gain.setTargetAtTime(quiet ? 0 : .92, now, .15);
-    lounge.gain.setTargetAtTime(quiet ? .9 : 0, now, .38);
-    creek.gain.setTargetAtTime(.74 - .46 * depth, now, .5);
-    lake.gain.setTargetAtTime(.40 + .42 * depth, now, .5);
+    lounge.gain.setTargetAtTime(quiet ? .47 : 0, now, .75);
+    creek.gain.setTargetAtTime(.60 - .36 * depth, now, .5);
+    lake.gain.setTargetAtTime(.38 + .32 * depth, now, .5);
     for (const [point, nodes] of emitters) {
       const dx = point.x - x, dz = point.z - z;
       const distance = Math.max(.3, Math.hypot(dx, dz));
