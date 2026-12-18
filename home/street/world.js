@@ -2,9 +2,9 @@ import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-roo
 import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeChangeScene } from './change-scene.js?v=jed-idle';
-import { makeCabinetBuilder } from './cabinet.js?v=change';
-import { lineup } from './arcade-lineup.js?v=clawmania';
-import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=relax';
+import { makeCabinetBuilder } from './cabinet.js?v=stepped-deck';
+import { lineup, rowSpacing } from './arcade-lineup.js?v=regatta';
+import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=regatta';
 import { batchStaticScenery } from './scenery-batching.js';
 
 export async function buildStreet(T, mobile = false) {
@@ -376,18 +376,17 @@ export async function buildStreet(T, mobile = false) {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
     return new T.ImageLoader().loadAsync(url.href).catch(() => null);
   }));
-  const posterOrder = [3, 4, 5, 0, 1, 2];
-  const taglines = ['Weather the isles.','Follow the lanterns.','Find the forest harvest.','Grab a plush prize.','Beyond the atmosphere.','Drift among the koi.'];
   const cabinets = lineup.map((game,index) => {
-    const side=index%2?1:-1, pz=game.z-1.42;
-    box(side*4.93,1.81,pz,.055,1.36,.92,'#211c30');
-    const poster = posterOrder[index];
-    const ad=face(side*4.89,1.81,pz,.85,1.28,gamePoster(sprite,lineup[poster],artwork[poster],taglines[poster]));
+    const side = Math.sign(game.x), pz = game.z - rowSpacing / 2;
+    box(side*4.93,1.81,pz,.055,1.02,.72,'#211c30');
+    // Advertise a different game on the opposite wall.
+    const poster = (index + 3) % lineup.length;
+    const ad=face(side*4.89,1.81,pz,.67,.94,gamePoster(sprite,lineup[poster],artwork[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
     const prints = cabinetPrints(sprite, game, artwork[index]);
     const { screen, slot } = arcadeCabinet(game, prints);
     const { x, z, rot, color } = game;
-    obstacles.push([x - .63, x + .63, z - .79, z + .79]);
+    obstacles.push([x - .79, x + .79, z - .79, z + .79]);
     glow(x + Math.sin(rot) * .56, .069, z + Math.cos(rot) * .56, 2.65, 2.18, color, .25, true);
     return { game, screen, slot };
   });

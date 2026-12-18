@@ -16,10 +16,10 @@ function line(ctx, points, color, width = 2) {
   ctx.stroke();
 }
 
-function cover(ctx, image, w, h) {
+export function cover(ctx, image, w, h, focusX = .5) {
   if (!image) return;
   const s = Math.max(w / image.width, h / image.height);
-  ctx.drawImage(image, (w - image.width * s) / 2, (h - image.height * s) / 2, image.width * s, image.height * s);
+  ctx.drawImage(image, (w - image.width * s) * focusX, (h - image.height * s) / 2, image.width * s, image.height * s);
 }
 
 export function cabinetPrints(sprite, game, image) {
@@ -42,7 +42,7 @@ export function cabinetPrints(sprite, game, image) {
   });
   const screen = sprite(352, 232, ctx => {
     ctx.fillStyle = ink; ctx.fillRect(0, 0, 352, 232);
-    cover(ctx, image, 352, 232);
+    cover(ctx, image, 352, 232, game.focusX);
     ctx.fillStyle = gradient(ctx, 91, 230, [[0, '#05051a00'], [1, '#060417']]);
     ctx.fillRect(0, 0, 352, 232);
     ctx.fillStyle = '#00000032';
@@ -53,7 +53,7 @@ export function cabinetPrints(sprite, game, image) {
   });
   const side = sprite(262, 464, ctx => {
     ctx.fillStyle = ink; ctx.fillRect(0, 0, 262, 464);
-    cover(ctx, image, 262, 464);
+    cover(ctx, image, 262, 464, game.focusX);
     ctx.fillStyle = gradient(ctx, 90, 430, [[0, '#0d082300'], [1, '#100920']]); ctx.fillRect(0, 0, 262, 464);
     for (let i = 0; i < 3; i++) line(ctx, [[-10, 336 + i * 11], [95, 291 + i * 11], [272, 336 + i * 11]], game.color, i ? 2 : 5);
     ctx.fillStyle = game.color; ctx.font = 'italic 900 32px Arial'; ctx.textAlign = 'center'; ctx.fillText(title, 131, 405, 232);
@@ -123,14 +123,14 @@ export function arcadeCarpet(sprite) {
     }
   });
 }
-export function gamePoster(sprite,game,image,tagline) {
+export function gamePoster(sprite,game,image) {
   return sprite(400,560,ctx=>{
-    ctx.fillStyle=ink;ctx.fillRect(0,0,400,560);cover(ctx,image,400,560);
+    ctx.fillStyle=ink;ctx.fillRect(0,0,400,560);cover(ctx,image,400,560,game.focusX);
     ctx.fillStyle=gradient(ctx,240,560,[[0,'#09061b00'],[.53,'#0d091fcb'],[1,'#0d091f']]);ctx.fillRect(0,0,400,560);
     ctx.strokeStyle=game.color;ctx.lineWidth=6;ctx.strokeRect(8,8,384,544);
     ctx.font='bold 20px monospace';ctx.fillStyle='#111423';ctx.fillRect(18,18,136,35);
     ctx.fillStyle=game.color;ctx.fillText('JEDIN PLAY',23,43);
     ctx.font='italic 900 52px Arial';ctx.fillStyle='#fff9df';ctx.fillText(game.title.toUpperCase(),24,443,350);
-    ctx.fillStyle=game.color;ctx.fillRect(24,457,98,4);ctx.font='bold 23px Arial';ctx.fillText(tagline,24,500,350);
+    ctx.fillStyle=game.color;ctx.fillRect(24,457,98,4);ctx.font='bold 23px Arial';ctx.fillText(game.tagline,24,500,350);
   });
 }

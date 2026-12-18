@@ -1,10 +1,11 @@
 import { createPodLibrary } from './pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=exit-sign';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=clawmania';
+import { buildStreet } from './world.js?v=stepped-deck';
+import { cover } from './neon-art.js?v=regatta';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=clawmania';
-import { lineup } from './arcade-lineup.js?v=clawmania';
+import { makeAmbience } from './ambience.js?v=arcade-bed';
+import { lineup } from './arcade-lineup.js?v=regatta';
 import { cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeCoinShot } from './coin-shot.js';
 
@@ -44,7 +45,7 @@ const cartridges = lineup.map(game => {
     pixel.height = 50;
     const ctx = pixel.getContext('2d');
     if (!ctx) return;
-    ctx.drawImage(image, 0, 0, pixel.width, pixel.height);
+    cover(ctx, image, pixel.width, pixel.height, game.focusX);
     const data = ctx.getImageData(0, 0, pixel.width, pixel.height);
     for (let i = 0; i < data.data.length; i += 4) {
       for (let channel = 0; channel < 3; channel++) {
@@ -212,7 +213,8 @@ function guide() {
   if (state !== 'walk') return;
   let best = null;
   let bestScore = Infinity;
-  for (const cabinet of runtime.cabinets) {
+  const onStreet = player.z >= 1.67;
+  for (const cabinet of onStreet ? [] : runtime.cabinets) {
     const { x, z, rot } = cabinet.game;
     const dx = player.x - x, dz = player.z - z;
     const distance = Math.hypot(dx, dz);
@@ -235,7 +237,7 @@ function guide() {
   else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
-  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : player.z >= 1.67 ? 'Relax on the left. Arcade on the right.'
+  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : onStreet ? 'Relax on the left. Arcade on the right.'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   const message = performance.now() < noticeUntil ? notice : action ? (coarse.matches ? action : '') : hint;
   if (objective.textContent !== message) objective.textContent = message;
@@ -337,7 +339,7 @@ function insertFrame(now) {
   }
   if (play.elapsed >= (quick ? .72 : 2.38)) {
     history.replaceState({ ...history.state, cabinet: play.game.asset }, '');
-    const url = new URL('./play.html?v=clawmania', import.meta.url);
+    const url = new URL('./play.html?v=regatta', import.meta.url);
     url.searchParams.set('game', play.game.asset);
     location.assign(url);
   } else requestAnimationFrame(insertFrame);
@@ -356,8 +358,8 @@ function returnToCabinet() {
     state = 'intro'; openMenu(); cartridges[index].focus();
     return;
   }
-  player.x = game.x + 1.65 * Math.sin(game.rot);
-  player.z = game.z + 1.65 * Math.cos(game.rot);
+  player.x = game.x + 2.05 * Math.sin(game.rot);
+  player.z = game.z + 2.05 * Math.cos(game.rot);
   player.yaw = game.rot; player.pitch = -.10;
   state = 'walk'; intro.hidden = true; money.hidden = false;
   notify('Back at ' + game.title + '.');
@@ -400,7 +402,7 @@ menu.addEventListener('cancel', event => {
 menu.addEventListener('keydown', event => {
   const focused = cartridges.indexOf(document.activeElement);
   if (focused < 0) return;
-  const columns = matchMedia('(max-width: 620px)').matches ? 2 : 3;
+  const columns = getComputedStyle($('.cartridges')).gridTemplateColumns.split(' ').length;
   const direction = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
   if (!direction) return;
   event.preventDefault();

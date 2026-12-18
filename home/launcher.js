@@ -29,6 +29,16 @@ const games = [
     description: 'Feed the koi, watch ripples spread between the water lilies and take a quiet moment by the pond.',
     url: 'https://zenfish.pages.dev/',
   },
+  {
+    name: 'Sunwake', art: 'sunwake', genre: 'Sailing regatta', color: '#72e5e1',
+    description: 'Race through the rock arches of the Mango Cays, or take the helm in free sail and explore the islands at your own pace.',
+    url: 'https://sunwake-ekh.pages.dev/',
+  },
+  {
+    name: 'Off Road Racer', art: 'off-road-racer', genre: 'Arcade racing', color: '#ffa75f',
+    description: 'Slide through muddy corners, launch off ramps and hit the nitro to beat three rival trucks to the finish.',
+    url: 'https://off-road-racer.pages.dev/',
+  },
 ];
 
 const hero = document.querySelector('.hero');

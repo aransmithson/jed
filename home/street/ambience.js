@@ -1,8 +1,8 @@
-// Local edits of CC0 field recordings. No synthetic noise beds or generated notes.
+// Local edits of CC0 field recordings, plus original synthesized cabinet chatter.
 // Night traffic: ericnorcross81 / Freesound 555734; room tone: Kinoton / https://freesound.org/s/393574/.
 // Controls: portwain / 261178; bank machine: malisz99 / 405302; coin mechanisms: ToniTobe / 233288.
 // Lounge: SoundsLikeYukon / 758708, Marsh Lake shoreline.
-import { lineup } from './arcade-lineup.js?v=clawmania';
+import { lineup } from './arcade-lineup.js?v=regatta';
 import { cashier } from './cash-floor.js?v=relax';
 import { atmPosition } from './cash-machine.js?v=afterhours';
 
@@ -117,6 +117,7 @@ export function makeAmbience() {
       loop('marsh-lake', lake);
     } else {
       loop('night-traffic', street); loop('after-hours-room', arcade);
+      loop('cabinet-chatter', arcade);
       for (const name of ['cabinet-controls', 'cash-feed', 'coin-slot', 'coin-tray']) load(name);
     }
   }
