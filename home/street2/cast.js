@@ -1,4 +1,4 @@
-import { makePerson } from './people.js?v=casino';
+import { makePerson } from './people.js?v=signal';
 
 export const cast=[
   ['Blaze','#ff7178'],['Tide','#63ffdc'],['Dash','#ffb451'],['Vega','#e29bff'],
@@ -10,7 +10,7 @@ export const emotes=[
   {kind:'cheer',label:'Cheer',icon:'🙌',caption:'cheers'},
   {kind:'dance',label:'Dance',icon:'🕺',caption:'dances'},
   {kind:'laugh',label:'Laugh',icon:'😂',caption:'laughs'},
-  {kind:'heart',label:'Heart',icon:'🫶',caption:'sends a heart'},
+  {kind:'finger',label:'Fuck you!',icon:'🖕',caption:'raises the middle finger'},
   {kind:'bow',label:'Bow',icon:'🙇',caption:'takes a bow'}
 ];
 export const duration=2600;
@@ -58,8 +58,9 @@ export function portraitStage(T) {
       look=index;body=makePerson(T,index);scene.add(body.root);
     }
     mirror=player;
-    camera.position.set(0,mirror ? 1.6 : 1.17,mirror ? 1.27 : 3.95);
-    camera.lookAt(0,mirror ? 1.53 : 1,0);
+    const close=kind==='finger';
+    camera.position.set(0,mirror ? 1.6 : close ? 1.53 : 1.17,mirror ? 1.27 : close ? 1.86 : 3.95);
+    camera.lookAt(close ? -.075 : 0,mirror ? 1.53 : close ? 1.46 : 1,0);
     host.append(renderer.domElement);
     gesture=kind;done=finish;start=performance.now();anim=true;
     draw(start);

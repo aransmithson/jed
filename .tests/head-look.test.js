@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { makePerson } from '../home/street2/people.js';
 import { trackLook } from '../home/street2/head-look.js';
+import { emotes } from '../home/street2/cast.js';
+
+test('emote five raises the right middle finger, curls the others and relaxes afterwards',()=>{
+  const actor=makePerson(T,0);
+  assert.equal(emotes[4].label,'Fuck you!');
+  assert.equal(emotes[4].icon,'🖕');
+  actor.animate(.08,{gesture:emotes[4].kind,progress:.5});
+  const tip=i=>actor.root.getObjectByName('Right finger '+i).localToWorld(new T.Vector3(0,0,.084));
+  assert.ok(tip(1).y>1.57);
+  for(const i of [0,2,3]) assert.ok(tip(1).y>tip(i).y+.052);
+  actor.animate(.1,{phase:1});
+  assert.ok(tip(1).y<1.1);
+  actor.dispose();
+});
 
 test('a small shake keeps feet planted, including across the yaw wrap',()=>{
   const p={yaw:Math.PI-.08};

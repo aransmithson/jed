@@ -53,8 +53,9 @@ test('one lobby: arrivals, characters, gestures, movement, chat and recovery', {
   assert.equal((await a.take('profile')).peer.name,'Skye');
   assert.equal((await b.take('profile')).peer.look,8);
   b.send({t:'emote',id:me.id,kind:'not-an-emote'});
-  b.send({t:'emote',id:me.id,kind:'dance'});
-  assert.deepEqual(await a.take('emote'),{t:'emote',id:guest.me.id,kind:'dance'});
+  b.send({t:'emote',kind:'heart'});
+  b.send({t:'emote',id:me.id,kind:'finger'});
+  assert.deepEqual(await a.take('emote'),{t:'emote',id:guest.me.id,kind:'finger'});
   b.send({t:'emote',kind:'wave'});
   b.send({t:'chat',id:me.id,text:'Hello <b>world</b>'});
   assert.equal((await a.take('chat')).id,guest.me.id);

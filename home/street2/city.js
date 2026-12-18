@@ -514,12 +514,12 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
   for (const y of [.76,3.34]) box(-13.56, y, 2.085, 6.06, .064, .095, jade);
   for (const s of sides) {
     const x = 12.075 + s*5.52;
-    box(x, 2.41, 1.94, .18, 4.78, .18, brass);
-    box(x, 2.65, 2.05, .055, 3.84, .055, gold);
+    box(x, 2.41, 1.94, .18, 4.78, .18, steel);
+    box(x, 2.65, 2.05, .055, 3.84, .055, ice);
     for (let i=0; i<3; i++) {
       const h = 2.63-i*.45, px = 12.075+s*(3.51+i*.31);
       box(px, 4.88+h/2, .67, .23, h, .51, iron);
-      box(px, 4.88+h/2, .94, .076, h, .061, i === 1 ? gold : rose);
+      box(px, 4.88+h/2, .94, .076, h, .061, i === 1 ? ice : rose);
     }
   }
 

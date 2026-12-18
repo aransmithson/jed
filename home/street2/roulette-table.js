@@ -1,208 +1,105 @@
-import { paintWheel } from './casino-art.js';
-import { spinLayout, wheelOrder, pocketColour, outsideBets, exchangeChips, chipsPerNote } from './casino-rules.js';
-import { element, button, chipButton, count, netLabel } from './table-controls.js';
+import {paintWheel} from './casino-art.js?v=signal';
+import {spinLayout,wheelOrder,pocketColour,outsideBets} from './casino-rules.js?v=signal';
+import {text,chip,white,cyan,netLabel,count,limit} from './table-art.js';
 
-// Keep individual drops in order for Undo, but show one stack per betting spot.
-// Only a spin changes the wallet. The last layout is a receipt, not another bet.
-export function rouletteTable(dialog,wallet,{save,sound,balance,message}) {
-  const play=dialog.querySelector('.table-play'), controls=dialog.querySelector('.table-controls');
-  const rotor=element('div','rotor'), wheel=element('canvas'), ball=element('div','ivory');
-  wheel.width=wheel.height=960;
-  paintWheel(wheel.getContext('2d'));
-  ball.hidden=true;
-  rotor.append(wheel,ball);
-  const board=element('div','bet-layout'), pockets=element('div','pockets'), outside=element('div','outside-bets');
-  const cells=new Map();
-  const rack=element('div','bet-rack'), actions=element('div','wheel-actions');
-  let selected=1, angle=0, spinning=null, result=null, drag=null;
+const tau=2*Math.PI;
+const colours={red:'#ac1a4c',black:'#0a1125',green:'#09644e'};
+export function rouletteTable(wallet,save,sound,refresh,reduced) {
+  const wheel=document.createElement('canvas');
+  wheel.width=wheel.height=960;paintWheel(wheel.getContext('2d'));
   const drops=[];
-  const total=()=>drops.reduce((sum,chip)=>sum+chip.stake,0);
-  const remaining=()=>wallet.chips-(result ? 0 : total());
-  const undo=button('Undo',()=>{drops.pop();update();});
-  const clear=button('Clear',()=>{reset();update();});
-  const spin=button('Spin',roll,'gold-action');
-  const ride=button('Let it ride',()=>{
-    if (!result || total()>wallet.chips) return;
-    result=null;
-    update();
-  },'gold-action');
-  const buy=button('1 note → '+chipsPerNote+' chips',()=>{
-    if (!exchangeChips(wallet,'buy')) return;
-    save();balance();sound('chips');update();
-  },'gold-action');
-
-  function reset() {
-    result=null;
-    drops.length=0;
-    board.querySelector('.winner')?.classList.remove('winner');
-  }
-
+  let result,spinning,angle=0,selected=1;
+  const total=()=>drops.reduce((sum,d)=>sum+d.stake,0);
+  const left=()=>wallet.chips-(result?0:total());
+  function reset(){result=null;drops.length=0;}
   function place(bet,stake) {
-    if (spinning || !cells.has(bet)) return;
-    if (stake>remaining()) {
-      message(wallet.chips ? 'Not enough chips left. Undo or clear a bet first.' : 'Exchange a note for chips to play.');
-      return;
-    }
-    if (result) reset();
-    drops.push({bet,stake});
-    selected=stake;
-    sound('card');
-    update();
+    if(spinning || stake>left())return;
+    if(result)reset();
+    drops.push({bet,stake});selected=stake;
+    if(left() && selected>left())selected=1;
+    sound('card');refresh();
   }
-  function spot(bet,group) {
-    const label=String(outsideBets[bet] ?? bet);
-    const colour=typeof bet==='number' ? pocketColour(bet) : bet;
-    const cell=button(label,()=>place(bet,selected),'bet-cell '+colour);
-    cell.dataset.bet=bet;
-    cell.setAttribute('aria-label',label);
-    cells.set(bet,cell);
-    group.append(cell);
-  }
-  spot(0,pockets);
-  for(let n=1;n<=36;n++) spot(n,pockets);
-  for(const key of Object.keys(outsideBets)) spot(key,outside);
-  board.append(pockets,outside);
-  play.replaceChildren(rotor,board);
-
-  // Pointer capture keeps both finger and mouse drags alive across the wheel,
-  // buttons and gaps. A tap simply selects a denomination for the next tap.
-  function dropTarget(event) {
-    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.bet-cell');
-    return board.contains(target) ? target : null;
-  }
-  function endDrag() {
-    if (!drag) return;
-    drag.ghost?.remove();
-    drag.hover?.classList.remove('drop-here');
-    drag=null;
-  }
-  function bindDrag(chip,stake) {
-    chip.addEventListener('pointerdown',e=>{
-      if (drag || spinning || !e.isPrimary || e.button!==0) return;
-      chip.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
-    });
-    chip.addEventListener('pointermove',e=>{
-      if (drag?.id!==e.pointerId) return;
-      if (!drag.ghost) {
-        if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5) return;
-        drag.ghost=element('span','tender moving-chip',stake);
-        drag.ghost.dataset.value=stake;
-        drag.ghost.setAttribute('aria-hidden','true');
-        dialog.append(drag.ghost);
-      }
-      const frame=dialog.getBoundingClientRect();
-      drag.ghost.style.left=e.clientX-frame.left-dialog.clientLeft+dialog.scrollLeft+'px';
-      drag.ghost.style.top=e.clientY-frame.top-dialog.clientTop+dialog.scrollTop+'px';
-      drag.hover?.classList.remove('drop-here');
-      drag.hover=dropTarget(e);
-      drag.hover?.classList.add('drop-here');
-    });
-    chip.addEventListener('pointerup',e=>{
-      if (drag?.id!==e.pointerId) return;
-      const cell=drag.ghost && dropTarget(e);
-      endDrag();
-      if(cell) place(isNaN(cell.dataset.bet) ? cell.dataset.bet : Number(cell.dataset.bet),stake);
-    });
-    chip.addEventListener('lostpointercapture',endDrag);
-    chip.addEventListener('pointercancel',endDrag);
-  }
-
-  rack.setAttribute('role','group');rack.setAttribute('aria-label','Chips');
-  rack.append(element('span','','Chips'));
-  const chips=[1,2,5,10].map(value=>{
-    const chip=chipButton(value,n=>{selected=n;update();});
-    bindDrag(chip,value);
-    rack.append(chip);
-    return chip;
-  });
-  actions.append(undo,clear,spin,ride,buy);
-  controls.replaceChildren(rack,actions);
-
-  // Some phones suppress the next compatibility click after a drag. Handle
-  // a tap on release, then discard only its duplicate native click. Preserve
-  // keyboard/assistive activation (detail 0) and native mouse clicks.
-  const taps=new AbortController();
-  const capture={capture:true,signal:taps.signal};
-  let touched=false;
-  dialog.addEventListener('pointerdown',()=>{touched=false;},capture);
-  dialog.addEventListener('pointerup',e=>{
-    if(e.pointerType!=='touch' || !e.isPrimary) return;
-    const b=e.target.closest('button');
-    if(!b || !(controls.contains(b) || board.contains(b))) return;
-    touched=true;
-    if(!drag?.ghost && b.contains(document.elementFromPoint(e.clientX,e.clientY))) b.click();
-  },capture);
-  dialog.addEventListener('click',e=>{
-    if(touched && e.detail>0) {e.preventDefault();e.stopPropagation();}
-  },capture);
-
-  function update() {
-    const amount=total(),left=remaining(),locked=spinning!==null;
-    board.inert=locked;
-    board.classList.toggle('last-bets',!!result);
-    const stacks=new Map();
-    for(const {bet,stake} of drops) stacks.set(bet,(stacks.get(bet)||0)+stake);
-    for(const [bet,cell] of cells) {
-      const sum=stacks.get(bet);
-      if(sum) {
-        cell.dataset.amount=sum;
-        cell.setAttribute('aria-description',(result?'Previous bet: ':'Bet: ')+count(sum,'chip'));
-      } else {
-        delete cell.dataset.amount;
-        cell.removeAttribute('aria-description');
-      }
-    }
-    if (!locked && left>0 && selected>left) selected=1;
-    for(const chip of chips) {
-      const value=Number(chip.dataset.value);
-      chip.disabled=locked || value>left;
-      chip.setAttribute('aria-pressed',String(selected===value));
-    }
-    const offer=!locked && wallet.notes>0 && (!wallet.chips || (result && wallet.chips<amount));
-    undo.hidden=spin.hidden=!!result || offer;
-    undo.disabled=spin.disabled=locked || !amount;
-    clear.disabled=locked || !amount;
-    clear.hidden=offer && !result;
-    buy.hidden=!offer;
-    ride.hidden=!result || offer;
-    ride.disabled=wallet.chips<amount;
-    rack.hidden=offer && !result;
-    if (locked) message('No more bets · '+count(amount,'chip')+' in play');
-    else if (result) {
-      const repeat=amount>wallet.chips ? 'Not enough to repeat' : 'Ride repeats '+count(amount,'chip');
-      message(result.pocket+' '+pocketColour(result.pocket)+' · '+netLabel(result.net)+' · '+repeat,result.net);
-    } else if(!wallet.chips) message(offer?'Exchange a note to start betting.':'Get notes at the ATM between the arcade and cinema.');
-    else if (amount) message('On table: '+amount+' · Available: '+left+' · '+count(stacks.size,'spot'));
-    else message('Drag a chip onto the felt, or select a chip and tap a bet.');
-  }
-
-  function roll() {
-    if (spinning || result || drag) return;
+  function spin() {
+    if(spinning || result)return;
     const outcome=spinLayout(wallet,drops);
-    if (!outcome) return;
-    // Save exactly once before animation. Closing the table cannot cancel a
-    // loss or let a timeout credit another round.
-    save();sound('spin');
-    board.querySelector('.winner')?.classList.remove('winner');
-    const target=-360*wheelOrder.indexOf(outcome.pocket)/37;
-    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2750;
-    const end=angle+1080+(target-angle+360)%360;
-    wheel.style.transform='rotate('+target+'deg)';
-    ball.hidden=false;
-    if(duration) {
-      const timing={duration,easing:'cubic-bezier(.12,.52,.26,1)'};
-      wheel.animate([{transform:'rotate('+angle+'deg)'},{transform:'rotate('+end+'deg)'}],timing);
-      ball.animate([{transform:'rotate(0deg) scale(1.42)'},{transform:'rotate(-1440deg) scale(1)'}],timing);
-    }
-    angle=target;
-    spinning=setTimeout(()=>{
-      spinning=null;result=outcome;
-      cells.get(result.pocket).classList.add('winner');
-      balance();update();
-    },duration);
-    update();
+    if(!outcome)return;
+    const target=-tau*wheelOrder.indexOf(outcome.pocket)/37;
+    spinning={outcome,start:performance.now(),duration:reduced.matches?0:2850,delta:3*tau+(target-angle+tau)%tau};
+    // Settle immediately; animation can never award or refund a wager.
+    save();sound('spin');refresh();
   }
-  update();
-  return ()=>{taps.abort();clearTimeout(spinning);endDrag();};
+  function drawWheel(c,x,y,r,time) {
+    let turn=angle,ballAngle=0,radius=.62;
+    if(spinning) {
+      const p=spinning.duration?limit((time-spinning.start)/spinning.duration,0,1):1;
+      turn+=spinning.delta*(1-(1-p)**3);
+      ballAngle=4*tau*(1-p)**2;
+      radius+=.29*(1-p**3)+.013*Math.sin(60*p)*(1-p);
+      if(p===1) {result=spinning.outcome;angle=-tau*wheelOrder.indexOf(result.pocket)/37;spinning=null;refresh();}
+    }
+    c.save();c.translate(x,y);c.scale(1,.92);
+    c.shadowColor='#020821';c.shadowBlur=20;c.shadowOffsetY=10;
+    c.beginPath();c.arc(0,3,r,0,tau);c.fillStyle='#071729';c.fill();c.shadowBlur=c.shadowOffsetY=0;
+    c.save();c.rotate(turn);c.drawImage(wheel,-r,-r,2*r,2*r);c.restore();
+    if(result || spinning) {
+      c.beginPath();c.arc(r*radius*Math.sin(ballAngle),-r*radius*Math.cos(ballAngle),Math.max(4,r*.044),0,tau);
+      c.shadowColor=white;c.shadowBlur=9;c.fillStyle='white';c.fill();
+    }
+    c.restore();
+  }
+  function draw(view,time) {
+    const {c,w,top,bottom,compact,hit,controls,rack,actionRow,say,buy}=view;
+    const height=bottom-top;
+    const stacks=new Map();
+    for(const d of drops)stacks.set(d.bet,(stacks.get(d.bet)||0)+d.stake);
+    let boardX,boardY,bw,bh,cols,rows;
+    if(compact) {
+      const wheelH=limit(height*.34,80,235);
+      drawWheel(c,w/2,top+wheelH*.49,wheelH*.51,time);
+      boardX=w*.04;boardY=top+wheelH+6;bw=w*.92;bh=bottom-boardY;cols=6;rows=9;
+    } else {
+      const rw=Math.min(w*.34,height*1.06);
+      drawWheel(c,rw*.53+w*.018,top+height*.5,rw*.47,time);
+      boardX=rw*1.06+w*.05;bw=w*.965-boardX;bh=Math.min(height,bw*.39);boardY=top+(height-bh)/2;
+      cols=13;rows=4;
+    }
+    const sw=bw/cols,sh=bh/rows;
+    function spot(value,x,y,width=sw,height=sh) {
+      const sum=stacks.get(value),win=result?.pocket===value,over=controls.drag?.over===value;
+      const colour=typeof value==='number'?pocketColour(value):value;
+      const label=String(outsideBets[value]??value);
+      c.fillStyle=win?'#ffda7b':over?'#317e85':colours[colour]||'#0c4858';
+      c.fillRect(x+1,y+1,width-2,height-2);
+      c.lineWidth=over||sum?2.5:1;c.strokeStyle=over||sum?cyan:'#9ddfea99';c.strokeRect(x+1,y+1,width-2,height-2);
+      text(c,label.toUpperCase(),x+width*.5,y+height*.5-(sum?3:0),limit(Math.min(sh,sw)*.5,14,29),win?'#091127':white,width-6);
+      if(sum)chip(c,x+width*.76,y+height*.76,limit(Math.min(width,height)*.26,9,21),sum,false,2);
+      hit('pocket-'+value,label,x,y,width,height,()=>place(value,selected),{bet:value,amount:sum,drop:n=>place(value,n),disabled:!!spinning || !left()});
+    }
+    spot(0,boardX,boardY,compact ? bw : sw,compact ? sh : sh*3);
+    for(let i=0;i<36;i++){
+      const col=compact ? i%6:Math.floor(i/3)+1,row=compact ? 1+Math.floor(i/6):2-i%3;
+      spot(i+1,boardX+col*sw,boardY+row*sh);
+    }
+    const n=compact?3:6;
+    Object.keys(outsideBets).forEach((bet,i)=>spot(bet,boardX+i%n*bw/n,boardY+(rows-(compact?2:1)+Math.floor(i/n))*sh,bw/n));
+    const amount=total(),short=result && wallet.chips<amount;
+    const offer=!spinning && (!wallet.chips || short) && wallet.notes>0;
+    const message=spinning?'No more bets  /  '+count(amount):result ?
+      result.pocket+' '+pocketColour(result.pocket)+'  /  '+netLabel(result.net)+'  /  '+(short?'Low balance':'Repeat '+count(amount)+'?') :
+      !wallet.chips ? (wallet.notes?'Exchange a note to play':'Get notes at the ATM by the cinema') :
+      amount?'On table  '+amount+'    /    Available  '+left()+'    /    '+count(stacks.size).replace(/chip/,'spot'):
+      'Drag chips or tap a bet   /   Number 35:1   ·   Outside 1:1';
+    say(message,result?.net);
+    if(!spinning && left()>0 && selected>left())selected=1;
+    rack(selected,n=>{selected=n;refresh();},[1,2,5,10],spinning?0:left(),true);
+    const buttons=[];
+    if(!result && !offer) buttons.push(['Undo',()=>drops.pop(),null,!amount || !!spinning]);
+    if(!offer || result) buttons.push(['Clear',reset,null,!amount || !!spinning]);
+    if(offer) buttons.push(['1 note → 10 chips',buy,'accent']);
+    else if(result)buttons.push(['Let it ride',()=>{result=null;},'accent',short]);
+    else buttons.push(['Spin',spin,'accent',!amount || !!spinning]);
+    actionRow(buttons,true);
+    return !!spinning;
+  }
+  return {draw};
 }

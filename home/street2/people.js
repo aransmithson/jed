@@ -438,13 +438,21 @@ function arms(part,style,s) {
   hand.oval(ink,0,.002,.046,.049,.035,.065);
   hand.block(panel,0,.029,.047,.06,.012,.054);
   hand.block(accent,0,.036,.054,.035,.005,.008);
+  const fingers=[];
   for(let j=0;j<4;j++) {
     const reach=[.114,.13,.125,.108][j], x=s*(j-1.5)*.021;
-    hand.oval(skin,x,-.008,reach-.019,.012,.017,.036);
-    hand.oval(ink,x,.001,.082,.014,.019,.029);
+    if(s<0) {
+      const digit=part(side+'finger '+j);
+      digit.oval(skin,0,-.005,reach-.096,.012,.014,.036);
+      digit.oval(ink,0,0,.007,.014,.019,.026);
+      fingers.push(digit.bone);
+    } else {
+      hand.oval(skin,x,-.008,reach-.019,.012,.017,.036);
+      hand.oval(ink,x,.001,.082,.014,.019,.029);
+    }
   }
   hand.oval(skin,-s*.048,-.014,.073,.018,.022,.038,-s*.35);
-  return { upper:upper.bone,fore:fore.bone,hand:hand.bone };
+  return { upper:upper.bone,fore:fore.bone,hand:hand.bone,fingers };
 }
 
 // Two-bone analytic IK with explicit bend planes. This also keeps a short
@@ -478,7 +486,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
   // identical to the regulars visible through the arcade windows.
   const [,,,coat,panel,accent,pants,,fit]=looks[pedestrian?(id+4)%looks.length:id];
   const style={id,skin,hair,streak,coat,panel,accent,pants,cut,fit,width,light:'!'+accent};
-  if(dealer) Object.assign(style,{coat:'#751c37',panel:'#2f1a2b',accent:'#fac473',pants:'#201827',fit:'racer',light:'!#ffd48b'});
+  if(dealer) Object.assign(style,{coat:'#252851',panel:'#701c60',accent:'#40fcff',pants:'#151628',fit:'racer',light:'!#ff327d'});
   const root=new T.Group();
   root.name=(pedestrian?'Pedestrian ':'Customer ')+index;
   const {part,finish}=tailor(T);
@@ -536,7 +544,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
     const blink=((t%4.1)+4.1)%4.1;
     eyes.scale.y=blink<.13?max(.07,abs(blink-.065)/.065):1;
 
-    for(const {s,thigh,shin,foot,upper,fore,hand} of limbs) {
+    for(const {s,thigh,shin,foot,upper,fore,hand,fingers} of limbs) {
       const swing=s*stride*walk, lift=max(0,s*cos(step))*walk;
       start.set(s*.092*width,0,0).applyQuaternion(hips.quaternion).add(hips.position);
       foot.position.set(s*(.113*width+.026*play),.098+.087*lift*lift,
@@ -579,9 +587,11 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
             goal.lerp(target.set(x+s*.25+.11*beat,y+.33*s*beat,z+.24),amount);
             handPitch=-1.32*s*beat; handRoll=-s*.66; raised=amount;
             break;
-          case 'heart':
-            goal.lerp(target.set(s*(.085+.014*beat),y-.045,z+.32),amount);
-            handPitch=-.96; handRoll=s*.78; raised=amount;
+          case 'finger':
+            if(s<0) {
+              goal.lerp(target.set(-.185,1.485+.012*beat,.369),amount);
+              handPitch=-1.48; handRoll=Math.PI; raised=amount;
+            }
             break;
           case 'laugh':
             goal.lerp(target.set(s*.075,y+(s<0 ? .085 : -.19),z+(s<0 ? .185 : .135)),amount);
@@ -605,6 +615,16 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
         hand.rotation.x+=(handPitch-hand.rotation.x)*raised;
         hand.rotation.y*=1-raised;
         hand.rotation.z+=(handRoll-hand.rotation.z)*raised;
+      }
+      // The skin uses sibling bones. Pose each digit relative to the wrist
+      // after IK, curling the neighbouring fingers towards the palm.
+      const up=gesture==='finger' ? amount : 0;
+      for(let j=0;j<fingers.length;j++){
+        const digit=fingers[j];
+        digit.position.set((1.5-j)*.023,0,.079).applyQuaternion(hand.quaternion).add(hand.position);
+        digit.quaternion.copy(hand.quaternion);
+        digit.rotateX(j===1 ? 0 : 2.16*up);
+        digit.scale.z=1+(j===1 ? .47 : -.26)*up;
       }
     }
   }

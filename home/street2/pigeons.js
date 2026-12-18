@@ -196,6 +196,22 @@ export function buildPigeons(T,scene,{obstacles=[]}={}) {
   });
   const shadows=model.finish(birds), patch=new T.Matrix4(), scale=new T.Vector3();
 
+  // A food flight temporarily overrides the natural pose, not the colony's
+  // alert state. Birds can return to a ledge if the player is still nearby.
+  function feed(piece) {
+    const point=piece.mesh.position;
+    const nearest=birds.filter(b=>!b.meal).sort((a,b)=>
+      a.root.position.distanceToSquared(point)-b.root.position.distanceToSquared(point)).slice(0,4);
+    if(!nearest.length)return false;
+    nearest.forEach((b,i)=>{
+      const a=i*tau/nearest.length+piece.phase;
+      const start=b.root.position.clone();
+      const target=point.clone().set(point.x+.235*sin(a),floor,point.z+.235*cos(a));
+      b.meal={start,target,piece,elapsed:-i*.072,travel:.42+start.distanceTo(target)/6.5};
+    });
+    return true;
+  }
+
   function pose(b,t,dt,reduced) {
     const {root,body,head,u,phase}=b;
     const cycle=b.clock*.32, f=cycle%1;
@@ -204,8 +220,8 @@ export function buildPigeons(T,scene,{obstacles=[]}={}) {
     const x=b.x+.123*sin(a), z=b.z+.070*cos(a);
     const walk=reduced ? 0 : sin(Math.PI*smooth(.58,.96,f));
     const step=tau*progress;
-    const spread=smooth(0,.10,u)*(1-smooth(.84,1,u));
-    const peck=b.state==='grounded' && !reduced ?
+    let spread=smooth(0,.10,u)*(1-smooth(.84,1,u));
+    let peck=b.state==='grounded' && !reduced ?
       Math.max(0,1-((f-.17)/.081)**2,1-((f-.34)/.062)**2)**2 : 0;
     const idle=reduced ? phase : t*2.28+phase;
 
@@ -215,13 +231,37 @@ export function buildPigeons(T,scene,{obstacles=[]}={}) {
     const across=smooth(b.depth>z ? .54 : .20,.96,u);
     const launch=b.depth<z ? z+(5.85-z)*smooth(0,.072,u) : z;
     const lift=u*(2.15-u*(.46+.69*u));
-    const y=floor+(b.height-floor)*lift;
+    let y=floor+(b.height-floor)*lift;
     root.position.set(x+(b.ledge-x)*u, y, launch+(b.depth-launch)*across);
     root.scale.setScalar(b.size);
     const dir=b.state==='returning' ? -1 : 1;
     const flyYaw=atan2((b.ledge-x)*dir,(b.depth-z)*dir*4*u*(1-u));
     const restYaw=u>.5 ? (b.depth>z ? Math.PI : 0)+.73*sin(phase) : atan2(.123*cos(a),-.070*sin(a));
-    const yaw=spread>.17 ? flyYaw : restYaw;
+    let yaw=spread>.17 ? flyYaw : restYaw;
+    if (b.meal) {
+      const m=b.meal;
+      m.elapsed+=dt;
+      const atFood=m.elapsed-m.travel;
+      if(atFood>=0 && atFood<1.95) {
+        root.position.copy(m.target);
+        const food=m.piece.mesh.position;
+        yaw=atan2(food.x-m.target.x,food.z-m.target.z);
+        spread=0;peck=(.5-.5*cos(atFood*13.6))**2;
+        if(atFood>.96 && peck>.7)m.piece.eaten=true;
+      } else {
+        const outbound=atFood<0;
+        const ratio=outbound ? m.elapsed/m.travel : (atFood-1.95)/m.travel;
+        const f=Math.max(0,Math.min(1,ratio));
+        const origin=outbound?m.start:m.target,goal=outbound?m.target:root.position;
+        const rise=Math.min(2.35,origin.distanceTo(goal)*.39);
+        yaw=atan2(goal.x-origin.x,goal.z-origin.z);
+        root.position.lerpVectors(origin,goal,smooth(0,1,f));
+        root.position.y+=rise*4*f*(1-f);
+        spread=smooth(0,.12,f)*(1-smooth(.76,1,f));peck=0;
+        if(!outbound && f>=1)b.meal=null;
+      }
+      y=root.position.y;
+    }
     const turn=yaw-root.rotation.y;
     root.rotation.y+=atan2(sin(turn),cos(turn))*(dt ? -Math.expm1(-dt*14) : 1);
 
@@ -286,5 +326,5 @@ export function buildPigeons(T,scene,{obstacles=[]}={}) {
     return flutter;
   }
   for(const b of birds) pose(b,0,0,false);
-  return {birds,update};
+  return {birds,update,feed};
 }

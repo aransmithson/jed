@@ -1,18 +1,19 @@
 import { createCinema } from '../street/cinema.js';
 import { createLens } from './rainway.js?v=casino';
-import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js';
-import { readBalance } from './casino-rules.js';
-import { casinoTables } from './casino-ui.js';
+import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js?v=signal';
+import { readBalance } from './casino-rules.js?v=signal';
+import { casinoTables } from './casino-ui.js?v=signal';
 import { trackLook } from './head-look.js';
+import { buildPopcorn } from './popcorn.js';
 import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=casino';
-import { createTogether } from './together.js?v=casino';
+import { buildStreet } from './world.js?v=signal';
+import { createTogether } from './together.js?v=signal';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=casino';
+import { makeAmbience } from './ambience.js?v=signal';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -23,10 +24,27 @@ const intro = $('.intro');
 const start = $('.start');
 const browse = $('.browse');
 const sound = $('.sound');
+const soundLabel = sound.querySelector('span');
+const navToggle=$('.nav-toggle'), destinations=$('#destinations');
+const menuVisible=()=>navToggle.getAttribute('aria-expanded')==='true';
+function closeDestinations() { navToggle.setAttribute('aria-expanded','false'); }
+navToggle.addEventListener('click',()=>{
+  resetInput();
+  navToggle.setAttribute('aria-expanded',String(!menuVisible()));
+});
+document.addEventListener('pointerdown',event=>{
+  if(!navToggle.contains(event.target) && !destinations.contains(event.target)) closeDestinations();
+});
+destinations.addEventListener('click',closeDestinations);
+document.addEventListener('focusin',event=>{
+  if(!navToggle.contains(event.target) && !destinations.contains(event.target)) closeDestinations();
+});
+window.addEventListener('resize',closeDestinations);
 const hud = $('.hud');
 const objective = $('.objective');
 const interact = $('.interact');
 const touch = $('.touch');
+const throwButton=$('.popcorn-action');
 const stickCap = $('.stick-cap');
 const stick = { pointer: null, side: 0, forward: 0 };
 const crosshair = $('.crosshair');
@@ -78,6 +96,7 @@ function readWallet() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(walletKey));
     delete wallet.hand;
+    delete wallet.flight;
     Object.assign(wallet,readBalance(saved));
   } catch { /* Private browsing can still play with an in-memory wallet. */ }
 }
@@ -216,7 +235,7 @@ window.addEventListener('hashchange', () => {
 
 const soundKey = 'jedin.street2.sound.v1';
 function soundStatus(active) {
-  sound.textContent = active ? 'Sound on' : 'Sound off';
+  soundLabel.textContent = active ? 'Sound on' : 'Sound off';
   sound.setAttribute('aria-pressed', active);
 }
 
@@ -227,7 +246,7 @@ sound?.addEventListener('click', async () => {
     soundStatus(active);
     try { sessionStorage.setItem(soundKey, active ? 'on' : 'off'); } catch {}
   } catch {
-    sound.textContent = 'Sound unavailable';
+    soundLabel.textContent = 'Sound unavailable';
   } finally {
     sound.disabled = false;
   }
@@ -237,7 +256,7 @@ function restoreCabinetSound() {
   try {
     if (sessionStorage.getItem(soundKey) !== 'on' || sound.getAttribute('aria-pressed') === 'true') return;
   } catch { return; }
-  sound.textContent = 'Resume sound';
+  soundLabel.textContent = 'Resume sound';
   // Mobile browsers can require a fresh gesture after returning from the game.
   const unlock = new AbortController();
   const resume = event => {
@@ -289,7 +308,7 @@ function guide() {
   else if (watching) {
     if (feed!==null) action='View camera '+security.feeds[feed].number+' · '+security.feeds[feed].label;
   }
-  else if (movieAction) action = movieAction;
+  else if (movieAction) action = movieAction==='Pick up popcorn' && runtime.popcorn.remaining ? 'Refill popcorn' : movieAction;
   else if (atATM) action='Withdraw ' + withdrawal + ' notes';
   else if (retreatTarget?.kind==='door') action=insideRetreat(player.x,player.z)?'Open door to street':'Open Relax door';
   else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
@@ -306,7 +325,7 @@ function guide() {
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
     : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
     : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
-    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap the smiley to send an emote.' : 'T to chat · G for emotes · E to interact') : 'Relax to the left · Arcade ahead · Cinema to the right')
+    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Pick up popcorn at the counter or choose a film by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap the smiley to send an emote.' : 'T to chat · G for emotes · E to interact') : 'Relax to the left · Arcade ahead · Cinema to the right')
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;
   const waiting = target?.name && !runtime.crowd.canAsk(target);
@@ -334,7 +353,21 @@ function walking(active) {
   if(!active)speech.hidden=true;
   hud.hidden = crosshair.hidden = !active;
   touch.hidden = !active || !coarse.matches;
+  updatePopcorn(active);
   if (active) guide();
+}
+
+function updatePopcorn(active=true) {
+  const amount=runtime?.popcorn.remaining || 0;
+  throwButton.hidden=!active || !amount;
+  throwButton.querySelector('span').textContent='· '+amount;
+  throwButton.setAttribute('aria-label','Throw popcorn, '+amount+' left');
+}
+function throwPopcorn() {
+  if(state!=='walk' || handoff || together?.open || !runtime?.popcorn.toss(player))return;
+  updatePopcorn();
+  ambience.tableSound('card');
+  if(!runtime.popcorn.remaining)notify('Tub empty. Refill it at the cinema.');
 }
 
 function resetInput() {
@@ -349,7 +382,7 @@ function requestLook() {
 }
 
 function enterStreet(destination) {
-  if(!runtime)return;
+  if(!runtime || state!=='intro' || !together.join())return;
   if(destination==='casino') {
     // Face the cashier first, or look straight at the floor on a return visit.
     const turn=wallet.chips ? 0 : innerWidth<innerHeight ? .88 : .49;
@@ -359,7 +392,6 @@ function enterStreet(destination) {
   else player.pitch=.05;
   trackLook(player,0,false);
   state='walk'; money.hidden=false; intro.hidden=true;
-  together.join();
   walking(true);
   requestLook();
 }
@@ -438,7 +470,11 @@ function interactHere() {
     return;
   }
   if (target === runtime.theatre) {
-    if (runtime.theatre.interact(player)==='browse') enterCinema();
+    const action=runtime.theatre.interact(player);
+    if(action==='popcorn'){
+      runtime.popcorn.fill();updatePopcorn();ambience.tableSound('card');
+      notify(coarse.matches?'Aim and tap Throw to feed the pigeons.':'Aim and press F to feed the pigeons.');
+    } else if (action==='browse') enterCinema();
     guide(); return;
   }
   if (target?.name) {
@@ -498,7 +534,7 @@ function startPlay(game, fromLibrary) {
     return;
   }
   if (menu.open) menu.close();
-  together?.join();
+  if(together && !together.join()) {closeMenu();return;}
   state = 'zoom';
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -557,8 +593,8 @@ function returnToCabinet(played) {
   runtime.crowd.floor.clearFor(game);
   Object.assign(player,runtime.crowd.floor.arrival(game));
   player.yaw = game.rot; player.pitch = -.10;
+  if (!together.join()) return;
   state = 'walk'; intro.hidden = true; money.hidden = false;
-  together.join();
   notify('Back at ' + game.title + '.');
   walking(true);
 }
@@ -579,18 +615,20 @@ function closeMenu() {
 }
 
 browse.addEventListener('click', openMenu);
-let handledTouchRelease = false;
-interact.addEventListener('pointerdown', () => { handledTouchRelease = false; });
-interact.addEventListener('click', event => {
-  if (!handledTouchRelease || event.detail === 0) interactHere();
-});
 // A second thumb may not generate a compatibility click while the stick is held.
-interact.addEventListener('pointerup', event => {
-  if (event.pointerType !== 'touch' || event.isPrimary ||
-      !interact.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
-  handledTouchRelease = true;
-  interactHere();
-});
+for(const [control,action] of [[interact,interactHere],[throwButton,throwPopcorn]]) {
+  let handledTouchRelease=false;
+  control.addEventListener('pointerdown',()=>{handledTouchRelease=false;});
+  control.addEventListener('click',event=>{
+    if(!handledTouchRelease || event.detail===0) action();
+  });
+  control.addEventListener('pointerup',event=>{
+    if(event.pointerType!=='touch' || event.isPrimary ||
+       !control.contains(document.elementFromPoint(event.clientX,event.clientY)))return;
+    handledTouchRelease=true;
+    action();
+  });
+}
 back.addEventListener('click', closeMenu);
 menu.addEventListener('cancel', event => {
   event.preventDefault();
@@ -607,6 +645,10 @@ menu.addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
+  if(menuVisible()) {
+    if(event.key==='Escape') {event.preventDefault();closeDestinations();navToggle.focus();}
+    return;
+  }
   if (together?.open || event.isComposing) return;
   if (state==='watch' && !event.repeat) {
     if(event.code==='KeyE'||event.code==='Escape')leaveMonitor();
@@ -615,6 +657,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();return;
   }
   if (handoff || state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if(event.code==='KeyF' && !event.repeat){event.preventDefault();throwPopcorn();return;}
   if (!event.repeat && together && (event.code==='KeyT'||event.code==='KeyG'||/^[1-6]$/.test(event.key))) {
     event.preventDefault();
     if (event.code==='KeyT') together.show();
@@ -682,7 +725,8 @@ async function init() {
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons, shot:makeCoinShot(T,camera) };
+  const popcorn=buildPopcorn(T,scene,pigeons,theatre,obstacles);
+  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons,popcorn, shot:makeCoinShot(T,camera) };
   const lens = createLens(T,renderer,scene,camera);
   together=createTogether(T,scene,crowd,cabinets,theatre,player,{
     canOpen:()=>!handoff && ['intro','walk','machine'].includes(state),
@@ -696,6 +740,7 @@ async function init() {
       lens(view);
     }
     security.present(renderer);
+    if(state==='walk' && !handoff && !tables.active && !together.open)popcorn.render(renderer,reduceMotion.matches);
   }
 
   function resize() {
@@ -715,10 +760,13 @@ async function init() {
     player.yaw -= dx * .0034;
     player.pitch = clamp(player.pitch - dy * .0030, -1.24, 1.24);
   }
-  canvas.addEventListener('click', () => {
-    if (document.pointerLockElement === canvas) interactHere();
+  let dragged=false;
+  canvas.addEventListener('click', event => {
+    if (document.pointerLockElement===canvas && !interact.disabled) interactHere();
+    else if (!dragged && event.pointerType!=='touch') throwPopcorn();
   });
   canvas.addEventListener('pointerdown', event => {
+    dragged=false;
     if (handoff || state !== 'walk' || drag || event.button !== 0 || document.pointerLockElement === canvas) return;
     canvas.setPointerCapture(event.pointerId);
     drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
@@ -730,6 +778,7 @@ async function init() {
     if (state !== 'walk' || together?.open) return;
     if (document.pointerLockElement === canvas && event.pointerType === 'mouse') turn(event.movementX, event.movementY);
     else if (drag?.pointer === event.pointerId) {
+      if(Math.abs(event.clientX-drag.x)+Math.abs(event.clientY-drag.y)>1)dragged=true;
       turn(event.clientX - drag.x, event.clientY - drag.y);
       drag.x = event.clientX; drag.y = event.clientY;
     }
@@ -792,9 +841,20 @@ async function init() {
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
-    if (document.hidden || state === 'table' || state === 'machine' || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
+    if (document.hidden || state === 'machine' || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
       sampleStart=0;frameCount=0;return;
     }
+    if (tables.active) {
+      const seat=tables.station,rot=seat.rotation??0;
+      if(seat.id==='rocket')return;
+      const distance=seat.id==='cashier'?1.65:1.43;
+      camera.position.set(seat.x-Math.sin(rot)*distance,1.65,seat.z-Math.cos(rot)*distance);
+      camera.rotation.copy(rotation.set(-.355,Math.PI+rot,0));
+      if(camera.fov!==52){camera.fov=52;camera.updateProjectionMatrix();}
+      time+=dt;casino.update(time,dt,camera.position,reduceMotion.matches);
+      together.update(dt,reduceMotion.matches);render();return;
+    }
+    if (camera.fov===52)resize();
     if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
     time+=dt;
     if(!sampleStart)sampleStart=now;
@@ -806,7 +866,8 @@ async function init() {
     }
     city.update(time,dt,reduceMotion.matches);
     security.update(time,dt,player,reduceMotion.matches);
-    if(pigeons.update(time,dt,player,reduceMotion.matches))ambience.flutter();
+    const feeding=popcorn.update(dt);
+    if(pigeons.update(time,dt,player,reduceMotion.matches) || feeding)ambience.flutter();
     theatre.update(time,dt,player,reduceMotion.matches);
     casino.update(time,dt,player,reduceMotion.matches);
     if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches,security.live);

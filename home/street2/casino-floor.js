@@ -9,6 +9,7 @@ export const stations=[
   {id:'blackjack', title:'Blackjack', x:5.55,z:24.45, width:2.75,depth:1.65, staff:0},
   {id:'poker', title:'Three-card poker', x:-5.55,z:24.45, width:2.75,depth:1.65, staff:7},
   {id:'bus', title:'Ride the Bus', x:-5.55,z:19.15, width:2.9,depth:1.65, staff:1},
+  {id:'rocket', title:'Afterburn', x:0,z:27.86, width:3.4,depth:1.65},
 ];
 
 const cashier=stations[0];
@@ -37,7 +38,7 @@ export function casinoBounds(x,z) {
       return along<s.width/2+.29 && depth>-.8 && depth<1.69;
     }
     if (dx<.58 && dz>0 && dz<1.64) return true;
-    return s.id==='roulette' ? dx<s.width/2+.24 && Math.abs(dz)<s.depth/2+.24
+    return s.id==='roulette' || s.id==='rocket' ? dx<s.width/2+.24 && Math.abs(dz)<s.depth/2+.24
       : Math.hypot(dx/(s.width/2+.25),dz/(s.depth/2+.25))<1;
   });
 }

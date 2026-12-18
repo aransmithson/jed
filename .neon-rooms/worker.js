@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { machines } from '../home/street/arcade-lineup.js';
 
 const protocol='quay-public-v2';
-const gestures=new Set(['wave','cheer','dance','laugh','heart','bow']);
+const gestures=new Set(['wave','cheer','dance','laugh','finger','bow']);
 const validLook=n=>Number.isInteger(n) && n>=0 && n<10;
 const validName=name=>/^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) && /[\p{L}\p{N}]/u.test(name);
 const clean = s => typeof s === 'string' ? s.normalize('NFC')

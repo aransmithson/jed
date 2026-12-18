@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101023">
-  <meta name="description" content="Meet friends on Neon Quay, play the arcade or cross the road to Lucky Seven Casino for roulette, blackjack, three-card poker and Ride the Bus.">
+  <meta name="description" content="Explore Neon Quay with friends. Play the arcade, pick up popcorn at Sleepy Cinema or try Afterburn, roulette, blackjack, three-card poker and Ride the Bus at Lucky Seven.">
   <title>Arcade Street II · Neon Quay / JEDIN</title>
   <link rel="stylesheet" href="./street/street.css?v=regatta">
   <link rel="stylesheet" href="./street/cinema.css">
-  <link rel="stylesheet" href="./street2/district.css?v=loop">
-  <link rel="stylesheet" href="./street2/together.css?v=casino">
-  <link rel="stylesheet" href="./street2/casino.css?v=night-line">
-  <script type="module" src="./street2/main.js?v=night-line"></script>
+  <link rel="stylesheet" href="./street2/district.css?v=signal">
+  <link rel="stylesheet" href="./street2/together.css?v=signal">
+  <link rel="stylesheet" href="./street2/casino.css?v=signal">
+  <link rel="stylesheet" href="./street2/lobby.css?v=signal">
+  <script type="module" src="./street2/main.js?v=signal"></script>
 </head>
 <body>
   <main class="experience">
@@ -20,10 +21,6 @@
       <a href="/home" class="wordmark">JEDIN<span>.</span></a>
       <div class="top-actions">
         <div class="social-tools">
-        <button class="pick-look" type="button" aria-haspopup="dialog" disabled>
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 6 0 0 1 16 0v3Z"/></svg>
-          <span>Choose character</span>
-        </button>
         <button type="button" class="gesture-key" aria-label="Emotes" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 6 8 0M9 9v1m6-1v1"/></svg>
           <span>Emotes</span><kbd>G</kbd>
@@ -33,25 +30,33 @@
           <span>Chat</span><kbd>T</kbd>
         </button>
         </div>
-        <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">Sound off</button>
-        <button type="button" class="cinema-link" aria-label="Sleepy Cinema"><span>Sleepy </span>Cinema</button>
-        <button type="button" class="browse">Game library</button>
+        <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-muted" d="m16 10 5 5m0-5-5 5"/>
+          </svg><span>Sound off</span>
+        </button>
+        <button type="button" class="nav-toggle" aria-controls="destinations" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu
+        </button>
+        <nav id="destinations" aria-label="District menu">
+        <button class="pick-look" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 6 0 0 1 16 0v3Z"/></svg>
+          <span>Edit character</span>
+        </button>
+          <button type="button" class="cinema-link" aria-label="Sleepy Cinema">Sleepy Cinema</button>
+          <button type="button" class="browse">Game library</button>
+        </nav>
       </div>
     </header>
     <div class="wallet" aria-label="District wallet" aria-live="polite" hidden><span class="note-count"></span><span class="coin-count"></span><span class="chip-count"></span></div>
-    <dialog class="casino-table" aria-labelledby="table-title">
-      <header>
-        <div><span class="house">Lucky Seven <b>♦</b> Casino</span><h2 id="table-title"></h2></div>
-        <div class="table-wallet"><span class="note-count"></span><span class="chip-count"></span></div>
-        <button type="button" class="leave-table" aria-label="Leave table">×</button>
-      </header>
-      <div class="table-play"></div>
+    <dialog class="casino-table" aria-label="Casino table">
+      <canvas class="table-art" aria-hidden="true"></canvas>
+      <div class="table-controls"></div>
       <div class="table-result" role="status"></div>
-      <footer class="table-controls"></footer>
-      <p class="house-rules"></p>
     </dialog>
     <div class="flat-insert" hidden><div class="flat-track"><i></i><b>J</b></div><p>Inserting coin</p></div>
     <div class="crosshair" aria-hidden="true" hidden></div>
+    <button type="button" class="popcorn-action" hidden><kbd>F</kbd> Throw <span></span></button>
     <div class="speech" aria-live="polite" hidden><strong></strong><span></span></div>
     <div class="hud" hidden>
       <p class="objective" role="status">Relax to the left · Arcade ahead · Cinema to the right</p>
@@ -68,15 +73,31 @@
       <div class="intro-copy">
         <p class="location"><i></i> NEON QUAY <span> / </span> PUBLIC LOBBY</p>
         <h1 id="street-title">Arcade Street <em>II</em></h1>
-        <p class="instructions">Meet friends at the arcade or cross the road to Lucky Seven Casino.</p>
+        <p class="instructions">Meet friends at the arcade, cinema or Lucky Seven Casino.</p>
+      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
+      <p class="touch-guide">Left stick to move · Drag to look · Tap to interact</p>
+      </div>
+      <div class="entry-panel">
+      <form class="wardrobe" autocomplete="off" hidden>
+        <div class="look-stage">
+          <span class="look-caption">Choose character</span>
+          <button type="button" class="look-prev" aria-label="Previous character">‹</button>
+          <div class="look-model"></div>
+          <button type="button" class="look-next" aria-label="Next character">›</button>
+          <div class="look-info" aria-live="polite"><strong></strong><span></span></div>
+        </div>
+        <div class="look-strip" role="group" aria-label="Characters"></div>
+        <label for="radio-name">Public nickname <span class="profile-state"></span></label>
+        <input id="radio-name" maxlength="16" required spellcheck="false" placeholder="Choose a nickname" aria-describedby="lobby-privacy">
+        <p id="lobby-privacy">Other players see this name. Don’t use your real name.</p>
+        <button type="submit" class="radio-primary">Save character →</button>
+      </form>
         <div class="routes">
           <button type="button" class="start" disabled>Loading district…</button>
           <button type="button" class="jump" disabled>Go to arcade</button>
           <button type="button" class="jump-casino" disabled>Go to casino</button>
         </div>
       </div>
-      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
-      <p class="touch-guide">Move with the left stick. Drag to look. Tap Interact to use what’s in front of you.</p>
     </section>
     <div class="radio-toast" aria-live="polite" hidden></div>
     <dialog class="linked-game" aria-label="Playing an arcade game">
@@ -97,19 +118,6 @@
         <h2 id="radio-title">Lobby chat</h2></div>
         <button type="button" class="radio-close" aria-label="Close panel">×</button>
       </header>
-      <form class="wardrobe" autocomplete="off" hidden>
-        <div class="look-stage">
-          <button type="button" class="look-prev" aria-label="Previous character">‹</button>
-          <div class="look-model"></div>
-          <button type="button" class="look-next" aria-label="Next character">›</button>
-          <div class="look-info" aria-live="polite"><strong></strong><span></span></div>
-        </div>
-        <div class="look-strip" role="group" aria-label="Characters"></div>
-        <label for="radio-name">Public nickname</label>
-        <input id="radio-name" maxlength="16" required spellcheck="false" placeholder="Choose a nickname" aria-describedby="lobby-privacy">
-        <p id="lobby-privacy">Everyone can see your nickname. Don’t use your real name.</p>
-        <button type="submit" class="radio-primary">Save character →</button>
-      </form>
       <div class="gesture-grid" hidden></div>
       <button type="button" class="head-preview" aria-pressed="false" hidden>Show my head movement</button>
       <section class="radio-live" hidden>

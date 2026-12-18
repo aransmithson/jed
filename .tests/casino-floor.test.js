@@ -14,7 +14,7 @@ test('crossing leads through a wide door, not through glass, station or back wal
 });
 
 test('each station has a clear approach, a solid footprint and a directional prompt',()=>{
-  assert.deepEqual(stations.map(s=>s.id),['cashier','roulette','blackjack','poker','bus']);
+  assert.deepEqual(stations.map(s=>s.id),['cashier','roulette','blackjack','poker','bus','rocket']);
   for(const {id,x,z,rotation=0} of stations) {
     const pos={x:x-1.6*Math.sin(rotation),z:z-1.6*Math.cos(rotation),yaw:Math.PI+rotation};
     assert.ok(casinoBounds(pos.x,pos.z),id);

@@ -224,6 +224,13 @@ export function makeAmbience() {
     tableSound(kind) {
       if (!enabled || document.hidden || video) return;
       if (kind==='chips') { play('coin-tray',null,.31); return; }
+      if (kind==='launch') {
+        for(let i=0;i<8;i++)burst(i*.085,120+i*84,1,.33,.36-i*.026);
+        return;
+      }
+      if (kind==='crash') {
+        burst(0,160,.59,.85,.76);burst(.03,1180,.86,.57,.29);return;
+      }
       if (kind==='spin') {
         for(let i=0;i<36;i++) burst(.024*i+.00135*i*i,1600+150*(i%3),1.2,.035,.24);
       } else for(let i=0;i<(kind==='deal'?4:1);i++) burst(i*.095,3200,.78,.12,.23);

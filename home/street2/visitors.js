@@ -1,6 +1,6 @@
-import { makePerson } from './people.js?v=casino';
-import { tint, duration } from './cast.js?v=casino';
-import { insideCasino } from './casino-floor.js';
+import { makePerson } from './people.js?v=signal';
+import { tint, duration } from './cast.js?v=signal';
+import { insideCasino } from './casino-floor.js?v=signal';
 import { wrapX, deltaX } from './tunnels.js?v=through';
 
 

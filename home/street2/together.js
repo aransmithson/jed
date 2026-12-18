@@ -1,14 +1,14 @@
 import { roomLink } from './room-link.js?v=casino';
-import { visitors } from './visitors.js?v=casino';
-import { cast, emotes, tint, portraitStage } from './cast.js?v=casino';
-import { insideCasino } from './casino-floor.js';
+import { visitors } from './visitors.js?v=signal';
+import { cast, emotes, tint, portraitStage } from './cast.js?v=signal';
+import { insideCasino } from './casino-floor.js?v=signal';
 import { machines } from '../street/arcade-lineup.js?v=centre';
 import { insideRetreat } from '../street/quiet-room.js?v=cinema';
 
 const $=selector=>document.querySelector(selector);
 const profileKey='jedin.quay.character.v2';
 const muteKey='jedin.quay.mute';
-const validName=name=>/^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) && /[\p{L}\p{N}]/u.test(name);
+const validName=name=>typeof name==='string' && /^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) && /[\p{L}\p{N}]/u.test(name);
 
 export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   const button=$('.together'),dialog=$('.radio'),live=$('.radio-live');
@@ -22,12 +22,14 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   const look=Math.floor(Math.random()*cast.length);
   const profile={look,name:cast[look][0]+' '+(100+Math.floor(Math.random()*900))};
   let me,joined=false,cabinet=-1,toastTimer,locked=false,selected=look,silent=false;
-  let panel='',lastEmote=-Infinity;
+  let panel='',lastEmote=-Infinity,returning=false;
   try {
     const saved=JSON.parse(localStorage.getItem(profileKey));
     if (saved && Number.isInteger(saved.look) && cast[saved.look] && validName(saved.name)) {
-      profile.name=saved.name;profile.look=saved.look;
+      profile.name=saved.name;profile.look=saved.look;returning=true;
     }
+  } catch {}
+  try {
     silent=localStorage.getItem(muteKey)==='yes';
     sessionStorage.removeItem('jedin.quay.room.v1');
   } catch {}
@@ -67,6 +69,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;
     if (which==='look') {
+      nickname.setCustomValidity('');
       nickname.value=profile.name;
       select(profile.look);
       $('.look-next').focus({preventScroll:true});
@@ -233,12 +236,17 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   });
 
   function join() {
-    if (joined) return;
+    if (joined) return true;
+    if (!saveCharacter()) return false;
     joined=true;
-    pick.hidden=true;
+    stage.stop();
+    wardrobe.hidden=true;
+    grid.before(wardrobe);
+    pick.hidden=false;
     quick.hidden=button.hidden=false;
     status(false);
     link.join(profile);
+    return true;
   }
 
   function select(index) {
@@ -261,18 +269,44 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   });
   $('.look-prev').addEventListener('click',()=>select(selected-1));
   $('.look-next').addEventListener('click',()=>select(selected+1));
-  wardrobe.addEventListener('submit',event=>{
-    event.preventDefault();
-    const name=nickname.value.trim().replace(/\s+/gu,' ');
-    if (!validName(name)) {report('Choose a nickname with up to 16 letters or numbers.');nickname.focus();return;}
+  function saveCharacter() {
+    const name=nickname.value.normalize('NFC').trim().replace(/\s+/gu,' ');
+    if (!validName(name)) {
+      nickname.setCustomValidity('Use up to 16 letters or numbers, spaces, dots, underscores or hyphens.');
+      nickname.reportValidity();
+      return false;
+    }
     if ([...link.peers.values()].some(p=>p.name.toLowerCase()===name.toLowerCase())) {
-      report('That nickname is taken. Try another.');nickname.focus();return;
+      report('That nickname is taken. Try another.');nickname.focus();return false;
     }
     Object.assign(profile,{name,look:selected});
     try {localStorage.setItem(profileKey,JSON.stringify(profile));} catch {}
     if (joined) link.change();
-    pick.querySelector('span').textContent='Character · '+cast[selected][0];
-    close();
+    return true;
+  }
+  nickname.addEventListener('input',()=>{
+    nickname.setCustomValidity('');
+    $('.profile-state').textContent='';
+  });
+  wardrobe.addEventListener('submit',event=>{
+    event.preventDefault();
+    if (!joined) { $('.start').click(); return; }
+    if (saveCharacter()) close();
+  });
+  wardrobe.addEventListener('keydown',event=>{
+    if(joined || event.target===nickname || !['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();select(selected+(event.key==='ArrowLeft'?-1:1));
+  });
+  const preview=$('.look-stage');
+  let swipe;
+  preview.addEventListener('pointerdown',event=>{
+    if(event.target.closest('button'))return;
+    swipe=event.clientX;preview.setPointerCapture(event.pointerId);
+  });
+  preview.addEventListener('pointerup',event=>{
+    if(!preview.hasPointerCapture(event.pointerId) || swipe==null)return;
+    const delta=event.clientX-swipe;swipe=null;
+    if(Math.abs(delta)>32)select(selected+(delta>0?-1:1));
   });
 
   function emote(index) {
@@ -325,7 +359,11 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     text.focus({preventScroll:true});
   });
 
-  pick.disabled=false;
+  wardrobe.hidden=false;
+  nickname.value=profile.name;
+  $('.profile-state').textContent=returning ? 'Saved on this device' : '';
+  if(!returning)nickname.addEventListener('focus',()=>nickname.select(),{once:true});
+  select(profile.look);
 
   // The game stays in an iframe, keeping the lobby and chat connected.
   function play(game) {
@@ -363,7 +401,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     get active(){return joined;},
     get open(){return dialog.open;},
     show,join,play,emote,
-    disable() {link.stop();avatars.clear();stage.stop();dialog.close();pick.hidden=button.hidden=quick.hidden=true;},
+    disable() {link.stop();avatars.clear();stage.stop();dialog.close();wardrobe.hidden=pick.hidden=button.hidden=quick.hidden=true;},
     update(dt,reduced) {
       if (!me || !link.connected) return;
       link.position(player,cabinet);
