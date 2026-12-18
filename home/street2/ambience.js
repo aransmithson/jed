@@ -12,7 +12,7 @@ const unit = n => Math.min(1, Math.max(0, n));
 
 export function makeAmbience() {
   let context, main, street, arcade, filter, effects, lounge, lake;
-  let rain, engines, inTheatre = false;
+  let rain, noise, engines, inTheatre = false;
   let enabled = false, quiet = false, video = false;
   let { x, z, yaw } = streetStart;
   let nextClick = 0, nextMachine = 0;
@@ -54,6 +54,7 @@ export function makeAmbience() {
         samples[i] = previous;
       }
     }
+    noise=drops;
     const spray = context.createBufferSource();
     spray.buffer=drops; spray.loop=true;
     const awning = context.createBiquadFilter();
@@ -118,12 +119,13 @@ export function makeAmbience() {
     if (!context) return;
     const now = context.currentTime;
     const hallway = unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2);
+    const inControl = z < -9.25 && Math.abs(x) < 5;
     const audible = enabled && !document.hidden && !video;
     main.gain.setTargetAtTime(audible ? .86 : 0, now, audible ? .2 : .07);
     rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91),now,.4);
     street.gain.setTargetAtTime(quiet || inTheatre ? 0 : .68 * (1 - .95 * hallway), now, .25);
-    arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : .035 + .55 * hallway, now, .45);
-    filter.frequency.setTargetAtTime(440 + 10500 * hallway * hallway, now, .2);
+    arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : inControl ? .13 : .035 + .55 * hallway, now, .45);
+    filter.frequency.setTargetAtTime(inControl ? 740 : 440 + 10500 * hallway * hallway, now, .2);
     effects.gain.setTargetAtTime(quiet ? 0 : .92, now, .15);
     lounge.gain.setTargetAtTime(quiet ? .47 : 0, now, .75);
     for (const [point, nodes] of emitters) {
@@ -146,6 +148,30 @@ export function makeAmbience() {
     }
   }
 
+  function burst(delay,frequency,rate,duration,level) {
+    const start=context.currentTime+delay;
+    const sample=context.createBufferSource(), filter=context.createBiquadFilter();
+    sample.buffer=noise;
+    sample.playbackRate.value=rate;
+    filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.9;
+    const env=gain(0,effects);
+    env.gain.setValueAtTime(0,start);
+    env.gain.linearRampToValueAtTime(level,start+duration*.16);
+    env.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    sample.connect(filter);filter.connect(env);
+    sample.start(start,Math.random()*2,duration);
+    sample.onended=()=>{sample.disconnect();filter.disconnect();env.disconnect();};
+  }
+  function flutter() {
+    if(!enabled || document.hidden || video)return;
+    for(let i=0;i<13;i++)burst(i*.065+Math.random()*.025,630+Math.random()*960,.86+Math.random()*.51,.18,.42*(1-i/15));
+  }
+  function latch(){
+    if(!enabled || document.hidden || video)return;
+    burst(0,3600,1.35,.09,.87);burst(.04,1700,1.1,.39,.35);
+    burst(.21,185,.46,1.58,.53);burst(1.74,110,.32,.36,.81);
+  }
+
   async function enable() {
     if (!context) initialise();
     await context.resume();
@@ -158,7 +184,7 @@ export function makeAmbience() {
 
   document.addEventListener('visibilitychange', mix);
   return {
-    enable,
+    enable, flutter, latch,
     async toggle() {
       if (!enabled) return enable();
       enabled = false;

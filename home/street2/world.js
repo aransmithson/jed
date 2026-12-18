@@ -1,11 +1,14 @@
 import { buildQuietRoom, shopCenterX, threshold } from '../street/quiet-room.js?v=cinema';
-import { buildCity } from './city.js';
+import { buildCity } from './city.js?v=loop';
+import { makePassage } from './passage.js';
+import { buildSecurity } from './surveillance.js';
+import { buildPigeons } from './pigeons.js';
 import { buildTheatre } from './theatre.js';
-import { populate } from './district.js';
-import { buildRainway } from './rainway.js';
-import { weather } from './weather.js';
+import { populate } from './district.js?v=loop';
+import { buildRainway } from './rainway.js?v=loop';
+import { weather } from './weather.js?v=loop';
 import { buildCashMachine } from '../street/cash-machine.js';
-import { furnishArcade, cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
+import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from '../street/cabinet.js?v=stepped-deck';
 import { lineup, machines, rowSpacing } from '../street/arcade-lineup.js?v=centre';
@@ -53,7 +56,9 @@ export async function buildStreet(T, mobile = false) {
         varying vec3 direction;
         void main() {
           direction = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          // Centre the sky on each observer, even at the tunnel portals.
+          gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.);
+          gl_Position.z = gl_Position.w;
         }`,
       fragmentShader: `
         uniform sampler2D skyMap;
@@ -66,6 +71,8 @@ export async function buildStreet(T, mobile = false) {
           vec2 uv = vec2(0.54 + azimuth * 0.41, skyHeight);
           vec3 stars = texture2D(skyMap, uv).rgb;
           gl_FragColor = vec4(stars * vec3(.67, .62, .98) + vec3(.014, .004, .032) * (1. - skyHeight), 1.);
+          // Fade the vanishing point into the same haze as the road.
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.007, .036, .091), smoothstep(.973, .996, abs(dir.x)));
           #include <colorspace_fragment>
         }`,
     }));
@@ -165,7 +172,7 @@ export async function buildStreet(T, mobile = false) {
     return patch;
   }
 
-  const kit = {box,wall,face,sprite,solid,lit,bulb,glow,obstacles,materials};
+  const kit = {box,wall,face,sign,sprite,solid,lit,bulb,glow,obstacles,materials};
   const city = buildCity(T,scene,kit);
   // The entry is a real opening in the facade, not a teleport.
   const pink = lit('#ff3183');
@@ -178,9 +185,6 @@ export async function buildStreet(T, mobile = false) {
   plaster.bumpScale = .012;
   wall(-5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
   wall(5.13, 2.02, -3.6, .25, 4.0, 11.1, plaster);
-  const mural=horizonMural(sprite);
-  wall(0,2.02,-9.13,10.3,4,.25,'#33234a');
-  face(0,2.015,-8.994,10.3,3.98,mural).material.toneMapped=false;
   box(0, 4.02, -3.59, 10.6, .29, 11.53, '#201a31').castShadow = true;
   box(0, 4.25, 1.98, 10.83, .37, .42, '#46315d');
   box(0, 4.48, 2.06, 10.9, .13, .47, pink);
@@ -282,7 +286,7 @@ export async function buildStreet(T, mobile = false) {
   bulb('#ffa9cf', 21, 2.45, 2.89, -3.35, 8.4);
   bulb('#cfbaff', 18, 0, 2.98, -6.05, 8.7);
 
-  furnishArcade(T, { scene, box, face, sign, sprite, solid, lit, bulb, obstacles });
+  const passage = makePassage(T,scene,kit,horizonMural(sprite));
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, box, materials });
   const artwork = await Promise.all(lineup.map(game => {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
@@ -325,13 +329,21 @@ export async function buildStreet(T, mobile = false) {
     ground(0,.062,-3.59,10.1,11,fabric);
   }
   batchStaticScenery(T, scene);
+  scene.add(passage.panel,passage.can,passage.tracks);
+  const pigeons = buildPigeons(T,scene,kit);
   const theatre = buildTheatre(T,scene,kit);
   const crowd = populate(T,scene,cabinets,kit,mobile);
   const rainway = buildRainway(T,scene,materials,mobile);
   const rain = weather(T,scene,sprite,mobile);
+  const security = buildSecurity(T,scene,kit,passage,mobile,rainway);
   const atm = buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles});
   const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit});
+  // The lounge normally culls itself and its candles behind closed doors.
+  // When viewed remotely the camera is the observer, not the visitor at the console.
+  const observer = {x:shopCenterX, z:-5};
+  const updateLounge = quietRoom.update;
+  quietRoom.update = (dt,player,reduced) => updateLounge(dt,security.live ? observer : player,reduced);
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, rain, rainway };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, rain, rainway, passage, security, pigeons };
 }

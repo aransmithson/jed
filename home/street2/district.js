@@ -1,6 +1,6 @@
 import { makePerson } from './people.js';
 import { createFloor } from './floor.js';
-import { makeDemos } from './demos.js';
+import { makeDemos } from './demos.js?v=loop';
 
 export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
   const floor = createFloor(cabinets);
@@ -88,10 +88,10 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     return {car,dir,light,tail,progress:index?-35:-12,speed:0};
   }
   const cars=[buildCar(0),buildCar(1)];
-  function update(t,dt,player,reduced) {
+  function update(t,dt,player,reduced,monitoring) {
     now=t;
     floor.update(dt,player);
-    demos(t,player,reduced);
+    demos(t,player,reduced,monitoring);
     for(const p of floor.people) {
       const rig=patrons[p.id];
       rig.root.position.set(p.x,.063,p.z);
@@ -108,12 +108,12 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
       const stops=Math.abs(player.z-z)<.49 && (player.x-person.x)*direction>0 && (player.x-person.x)*direction<.9;
       const moving=!reacting && !stops && (!reduced || t<person.cooldown);
       if(moving)person.distance+=dt*pace*direction;
-      const x=((person.distance%42)+42)%42-21;
+      const x=((person.distance+17)%76+76)%76-38;
       person.x=x;person.z=z;
       rig.root.position.set(x,.032,z);
       const yaw=reacting?person.angle:direction*Math.PI/2;
       rig.root.rotation.y+=Math.atan2(Math.sin(yaw-rig.root.rotation.y),Math.cos(yaw-rig.root.rotation.y))*Math.min(1,dt*9);
-      rig.root.visible=player.z>-2.4 || Math.abs(player.x)<3;
+      rig.root.visible=monitoring || player.z>-2.4 || Math.abs(player.x)<3;
       if(rig.root.visible)rig.animate(dt,{mode:reacting?person.mode:moving?'walk':'idle',phase:person.phase*pace,look:Math.sin(t*.8+index)*.12,move:moving?1:0});
     }
     for(const car of cars) {
@@ -124,9 +124,9 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
       car.speed+=Math.max(-19*dt,Math.min(2.4*dt,desired-car.speed));
       // Stop clear of the player even when a frame spans the braking point.
       if(!reduced)car.progress+=stop ? Math.min(dt*car.speed,Math.max(0,ahead-2.41)) : dt*car.speed;
-      if(car.progress>39)car.progress=-48;
+      if(car.progress>54)car.progress=-56;
       root.position.x=car.progress*dir;
-      root.visible=car.light.visible=car.tail.visible=!reduced && Math.abs(root.position.x)<37;
+      root.visible=car.light.visible=car.tail.visible=!reduced && Math.abs(root.position.x)<52;
       car.light.position.x=root.position.x+dir*2.38;
       car.tail.position.x=root.position.x-dir*1.98;
     }

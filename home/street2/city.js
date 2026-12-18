@@ -1,3 +1,5 @@
+import { tunnelMouth, tunnelBay, tunnelSeam } from './tunnels.js';
+
 // District 07. All measurements use the same metre grid as the shop interiors.
 // The painted panes are packed into one atlas; each one has its own sills,
 // mullions, reflected colour and interior. Geometry, not a backdrop, supplies
@@ -255,7 +257,8 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
       tower(x, .84 - (i%2)*1.7, 7.9, 7, 0, [20,14,29,25,18][i], i%3, i%2 ? rose : ice, false, i>1);
       tower(x, 15.6 + i%2, 8.25, 8, 0, [17,24,20,31,14][i], (i+1)%3, i%2 ? jade : fire, true, i>1);
     }
-    tower(side*60, 16, 6.4, 17, 0, 32, 1, rose, false, true);
+    // The cross-street tower straddles the tunnel roof, not the roadway.
+    tower(side*60, 16, 6.4, 17, 6.04, 38.04, 1, rose, false, true);
   }
   // Recessed residential wings, staggered in plan and in height.
   tower(-14.27, .86, 6.69, 11, 4.46, 16.7, 1, jade);
@@ -345,44 +348,84 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     }
   }
 
-  // Past the playable blocks the road runs into a lit cutting, under an
-  // enclosed walkway. The portals also hide the traffic's turnaround.
+  // The loop has its own wayfinding mark, paired with the station lightbox.
+  const loop = sprite(1024, 192, ctx => {
+    ctx.fillStyle = '#09192b'; ctx.fillRect(0,0,1024,192);
+    ctx.strokeStyle = '#56f2d5'; ctx.lineWidth = 5; ctx.strokeRect(8,8,1008,176);
+    ctx.beginPath(); ctx.moveTo(133,96);
+    ctx.bezierCurveTo(242,-59,242,251,133,96);
+    ctx.bezierCurveTo(24,-59,24,251,133,96);
+    ctx.lineWidth = 15; ctx.stroke();
+    ctx.fillStyle = '#ccfbff'; ctx.font = '900 95px Arial, sans-serif';
+    ctx.fillText('STREET LOOP',267,130,706);
+  });
+  loop.magFilter = T.LinearFilter;
+  // Continue the bore into the haze, well past the seam and the wet road.
+  const bays = 20, boreLength = bays*tunnelBay;
+  const roadEnd = 71, dryLength = tunnelMouth+boreLength-roadEnd;
   for (const s of sides) {
-    const x = s*27.45, z = 9.1, accent = s < 0 ? ice : gold;
+    const x = s*tunnelMouth, z = 9.1, accent = s < 0 ? ice : gold;
+    const mid = x+s*boreLength/2;
     box(x+s*1.65,6.96,z,3.3,3.29,16.85,iron);
     ribbon(x-s*.025,5.99,z,14.65,2.17,-s*Math.PI/2,12,1,.84,1);
     box(x,8.16,z,.38,.19,16.83,steel);
     box(x-s*.21,8.18,z,.06,.066,16.59,accent);
-    box(x+s*13,5.68,z,26,.72,11.37,iron);
-    box(x-s*.09,5.51,z,.33,.46,11.13,rail);
+    box(mid,5.68,z-.625,boreLength,.72,12.82,iron);
+    box(s*(roadEnd+dryLength/2),-.024,z-.625,dryLength,.1,12.82,lit('#192e43'));
+    box(x-s*.09,5.51,z-.625,.33,.46,12.58,rail);
+    box(x-s*.29,4.52,z,.19,1,5.14,iron);
+    const sign = face(x-s*.397,4.52,z,4.99,.935,loop);
+    sign.rotation.y = -s*Math.PI/2; sign.material.toneMapped = false;
+    box(s*tunnelSeam,5.14,z-.625,.14,.12,11.48,jade);
     for (const side of sides) {
-      box(x+s*13,2.75,z+side*6.26,26,5.5,2.08,iron);
-      box(x,2.62,z+side*5.86,.61,5.24,1.76,rail);
-      box(x-s*.335,1.95,z+side*5.28,.09,3.82,.13,accent);
-      box(x+s*12.74,.79,z+side*5.14,25.39,.085,.16,accent);
-      for (let i=0;i<6;i++) {
-        const px=x+s*i*4.08;
-        const a=[px,3.64,z+side*5.03], b=[px,5.28,z+side*3.35];
+      const post = z + (side < 0 ? -6.4 : 5.15);
+      box(mid,2.75,post+side*1.21,boreLength,5.5,2.08,iron);
+      box(x,2.62,post+side*.81,.61,5.24,1.76,rail);
+      box(x-s*.335,1.95,post+side*.23,.09,3.82,.13,accent);
+      box(mid,.79,post+side*.09,boreLength,.085,.16,accent);
+      box(s*tunnelSeam,2.59,post, .16,5.18,.32,rail);
+      box(s*tunnelSeam,2.59,post-side*.18,.11,5.18,.055,jade);
+      // Inlaid guide lights and paired chevrons stay outside both traffic lanes.
+      const path = side < 0 ? 4.9 : 13.05;
+      box(mid,.033,side<0?5.69:12.53,boreLength,.009,.038,accent);
+      for (let i=-2; i<=2; i++) {
+        const px = x+s*(i+.5)*tunnelBay;
+        for (const dx of [-.34,0]) for (const arm of sides) {
+          box(px+s*dx,.037,path+arm*.15,.07,.012,.405,accent).rotation.y=-s*arm*.65;
+        }
+      }
+      for (let i=0;i<bays;i++) {
+        const px=x+s*i*tunnelBay;
+        box(px,5.17,z+side*2.38,1.67,.085,.27,i%2 ? gold : snow);
+        box(px,1.1,post-side*.24,.56,.17,.08,gold);
+        if (i>=12) continue; // Only the lights resolve beyond the wet road.
+        const a=[px,3.64,post-side*.02], b=[px,5.28,post-side*1.7];
         beam(a,b,.36,rail,.42);
         beam([a[0]-s*.204,a[1]-.04,a[2]],[b[0]-s*.204,b[1]-.04,b[2]],.075,accent);
-        box(px,2.03,z+side*5.05,.43,4.03,.44,rail);
+        box(px,2.03,post,.43,4.03,.44,rail);
         box(px,5.24,z+side*2.38,1.89,.11,1.53,steel);
-        box(px,5.17,z+side*2.38,1.67,.085,.27,i%2 ? gold : snow);
-        box(px,1.1,z+side*4.81,.56,.17,.08,gold);
       }
       const lane=z+side*1.69;
+      box(x-s*.29,5.04,lane,.12,.29,.087,steel);
       box(x-.31*s,5.46,lane,.22,.82,1.69,ink);
       for (const arm of sides) {
         beam([x-.44*s,5.28,lane],[x-.44*s,5.63,lane+arm*.41],.104,jade);
       }
       for(let i=0;i<8;i++) {
-        box(x-.33*s,.38+i*.37,z+side*6.18,.086,.17,.85,i%2?ink:brass).rotation.x=side*.27;
+        box(x-.33*s,.38+i*.37,post+side*1.13,.086,.17,.85,i%2?ink:brass).rotation.x=side*.27;
       }
     }
-    // Recessed service bays continue in perspective beyond the public shops.
+    // Shuttered loading bays close the gap between shop and tunnel jamb.
+    box(s*22.43,1.98,1.62,9.64,3.96,.2,ink);
+    box(s*22.43,.12,1.74,9.64,.24,.24,rail);
+    for (const dx of [21.035,24.085]) {
+      box(s*dx,1.68,1.74,2.78,2.88,.09,rail);
+      for (let i=0; i<14; i++) box(s*dx,.36+i*.2,1.79,2.76,.033,.028,iron);
+      box(s*dx,3.33,1.78,1.64,.052,.09,snow);
+    }
     for (const dx of [19.51,22.56,25.61]) {
-      box(s*dx,2.36,1.08,.31,4.72,.64,rail);
-      box(s*dx,2.63,1.42,.067,3.39,.074,accent);
+      box(s*dx,2.36,1.50,.31,4.72,.64,rail);
+      box(s*dx,2.63,1.84,.067,3.39,.074,accent);
       box(s*dx,2.35,15.02,.32,4.7,1.22,rail);
       box(s*dx,2.41,14.38,.071,4.16,.06,rose);
     }

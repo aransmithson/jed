@@ -1,12 +1,13 @@
 import { createCinema } from '../street/cinema.js';
-import { createLens } from './rainway.js';
+import { createLens } from './rainway.js?v=loop';
+import { inBounds, wrapTunnel } from './tunnels.js';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js';
+import { buildStreet } from './world.js?v=loop';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js';
+import { makeAmbience } from './ambience.js?v=loop';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -239,13 +240,17 @@ function restoreCabinetSound() {
 
 function guide() {
   if (state !== 'walk') return;
+  const {passage,security}=runtime;
+  const soda=passage.inReach(player);
+  const watching=security.inside(player);
+  const feed=security.focus(player);
   const floor = runtime.crowd.floor;
   const guest = floor.target(player) || runtime.crowd.passerAt(player);
   const movieAction = runtime.theatre.target(player);
   const inCinema = runtime.theatre.inside(player.x,player.z);
   let best = null;
   let bestScore = Infinity;
-  const onStreet = player.z >= 1.67 || Math.abs(player.x)>5.05;
+  const onStreet = watching || player.z >= 1.67 || Math.abs(player.x)>5.05;
   for (const cabinet of onStreet ? [] : runtime.cabinets) {
     const { x, z, rot } = cabinet.game;
     const dx = player.x - x, dz = player.z - z;
@@ -261,9 +266,13 @@ function guide() {
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
   const retreatTarget=runtime.quietRoom.target(player);
   const atATM = runtime.atm.inReach(player);
-  target = retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : guest || best?.occupant || best);
+  target = soda ? passage : watching ? security : retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : guest || best?.occupant || best);
   let action = '';
-  if (movieAction) action = movieAction;
+  if (soda) { if(!passage.moving) action=passage.open ? 'Reset soda can' : 'Press soda can'; }
+  else if (watching) {
+    if (feed!==null) action='View camera '+security.feeds[feed].number+' · '+security.feeds[feed].label;
+  }
+  else if (movieAction) action = movieAction;
   else if (atATM) action='Withdraw ' + withdrawal + ' notes';
   else if (retreatTarget?.kind==='door') action=insideRetreat(player.x,player.z)?'Open door to street':'Open Relax door';
   else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
@@ -274,11 +283,14 @@ function guide() {
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
   const byCinema = Math.abs(player.x-12.075)<1.8 && player.z>1.7 && player.z<4.68;
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
-  const hint = nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? 'Relax to the left · Arcade ahead · Cinema to the right'
+  const hint = watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
+    : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
+    : Math.abs(player.x)>17.8 ? 'Follow the chevrons through the tunnel.'
+    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? 'Relax to the left · Arcade ahead · Cinema to the right'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;
   const waiting = target?.name && !runtime.crowd.canAsk(target);
-  const message = action && coarse.matches ? action : !speech.hidden ? '' : performance.now()<noticeUntil ? notice
+  const message = soda && performance.now()<noticeUntil ? notice : action && coarse.matches ? action : !speech.hidden ? '' : performance.now()<noticeUntil ? notice
     : waiting ? (target.passer ? '' : target.name+' is still playing.') : action ? '' : hint;
   if (objective.textContent !== message) objective.textContent = message;
   objective.hidden = !message;
@@ -340,6 +352,19 @@ function openMenu() {
 
 function interactHere() {
   if (state !== 'walk' || interact.disabled || interact.hidden) return;
+  if (target===runtime.passage) {
+    if(runtime.passage.toggle()){
+      ambience.latch();
+      runtime.security.preview();
+      notify(runtime.passage.open ? 'The prize board at the back slides open.' : 'The prize board slides shut.');
+    }
+    return;
+  }
+  if (target===runtime.security) {
+    const feed=runtime.security.focus(player);
+    if(feed!==null) openMonitor(feed);
+    return;
+  }
   if (target === runtime.theatre) {
     if (runtime.theatre.interact(player)==='browse') enterCinema();
     guide(); return;
@@ -369,6 +394,30 @@ function interactHere() {
     startPlay(target.game, false);
   }
 }
+
+const watchPanel = $('.watch-panel');
+function showFeed(index){
+  const feed=runtime.security.select(index);
+  $('.watch-id').textContent=feed.number+' / '+feed.label;
+}
+function openMonitor(index) {
+  resetInput();walking(false);state='watch';
+  if (document.pointerLockElement)document.exitPointerLock();
+  $('.topbar').hidden=true;
+  watchPanel.hidden=false;
+  showFeed(index);
+  $('.watch-leave').focus({preventScroll:true});
+}
+function leaveMonitor(){
+  watchPanel.hidden=true;
+  $('.topbar').hidden=false;
+  runtime.security.select(null);
+  resetInput();state='walk';walking(true);
+  interact.focus({preventScroll:true});
+}
+$('.watch-prev').addEventListener('click',()=>showFeed(runtime.security.selected-1));
+$('.watch-next').addEventListener('click',()=>showFeed(runtime.security.selected+1));
+$('.watch-leave').addEventListener('click',leaveMonitor);
 
 function startPlay(game, fromLibrary) {
   if (handoff || play || (fromLibrary ? state !== 'menu' : state !== 'walk')) return;
@@ -475,6 +524,12 @@ menu.addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
+  if (state==='watch' && !event.repeat) {
+    if(event.code==='KeyE'||event.code==='Escape')leaveMonitor();
+    else if (event.key==='ArrowLeft'||event.key==='ArrowRight')showFeed(runtime.security.selected+(event.key==='ArrowLeft'?-1:1));
+    else return;
+    event.preventDefault();return;
+  }
   if (handoff || state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.code === 'KeyE' && !event.repeat && !interact.hidden) interactHere();
   if (!movement.has(event.code)) return;
@@ -530,18 +585,22 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, crowd, rainway, rain } = await buildStreet(T,coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, crowd, rainway, rain, passage, security, pigeons } = await buildStreet(T,coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
-  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, shot:makeCoinShot(T,camera) };
+  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons, shot:makeCoinShot(T,camera) };
   const lens = createLens(T,renderer,scene,camera);
   let time=0,quality=1,frameCount=0,sampleStart=0;
   function render() {
-    rainway.update(renderer,camera,time,reduceMotion.matches);
-    lens();
+    security.record(renderer,time,reduceMotion.matches);
+    if (state!=='watch') {
+      rainway.update(renderer,camera,time,reduceMotion.matches);
+      lens();
+    }
+    security.present(renderer);
   }
 
   function resize() {
@@ -583,7 +642,8 @@ async function init() {
 
   function canStand(x, z) {
     const r = .25;
-    return x > -17.8 && x < 17.8 && z < 13.65 && z > (insideRetreat(x,z) ? threshold.z-14.7 : -9.13) && quietRoom.canStand(x,z,player.z)
+    return inBounds(x,z) && z < 13.65 && quietRoom.canStand(x,z,player.z)
+      && (insideRetreat(x,z) ? z>threshold.z-14.7 : passage.canStand(x,z))
       && theatre.canStand(x,z,player.z) && !crowd.floor.blocked(x,z,player)
       && !crowd.cars.some(({car}) => car.visible && Math.abs(x-car.position.x)<2.37 && Math.abs(z-car.position.z)<1.10)
       && !obstacles.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
@@ -601,6 +661,8 @@ async function init() {
     const z = player.z + rate * (-cos * forward - sin * side);
     if (canStand(x, player.z)) player.x = x;
     if (canStand(player.x, z)) player.z = z;
+    const arrival=wrapTunnel(player,crowd.cars);
+    if(arrival)notify(arrival==='west'?'West tunnel · Neon Quay':'East tunnel · Neon Quay');
 
   }
 
@@ -613,6 +675,7 @@ async function init() {
     flatRetreat.hidden=false;ambience.setQuiet(false);
     if (handoff) settleChange();
     walking(false);
+    watchPanel.hidden=true;$('.topbar').hidden=false;
     runtime = undefined; $('.jump').hidden=true;
     if (play) {
       play.flat = true; flatInsert.hidden = false;
@@ -646,8 +709,10 @@ async function init() {
       sampleStart=now;frameCount=0;
     }
     city.update(time,dt,reduceMotion.matches);
+    security.update(time,dt,player,reduceMotion.matches);
+    if(pigeons.update(time,dt,player,reduceMotion.matches))ambience.flutter();
     theatre.update(time,dt,player,reduceMotion.matches);
-    if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches);
+    if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches,security.live);
     rain(time,player,reduceMotion.matches);
     quietRoom.update(dt,player,reduceMotion.matches);
     atm.update(dt,reduceMotion.matches);
@@ -661,7 +726,7 @@ async function init() {
     if (state === 'walk' && !handoff?.atCounter) {
       move(dt); guide(); const retreat=insideRetreat(player.x,player.z);
       const cinemaRoom=theatre.inside(player.x,player.z);
-      money.hidden=retreat || cinemaRoom;
+      money.hidden=retreat || cinemaRoom || security.inside(player);
       ambience.setQuiet(retreat);
       ambience.position(player.x, player.z, player.yaw, cinemaRoom, crowd.cars);
     }

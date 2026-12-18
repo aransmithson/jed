@@ -8,8 +8,8 @@
   <title>Arcade Street II · Neon Quay / JEDIN</title>
   <link rel="stylesheet" href="./street/street.css?v=regatta">
   <link rel="stylesheet" href="./street/cinema.css">
-  <link rel="stylesheet" href="./street2/district.css">
-  <script type="module" src="./street2/main.js"></script>
+  <link rel="stylesheet" href="./street2/district.css?v=loop">
+  <script type="module" src="./street2/main.js?v=loop"></script>
 </head>
 <body>
   <main class="experience">
@@ -29,6 +29,12 @@
     <div class="hud" hidden>
       <p class="objective" role="status">Relax to the left · Arcade ahead · Cinema to the right</p>
       <button type="button" class="interact" hidden><kbd>E</kbd><span class="touch-action">Interact</span> <span class="action-name">Play game</span></button>
+    </div>
+    <div class="watch-panel" role="group" aria-label="Security monitor controls" hidden>
+      <span class="watch-id" aria-live="polite"></span>
+      <button type="button" class="watch-prev" aria-label="Previous camera">←</button>
+      <button type="button" class="watch-next" aria-label="Next camera">→</button>
+      <button type="button" class="watch-leave">Back to room</button>
     </div>
     <div class="touch" role="group" aria-label="Movement joystick" hidden><span class="stick-cap"></span></div>
     <section class="intro" aria-labelledby="street-title">

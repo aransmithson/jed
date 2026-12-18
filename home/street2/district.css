@@ -86,3 +86,23 @@
   .key-guide, .touch-guide { position:absolute; right:18px; bottom:16px; max-width:40vw; font-size:.8rem; white-space:normal; }
   .speech { bottom:37svh; }
 }
+
+.watch-panel {
+  position:fixed; inset:auto 0 0; z-index:4; background:linear-gradient(transparent,#040b16ee 54%);
+  display:flex; gap:9px; align-items:center; justify-content:center;
+  padding:48px 14px max(20px,env(safe-area-inset-bottom)); color:#f2fffd;
+}
+.watch-id { color:var(--ice); margin-right:18px; font:800 1.18rem/1.1 var(--title); letter-spacing:.065em; }
+.watch-panel button { border:1px solid #86c4d894; min-height:46px; min-width:46px; padding:0 13px; background:#0b1d2beb; }
+.watch-panel button:hover, .watch-panel button:focus-visible { color:var(--ice); border-color:var(--ice); }
+.watch-panel .watch-leave { margin-left:9px; background:var(--ice); color:#041825; font-weight:700; }
+@media (max-width:540px) {
+  .watch-panel { flex-wrap:wrap; }
+  .watch-id { flex:0 0 100%; text-align:center; margin:0 0 10px; }
+}
+@media(max-height:460px) {
+  .watch-panel { padding-top:15px; padding-bottom:6px; }
+  .watch-panel button { min-height:38px; }
+}
+
+.watch-panel .watch-leave:is(:hover,:focus-visible) { background:#e0fffc; color:#041825; }

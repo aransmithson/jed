@@ -1,3 +1,5 @@
+import { tunnelMouth } from './tunnels.js';
+
 // World-space rainfall is depth tested by WebGL so it stays outside the buildings.
 // On WebGPU devices we add a fast, distinct close layer of windblown droplets.
 export function weather(T,scene,sprite,mobile) {
@@ -55,7 +57,7 @@ export function weather(T,scene,sprite,mobile) {
       puff.scale.set(.33+k*1.2,.4+k*1.04,1);
       puff.material.opacity=.095*(1.-k);
     }
-    closeLayer?.(time,player.z>3.62 && !reduced);
+    closeLayer?.(time,player.z>3.62 && Math.abs(player.x)<tunnelMouth && !reduced);
   };
 }
 

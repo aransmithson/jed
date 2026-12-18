@@ -119,14 +119,14 @@ export function makeDemos(T,cabinets) {
     players.set(b,{canvas,ctx:canvas.getContext('2d'),texture,idle:b.screen.material.map});
   }
   let last=-1;
-  return (time,player,reduced) => {
+  return (time,player,reduced,monitoring) => {
     if(time-last < (reduced ? .35 : .075))return;
     last=time;
     for(const [b,video] of players) {
       const material=b.screen.material;
       if(!b.occupant) {material.map=video.idle;continue;}
       const {asset,x,z,color}=b.game;
-      if(Math.hypot(player.x-x,player.z-z)>10) continue;
+      if(!monitoring && Math.hypot(player.x-x,player.z-z)>10) continue;
       const c=video.ctx,t=time+b.occupant.id*.91;
       const draw=({'off-road-racer':race, 'jed-in-space':space, 'forest-forage':grove, 'zen-pond':pond,clawmania:claw})[asset] || sail;
       draw(c,t,asset);

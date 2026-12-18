@@ -1,3 +1,5 @@
+import { tunnelMouth } from './tunnels.js';
+
 // Project the real street, upside down, into the water between the rough paving.
 // Retain the last mirror matrix on skipped frames so reflections stay world-locked.
 export function buildRainway(T,scene,materials,mobile) {
@@ -40,6 +42,8 @@ export function buildRainway(T,scene,materials,mobile) {
         vec2 offset=fract(cell)-.25-vec2(seed,fract(41.*seed))*.5;
         float life=fract(clock*.89+seed*48.);
         float ripple=sin((length(offset)-life*.41)*110.)*band(length(offset)-life*.41,.06)*(1.-life)*step(.54,seed);
+        float shelter=smoothstep(-1.,1.,abs(u.x)-${tunnelMouth.toFixed(2)});
+        ripple*=1.-shelter;
         vec4 coord=vp*vec4(p.x,0.,p.z,1.);
         vec2 uv=coord.xy/coord.w*.5+.5;
         vec2 jitter=(r-.26)*vec2(.013,.079)*(1.35-wet*.8)+offset*ripple*.037;
@@ -60,6 +64,7 @@ export function buildRainway(T,scene,materials,mobile) {
         float tactile=band(s.y+.18,.13)*step(.22,fract(u.x*4.5));
         base+=vec3(.23,.28,.31)*wear*(.52*crossing+dash);
         base+=vec3(.48,.21,.045)*(tactile*.67+edge)*wear;
+        base*=1.-.35*shelter;
         float fresnel=1.-abs(normalize(cameraPosition-p).y);
         vec3 colour=base+refl*mix(.13,.82,wet)*(.23+.8*fresnel)*(.48+wear*.73)*(1.-gap*(1.-road)*.55);
         colour+=vec3(.024,.045,.06)*max(ripple,0.);
@@ -75,7 +80,9 @@ export function buildRainway(T,scene,materials,mobile) {
     update(renderer,camera,elapsed,reduced) {
       time.value=reduced?0:elapsed;
       const outside=camera.position.z>1.5;
-      if(ready && elapsed-last < (outside ? (mobile ? .135 : .075) : .4))return;
+      // Never project the old tunnel's reflection across the opposite exit.
+      const nearby = Math.abs(camera.position.x-reflected.position.x)<2;
+      if(ready && nearby && elapsed-last < (outside ? (mobile ? .135 : .075) : .4))return;
       if(ready && !outside && camera.getWorldDirection(aim).z<-.3)return;
       reflected.position.copy(camera.position);reflected.position.y*=-1;
       camera.getWorldDirection(aim);aim.y*=-1;
