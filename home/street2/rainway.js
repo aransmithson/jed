@@ -86,10 +86,10 @@ export function buildRainway(T,scene,materials,mobile) {
     const {camera:reflected,image,vp}=slot;
     surface.uniforms.mirror.value=image.texture;
     surface.uniforms.vp.value=vp;
-    const outside=camera.position.z>1.5;
+    const outside=camera.position.z>1.5 && camera.position.z<15.55;
     const nearby=Math.abs(camera.position.x-reflected.position.x)<2;
     if(nearby && elapsed-slot.last < (outside ? (mobile ? .135 : .075) : .4))return image.texture;
-    if(slot.last!==-Infinity && !outside && camera.getWorldDirection(aim).z<-.3)return image.texture;
+    if(slot.last!==-Infinity && !outside && camera.getWorldDirection(aim).z*(camera.position.z>15 ? -1 : 1)<-.3)return image.texture;
     reflected.position.copy(camera.position);reflected.position.y*=-1;
     camera.getWorldDirection(aim);aim.y*=-1;
     reflected.lookAt(aim.add(reflected.position));reflected.projectionMatrix.copy(camera.projectionMatrix);

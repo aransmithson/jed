@@ -1,12 +1,13 @@
 import { buildQuietRoom, shopCenterX, threshold } from '../street/quiet-room.js?v=cinema';
-import { buildCity } from './city.js?v=through';
+import { buildCity } from './city.js?v=casino';
+import { buildCasino } from './casino.js';
 import { makePassage } from './passage.js';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=through';
 import { buildTheatre } from './theatre.js';
-import { populate } from './district.js?v=public';
-import { buildRainway } from './rainway.js?v=through';
-import { weather } from './weather.js?v=through';
+import { populate } from './district.js?v=casino';
+import { buildRainway } from './rainway.js?v=casino';
+import { weather } from './weather.js?v=casino';
 import { buildCashMachine } from '../street/cash-machine.js';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
@@ -329,6 +330,7 @@ export async function buildStreet(T, mobile = false) {
     ground(0,.062,-3.59,10.1,11,fabric);
   }
   batchStaticScenery(T, scene);
+  const casino=buildCasino(T,scene,kit);
   scene.add(passage.panel,passage.can,passage.tracks);
   const pigeons = buildPigeons(T,scene,kit);
   const theatre = buildTheatre(T,scene,kit);
@@ -345,5 +347,5 @@ export async function buildStreet(T, mobile = false) {
   quietRoom.update = (dt,player,reduced) => updateLounge(dt,security.live ? observer : player,reduced);
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, rain, rainway, passage, security, pigeons };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons };
 }

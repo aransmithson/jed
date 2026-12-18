@@ -101,6 +101,12 @@
 .wardrobe p { color:#a4bfce; font-size:.88rem; line-height:1.35; margin:8px 0 15px; }
 .wardrobe .radio-primary { width:100%; min-height:46px; clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%); }
 .gesture-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.radio .head-preview { width:100%; margin-top:12px; border:1px solid #9ebdd366; }
+.head-preview::after { content:' · Off'; }
+.head-preview[aria-pressed=true]::after { content:' · On'; color:var(--ice); }
+.my-emote.mirror { bottom:auto; top:126px; }
+.my-emote.mirror strong { display:none; }
+.mirror .self-stage { width:clamp(80px,16vmin,140px); transform:scaleX(-1); background:#071429cc; border:1px solid #9ebdd366; overflow:hidden; border-radius:50%; }
 .radio .gesture-grid button { position:relative; display:grid; gap:8px; place-items:center; padding:18px 2px 12px; border:1px solid #9ebdd33d; background:#020e19a8; font-size:.94rem; }
 .radio .gesture-grid button:not(:disabled):hover { text-decoration:none; background:#133341; border-color:var(--ice); }
 .gesture-grid button span { font-size:2.2rem; line-height:1.35; }

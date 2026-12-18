@@ -124,10 +124,11 @@ export class QuayRoom extends DurableObject {
         this.announce(null,{t:'emote',id,kind:data.kind});
       }
     } else if (data.t==='pose') {
-      const {x,z,yaw,cabinet}=data;
-      if ([x,z,yaw].every(Number.isFinite) && Math.abs(x)<=36 && z>=-16 && z<=14 &&
+      const {x,z,yaw,pitch=0,headYaw=0,cabinet}=data;
+      const inDistrict=Math.abs(x)<=36 && z>=-16 && (z<=14 || (Math.abs(x)<=11 && z<=29.65));
+      if ([x,z,yaw,pitch,headYaw].every(Number.isFinite) && inDistrict && Math.abs(pitch)<=1.24 && Math.abs(headYaw)<=.95 &&
           Math.abs(yaw)<7 && Number.isInteger(cabinet) && cabinet>=-1 && cabinet<machines.length) {
-        s.peer.pose={x,z,yaw,cabinet};
+        s.peer.pose={x,z,yaw,pitch,headYaw,cabinet};
         this.announce(ws,{t:'pose',id,pose:s.peer.pose});
       }
     } else if (data.t==='chat') {

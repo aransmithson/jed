@@ -1,5 +1,6 @@
-import { makePerson } from './people.js?v=public';
-import { tint, duration } from './cast.js?v=public';
+import { makePerson } from './people.js?v=casino';
+import { tint, duration } from './cast.js?v=casino';
+import { insideCasino } from './casino-floor.js';
 import { wrapX, deltaX } from './tunnels.js?v=through';
 
 
@@ -130,8 +131,8 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       const step=snap ? 1 : k;
       p.x=wrapX(p.x+dx*step);
       p.z+=dz*step;
-      p.y=(p.z<1.98 ? .064 : .032)+theatre.floor(p.x,p.z);
-      const turn=goal.yaw+Math.PI-root.rotation.y;
+      p.y=(p.z<1.98 || insideCasino(p.x,p.z) ? .064 : .032)+theatre.floor(p.x,p.z);
+      const turn=goal.yaw-(goal.headYaw ?? 0)+Math.PI-root.rotation.y;
       root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*step;
       rig.snap=false;
       const speed=snap ? 0 : distance*k/Math.max(.001,dt);
@@ -142,6 +143,7 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       const progress=(now-rig.started)/duration;
       if (progress>=1) rig.gesture='';
       body.animate(dt,{
+        look:goal.headYaw,pitch:goal.pitch,
         gesture:rig.gesture || '',progress:rig.gesture ? (reduced ? .4 : progress) : 0,
         mode:rig.machine ? 'play' : walking ? 'walk' : 'idle',
         phase:reduced ? 0 : rig.phase, move:Math.min(1,speed/1.4)

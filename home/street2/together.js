@@ -1,6 +1,7 @@
-import { roomLink } from './room-link.js?v=public';
-import { visitors } from './visitors.js?v=public';
-import { cast, emotes, tint, portraitStage } from './cast.js?v=public';
+import { roomLink } from './room-link.js?v=casino';
+import { visitors } from './visitors.js?v=casino';
+import { cast, emotes, tint, portraitStage } from './cast.js?v=casino';
+import { insideCasino } from './casino-floor.js';
 import { machines } from '../street/arcade-lineup.js?v=centre';
 import { insideRetreat } from '../street/quiet-room.js?v=cinema';
 
@@ -16,6 +17,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   const toast=$('.radio-toast'),log=$('.radio-log'),error=$('.radio-error');
   const gameView=$('.linked-game'),gameChat=$('.game-radio'),self=$('.my-emote');
   const avatars=visitors(T,scene,crowd,cabinets,theatre),stage=portraitStage(T);
+  const mirror=$('.head-preview');
   const places=new Map(),muted=new Set();
   const look=Math.floor(Math.random()*cast.length);
   const profile={look,name:cast[look][0]+' '+(100+Math.floor(Math.random()*900))};
@@ -35,6 +37,17 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     error.textContent=message;
     error.hidden=!message;
   }
+  function showMirror() {
+    self.hidden=true;
+    if (!joined || dialog.open || gameView.open || mirror.getAttribute('aria-pressed')!=='true') return;
+    self.hidden=false;
+    self.classList.add('mirror');
+    stage.show($('.self-stage'),profile.look,'',null,player);
+  }
+  mirror.addEventListener('click',()=>{
+    mirror.setAttribute('aria-pressed',String(mirror.getAttribute('aria-pressed')!=='true'));
+    close();
+  });
   function show(which='chat') {
     if (!controls.canOpen()) return;
     if (!dialog.open) {
@@ -49,6 +62,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     wardrobe.hidden=which!=='look';
     live.hidden=which!=='chat';
     grid.hidden=which!=='emotes';
+    mirror.hidden=grid.hidden;
     title.textContent=which==='look' ? 'Character' : which==='emotes' ? 'Emotes' : 'Lobby chat';
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;
@@ -70,6 +84,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     if (panel==='look') stage.stop();
     panel='';
     dialog.close();
+    showMirror();
     controls.resetInput();
     if (gameView.open) gameView.querySelector('iframe')?.focus();
     else if (locked && controls.canOpen()) controls.requestLook();
@@ -105,6 +120,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     if (p.cabinet>=0) return machines[p.cabinet].title;
     if (insideRetreat(p.x,p.z)) return 'Relax';
     if (theatre.inside(p.x,p.z)) return 'Cinema';
+    if (insideCasino(p.x,p.z)) return 'Casino';
     if (p.z<-9.1 && Math.abs(p.x)<5.15) return 'Security';
     if (p.z<1.9 && Math.abs(p.x)<5.15) return 'Arcade';
     if (Math.abs(p.x)>24) return p.x>0 ? 'East tunnel' : 'West tunnel';
@@ -206,8 +222,9 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
       if (id===me.id) {
         if (!dialog.open) {
           self.hidden=false;
+          self.classList.remove('mirror');
           self.querySelector('strong').textContent=motion.icon+' '+motion.label;
-          stage.show($('.self-stage'),me.look,kind,()=>self.hidden=true);
+          stage.show($('.self-stage'),me.look,kind,showMirror);
         }
       } else avatars.emote(id,motion);
       line(peer,motion.icon+' '+(peer===me ? motion.label : motion.caption),false);
@@ -312,6 +329,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
 
   // The game stays in an iframe, keeping the lobby and chat connected.
   function play(game) {
+    stage.stop();self.hidden=true;
     cabinet=machines.indexOf(game);
     link.position(player,cabinet,true);
     gameView.querySelector('strong').textContent=game.title;
@@ -336,6 +354,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     $('.experience').append(toast,self);
     $('.radio-resume').textContent='Back to street →';
     controls.finish(game);
+    showMirror();
     link.position(player,-1,true);
   }
   $('.end-game').addEventListener('click',back);

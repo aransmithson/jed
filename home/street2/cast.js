@@ -1,4 +1,4 @@
-import { makePerson } from './people.js?v=public';
+import { makePerson } from './people.js?v=casino';
 
 export const cast=[
   ['Blaze','#ff7178'],['Tide','#63ffdc'],['Dash','#ffb451'],['Vega','#e29bff'],
@@ -29,7 +29,7 @@ export function portraitStage(T) {
     light.position.set(x,y,z);scene.add(light);
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let renderer,body,look,anim,start,gesture,done,frame;
+  let renderer,body,look,anim,start,gesture,done,frame,mirror;
   function stop() {
     cancelAnimationFrame(frame);
     renderer?.domElement.remove();
@@ -40,12 +40,12 @@ export function portraitStage(T) {
     const elapsed=Math.max(0,now-start);
     if (gesture && elapsed>=duration) {stop();done?.();return;}
     const progress=reduced.matches ? .4 : Math.min(1,elapsed/duration);
-    body.root.rotation.y=gesture ? -.10 : -.33+(reduced.matches ? 0 : .22*Math.sin(elapsed*.0016));
-    body.animate(.033,{phase:reduced.matches ? 0 : elapsed/1000,gesture,progress});
+    body.root.rotation.y=mirror ? 0 : gesture ? -.10 : -.33+(reduced.matches ? 0 : .22*Math.sin(elapsed*.0016));
+    body.animate(.033,{phase:reduced.matches ? 0 : elapsed/1000,gesture,progress,look:mirror?.headYaw,pitch:mirror?.pitch});
     renderer.render(scene,camera);
     frame=requestAnimationFrame(draw);
   }
-  function show(host,index,kind='',finish) {
+  function show(host,index,kind='',finish,player=null) {
     stop();
     if (!renderer) {
       renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -57,6 +57,9 @@ export function portraitStage(T) {
       if (body) {scene.remove(body.root);body.dispose();}
       look=index;body=makePerson(T,index);scene.add(body.root);
     }
+    mirror=player;
+    camera.position.set(0,mirror ? 1.6 : 1.17,mirror ? 1.27 : 3.95);
+    camera.lookAt(0,mirror ? 1.53 : 1,0);
     host.append(renderer.domElement);
     gesture=kind;done=finish;start=performance.now();anim=true;
     draw(start);

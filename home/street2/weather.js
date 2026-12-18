@@ -6,6 +6,7 @@ export function weather(T,scene,sprite,mobile) {
   const vertices=[], seeds=[];
   for(let i=0;i<(mobile?1350:3200);i++) {
     const x=Math.random()*52-26, y=Math.random()*14, z=2.38+Math.random()*15;
+    if (z>14.1 && Math.abs(x)<11.2) continue;
     const speed=.66+Math.random()*.6;
     for(const end of [0,1]) { vertices.push(x,y,z); seeds.push(speed,end); }
   }
@@ -57,7 +58,7 @@ export function weather(T,scene,sprite,mobile) {
       puff.scale.set(.33+k*1.2,.4+k*1.04,1);
       puff.material.opacity=.095*(1.-k);
     }
-    closeLayer?.(time,player.z>3.62 && Math.abs(player.x)<tunnelMouth && !reduced);
+    closeLayer?.(time,player.z>3.62 && player.z<14.1 && Math.abs(player.x)<tunnelMouth && !reduced);
   };
 }
 

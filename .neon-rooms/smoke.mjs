@@ -40,6 +40,15 @@ test('one lobby: arrivals, characters, gestures, movement, chat and recovery', {
   assert.equal(guest.peers[0].pose.x,2);
   assert.equal(guest.peers[0].look,3);
   assert.equal((await a.take('arrive')).peer.look,5);
+  // Bad angles or poses outside the venue cannot displace the avatar.
+  a.send({t:'pose',x:0,z:23,yaw:3,pitch:8,headYaw:0,cabinet:-1});
+  a.send({t:'pose',x:0,z:23,yaw:3,pitch:0,headYaw:-9,cabinet:-1});
+  a.send({t:'pose',x:17,z:23,yaw:3,cabinet:-1});
+  for (const pitch of [.45,-.42]) {
+    const pose={x:0,z:23,yaw:3,pitch,headYaw:-.35,cabinet:-1};
+    a.send({t:'pose',...pose});
+    assert.deepEqual((await b.take('pose')).pose,pose);
+  }
   b.send({t:'profile',name:'Skye',look:8});
   assert.equal((await a.take('profile')).peer.name,'Skye');
   assert.equal((await b.take('profile')).peer.look,8);

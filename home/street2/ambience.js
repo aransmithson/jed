@@ -122,7 +122,8 @@ export function makeAmbience() {
   function mix() {
     if (!context) return;
     const now = context.currentTime;
-    const hallway = unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2);
+    const casino = unit((z-14.2)/3.8);
+    const hallway = Math.max(casino,unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2));
     const shelter = unit((Math.abs(x) - tunnelMouth) / 3);
     const inControl = z < -9.25 && Math.abs(x) < 5;
     const audible = enabled && !document.hidden && !video;
@@ -206,7 +207,7 @@ export function makeAmbience() {
         const dx=deltaX(car.position.x,x),dz=car.position.z-z,d=Math.max(.7,Math.hypot(dx,dz));
         const direct=directionality(dx);
         pan.pan.setTargetAtTime(direct*Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d)),now,.085);
-        const amount=!car.visible||quiet||cinema?0:.036/(1+.055*d*d);
+        const amount=!car.visible||quiet||cinema?0:.036*(1-.95*unit((z-14.2)/3.8))/(1+.055*d*d);
         volume.gain.setTargetAtTime(amount,now,.18);
         motor.frequency.setTargetAtTime(44+17*index+speed*2.3-dir*dx/d*5*direct,now,.08);
       });
@@ -220,6 +221,13 @@ export function makeAmbience() {
     setQuiet(next) { if (quiet !== next) { quiet = next; loadZone(); mix(); } },
     podAudio(playing) { if (video !== playing) { video = playing; mix(); } },
     change(atCounter) { play('coin-tray', atCounter ? cashier : null, .55); },
+    tableSound(kind) {
+      if (!enabled || document.hidden || video) return;
+      if (kind==='chips') { play('coin-tray',null,.31); return; }
+      if (kind==='spin') {
+        for(let i=0;i<36;i++) burst(.024*i+.00135*i*i,1600+150*(i%3),1.2,.035,.24);
+      } else for(let i=0;i<(kind==='deal'?4:1);i++) burst(i*.095,3200,.78,.12,.23);
+    },
     cashFeed() { play('cash-feed', atmPosition, .92); },
     insertCoin(game, fromLibrary) { play('coin-slot', fromLibrary ? null : game, .62); }
   };

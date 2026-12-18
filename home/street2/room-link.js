@@ -115,9 +115,10 @@ export function roomLink(events) {
       if (!force && now-lastSent<82) return;
       const round=n=>Math.round(n*1000)/1000;
       const x=round(player.x),z=round(player.z),yaw=round(player.yaw%(2*Math.PI));
-      const key=x+':'+z+':'+yaw+':'+cabinet;
+      const pitch=round(player.pitch ?? 0),headYaw=round(player.headYaw ?? 0);
+      const key=x+':'+z+':'+yaw+':'+pitch+':'+headYaw+':'+cabinet;
       if (key===previous && !force) return;
-      if (send({t:'pose',x,z,yaw,cabinet})) {previous=key; lastSent=now;}
+      if (send({t:'pose',x,z,yaw,pitch,headYaw,cabinet})) {previous=key; lastSent=now;}
     }
   };
 }

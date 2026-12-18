@@ -271,23 +271,19 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
   tower(14.41, -.97, 7.12, 6.36, 4.81, 20.5, 1, gold);
   tower(11.76, -7.88, 6.34, 5.88, 4.86, 29.6, 1, ice);
 
-  // Behind the player: a continuous covered transit concourse with glazed
-  // units, motorised shutters, cantilevered canopy and route displays.
+  // Keep the station on each end; the casino occupies the three middle
+  // ground-floor units below the original apartment towers.
   for (let i = -2; i <= 2; i++) {
     const x = i*7.36, z = 15.87 + Math.abs(i%2)*.32;
     tower(x, z, 7.33, 8.7, 4.1, [26,13.4,20,14,24][i+2], (i+3)%3, i%2 ? jade : rose, true);
+    if (Math.abs(i)<2) continue;
     box(x, 2.06, z+3.2, 7.36, 4.12, 6.4, rail);
     box(x, 3.41, 15.23, 7.38, .31, 2.11, iron);
     box(x, 3.54, 14.13, 7.34, .075, .097, i%2 ? jade : rose);
     box(x, 3.26, 14.61, 5.66, .052, .13, snow);
-    if (i%2) {
-      for (let n = 0; n < 24; n++) box(x, .29 + n*.121, z-.08, 6.56, .064, .10, iron);
-      for (let n = -2; n <= 2; n++) box(x+n*1.2, 1.48, z-.11, .05, 2.78, .13, rail);
-    } else {
-      ribbon(x, .33, z-.05, 6.62, 2.64, Math.PI, 6, 1, 1.03, 1);
-      for (const dx of [-3.22, -1.18, 0, 1.18, 3.22]) box(x+dx, 1.55, z-.12, .11, 3.05, .21, steel);
-      box(x, .32, z-.17, 6.62, .11, .04, jade);
-    }
+    ribbon(x, .33, z-.05, 6.62, 2.64, Math.PI, 6, 1, 1.03, 1);
+    for (const dx of [-3.22, -1.18, 0, 1.18, 3.22]) box(x+dx, 1.55, z-.12, .11, 3.05, .21, steel);
+    box(x, .32, z-.17, 6.62, .11, .04, jade);
     for (const s of sides) {
       box(x+3.51*s, 1.61, 14.81, .23, 3.22, .34, rail);
       box(x+3.51*s, 1.98, 14.618, .061, 1.85, .046, i%2 ? jade : gold);
@@ -303,9 +299,6 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     ctx.beginPath(); ctx.moveTo(814,80); ctx.lineTo(964,80); ctx.moveTo(923,39); ctx.lineTo(964,80); ctx.lineTo(923,121); ctx.stroke();
   });
   station.magFilter = T.LinearFilter;
-  const transit = face(0, 2.85, 14.64, 4.5, .7, station);
-  transit.rotation.y = Math.PI; transit.material.toneMapped = false;
-  box(0, 2.85, 14.74, 4.66, .79, .17, ink);
   const route = sprite(544, 384, ctx => {
     ctx.fillStyle = '#12283c'; ctx.fillRect(0,0,544,384);
     ctx.fillStyle = '#213f51';
@@ -332,9 +325,12 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
   });
   route.magFilter = T.LinearFilter;
   for (const s of sides) {
-    const x = s * 6.26;
-    box(x,1.91,15.94,2.42,1.72,.26,iron);
-    const diagram = face(x,1.91,15.80,2.27,1.59,route);
+    const x = s * 14.72;
+    const transit = face(x, 2.85, 14.64, 4.5, .7, station);
+    transit.rotation.y = Math.PI; transit.material.toneMapped = false;
+    box(x, 2.85, 14.74, 4.66, .79, .17, ink);
+    box(x,1.91,15.60,2.42,1.72,.26,iron);
+    const diagram = face(x,1.91,15.46,2.27,1.59,route);
     diagram.rotation.y=Math.PI; diagram.material.toneMapped=false;
     box(x,2.81,15.83,2.55,.064,.13,snow);
     for (const dx of [-1.35,-.45,.45,1.35]) {

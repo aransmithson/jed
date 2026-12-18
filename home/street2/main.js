@@ -1,14 +1,18 @@
 import { createCinema } from '../street/cinema.js';
-import { createLens } from './rainway.js?v=through';
+import { createLens } from './rainway.js?v=casino';
+import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js';
+import { readBalance } from './casino-rules.js';
+import { casinoTables } from './casino-ui.js';
+import { trackLook } from './head-look.js';
 import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=public';
-import { createTogether } from './together.js?v=public';
+import { buildStreet } from './world.js?v=casino';
+import { createTogether } from './together.js?v=casino';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=through';
+import { makeAmbience } from './ambience.js?v=casino';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -69,11 +73,12 @@ let target = null;
 let play = null;
 let notice = '', noticeUntil = 0;
 const walletKey = 'jedin.street2.wallet.v1';
-const wallet = { notes: 3, coins: 3 };
+const wallet = readBalance(null);
 function readWallet() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(walletKey));
-    if (saved && ['notes','coins'].every(k => Number.isSafeInteger(saved[k]) && saved[k] >= 0)) Object.assign(wallet, { notes:saved.notes, coins:saved.coins });
+    delete wallet.hand;
+    Object.assign(wallet,readBalance(saved));
   } catch { /* Private browsing can still play with an in-memory wallet. */ }
 }
 readWallet();
@@ -85,7 +90,8 @@ function tillLabel() {
 function updateWallet() {
   const notes = wallet.notes + (wallet.notes === 1 ? ' note' : ' notes');
   const coins = wallet.coins + (wallet.coins === 1 ? ' coin' : ' coins');
-  $('.note-count').textContent = notes; $('.coin-count').textContent = coins;
+  money.querySelector('.note-count').textContent = notes; $('.coin-count').textContent = coins;
+  money.querySelector('.chip-count').textContent = wallet.chips+(wallet.chips===1 ? ' chip' : ' chips');
   $('.menu-wallet').textContent = notes + '  /  ' + coins + '  ·  1 coin per play';
   exchange.textContent = tillLabel(); exchange.disabled = !wallet.notes && wallet.coins > 0;
   try { sessionStorage.setItem(walletKey, JSON.stringify(wallet)); } catch { /* Use memory. */ }
@@ -165,6 +171,10 @@ const eyeHeight = 1.63;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const player = { ...streetStart, pitch: .13 };
 const ambience = makeAmbience();
+const tables=casinoTables($('.casino-table'),wallet,updateWallet,ambience.tableSound,()=>{
+  if(state!=='table' || !runtime) return;
+  state='walk'; resetInput(); walking(true); requestLook();
+});
 let seatedPod=null, seatingTime=0;
 const flatRetreat=$('.flat-retreat');
 const podLibrary=createPodLibrary(()=>{
@@ -248,6 +258,8 @@ function guide() {
   const floor = runtime.crowd.floor;
   const guest = floor.target(player) || runtime.crowd.passerAt(player);
   const movieAction = runtime.theatre.target(player);
+  const inCasino=insideCasino(player.x,player.z);
+  const station=casinoTarget(player);
   const inCinema = runtime.theatre.inside(player.x,player.z);
   let best = null;
   let bestScore = Infinity;
@@ -270,9 +282,10 @@ function guide() {
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
   const retreatTarget=runtime.quietRoom.target(player);
   const atATM = runtime.atm.inReach(player);
-  target = soda ? passage : watching ? security : retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : best?.visitor ? best : guest || best?.occupant || best);
+  target = station || (soda ? passage : watching ? security : retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : best?.visitor ? best : guest || best?.occupant || best));
   let action = '';
-  if (soda) { if(!passage.moving) action=passage.open ? 'Reset soda can' : 'Press soda can'; }
+  if (station) action=station.id==='cashier' ? 'Exchange notes and chips' : 'Play '+station.title;
+  else if (soda) { if(!passage.moving) action=passage.open ? 'Reset soda can' : 'Press soda can'; }
   else if (watching) {
     if (feed!==null) action='View camera '+security.feeds[feed].number+' · '+security.feeds[feed].label;
   }
@@ -287,7 +300,9 @@ function guide() {
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
   const byCinema = Math.abs(player.x-12.075)<1.8 && player.z>1.7 && player.z<4.68;
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
-  const hint = best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
+  const hint = inCasino ? casinoHint(player,wallet.chips)
+    : player.z>12.5 && Math.abs(player.x)<5 ? (Math.cos(player.yaw)<0 ? 'Walk through the casino entrance.' : 'Arcade ahead · Casino behind you')
+    : best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
     : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
     : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
@@ -333,10 +348,16 @@ function requestLook() {
   try { runtime.canvas.requestPointerLock()?.catch(() => {}); } catch { /* Drag is always available. */ }
 }
 
-function enterStreet(arcade) {
+function enterStreet(destination) {
   if(!runtime)return;
-  if(arcade) Object.assign(player, {x:-2.30,z:.31,yaw:-.44,pitch:-.085});
+  if(destination==='casino') {
+    // Face the cashier first, or look straight at the floor on a return visit.
+    const turn=wallet.chips ? 0 : innerWidth<innerHeight ? .88 : .49;
+    Object.assign(player,{x:0,z:16.13,yaw:Math.PI+turn,pitch:-.04});
+  }
+  else if(destination==='arcade') Object.assign(player, {x:-2.30,z:.31,yaw:-.44,pitch:-.085});
   else player.pitch=.05;
+  trackLook(player,0,false);
   state='walk'; money.hidden=false; intro.hidden=true;
   together.join();
   walking(true);
@@ -363,6 +384,13 @@ function arrive(peers) {
       Object.assign(player,{x,z:3.52,yaw:Math.atan2(x,-9.6),pitch:-.06});
       break;
     }
+  } else if (player.x===0 && player.z===16.13) {
+    for (const x of [-1.1,1.1,-2.2,2.2,0]) {
+      if (!free(x,16.65)) continue;
+      if (pending>0) {pending--;continue;}
+      Object.assign(player,{x,z:16.65});
+      break;
+    }
   } else if (player.x===-2.30 && player.z===.31) {
     for (const [x,z] of [[2.3,.31],[0,1.3],[-1.1,1.3],[1.1,1.3],[-2.3,1.3],[2.3,1.3]]) {
       if (!free(x,z)) continue;
@@ -372,8 +400,9 @@ function arrive(peers) {
     }
   }
 }
-start.addEventListener('click',()=>enterStreet(false));
-$('.jump').addEventListener('click',()=>enterStreet(true));
+start.addEventListener('click',()=>enterStreet('street'));
+$('.jump').addEventListener('click',()=>enterStreet('arcade'));
+$('.jump-casino').addEventListener('click',()=>enterStreet('casino'));
 
 function openMenu() {
   if (handoff || (state !== 'intro' && state !== 'walk')) return;
@@ -388,6 +417,13 @@ function openMenu() {
 
 function interactHere() {
   if (state !== 'walk' || interact.disabled || interact.hidden) return;
+  if (stations.includes(target)) {
+    if (target!==casinoTarget(player)) {guide();return;}
+    state='table'; walking(false); resetInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    tables.open(target);
+    return;
+  }
   if (target===runtime.passage) {
     if(runtime.passage.toggle()){
       ambience.latch();
@@ -425,7 +461,7 @@ function interactHere() {
     runtime.quietRoom.enter(seatedPod,runtime.camera);return;
   }
   if (target === cashier) changeNote();
-  else if (target && !target.occupant && !target.visitor) {
+  else if (target?.game && !target.occupant && !target.visitor) {
     if (!wallet.coins) { notify('Swap a note for coins at the change desk or in Game library.'); return; }
     startPlay(target.game, false);
   }
@@ -528,7 +564,7 @@ function returnToCabinet(played) {
 }
 
 window.addEventListener('pageshow', event => {
-  if (event.persisted) { readWallet(); updateWallet(); }
+  if (event.persisted) { readWallet(); updateWallet(); tables.restore(); }
   if (event.persisted && play?.paid && state!=='machine') returnToCabinet();
 });
 
@@ -640,7 +676,7 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, crowd, rainway, rain, passage, security, pigeons } = await buildStreet(T,coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons } = await buildStreet(T,coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   world.append(canvas);
@@ -701,7 +737,7 @@ async function init() {
 
   function canStand(x, z) {
     const r = .25;
-    return inBounds(x,z) && z < 13.65 && quietRoom.canStand(x,z,player.z)
+    return inBounds(x,z) && casinoBounds(x,z) && quietRoom.canStand(x,z,player.z)
       && (insideRetreat(x,z) ? z>threshold.z-14.7 : passage.canStand(x,z))
       && theatre.canStand(x,z,player.z) && !crowd.floor.blocked(x,z,player)
       && !crowd.cars.some(({car}) => car.visible && Math.abs(deltaX(x,car.position.x))<2.37 && Math.abs(z-car.position.z)<1.10)
@@ -712,6 +748,7 @@ async function init() {
     const forward = stick.forward + Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
     const side = stick.side + Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     player.yaw += (Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))) * dt * 1.8;
+    trackLook(player,dt,!!(forward || side));
     if (!forward && !side) return;
     const rate = dt * 3.35 / Math.max(1, Math.hypot(forward, side));
     const sin = Math.sin(player.yaw);
@@ -734,7 +771,8 @@ async function init() {
     if (handoff) settleChange();
     walking(false);
     watchPanel.hidden=true;$('.topbar').hidden=false;
-    runtime = undefined; $('.jump').hidden=true;
+    runtime = undefined; $('.jump').hidden=$('.jump-casino').hidden=true;
+    // The table is ordinary DOM, so a hand can still finish without WebGL.
     if (play) {
       play.flat = true; flatInsert.hidden = false;
       $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
@@ -754,7 +792,7 @@ async function init() {
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
-    if (document.hidden || state === 'machine' || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
+    if (document.hidden || state === 'table' || state === 'machine' || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
       sampleStart=0;frameCount=0;return;
     }
     if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
@@ -770,6 +808,7 @@ async function init() {
     security.update(time,dt,player,reduceMotion.matches);
     if(pigeons.update(time,dt,player,reduceMotion.matches))ambience.flutter();
     theatre.update(time,dt,player,reduceMotion.matches);
+    casino.update(time,dt,player,reduceMotion.matches);
     if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches,security.live);
     rain(time,player,reduceMotion.matches);
     quietRoom.update(dt,player,reduceMotion.matches);
@@ -804,18 +843,20 @@ async function init() {
   frame(performance.now());
   start.disabled = false;
   start.textContent = 'Enter district';
-  $('.jump').disabled=false;
-  if (state !== 'cinema') returnToCabinet();
+  $('.jump').disabled=$('.jump-casino').disabled=false;
+  if (state !== 'cinema' && !tables.active) returnToCabinet();
 }
 
 start.addEventListener('click', () => { if (!runtime) openMenu(); });
-if (location.hash === '#cinema') enterCinema();
+// A reload can resume a hand without joining the public lobby automatically.
+tables.restore();
+if (location.hash === '#cinema' && !tables.active) enterCinema();
 init().catch(error => {
   console.warn('Street 2 fallback:',error);
-  $('.jump').hidden=true;
+  $('.jump').hidden=$('.jump-casino').hidden=true;
   flatRetreat.hidden = false;
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
   start.disabled = false;
-  if (state !== 'cinema') returnToCabinet();
+  if (state !== 'cinema' && !tables.active) returnToCabinet();
   start.textContent = 'Open game library';
 });

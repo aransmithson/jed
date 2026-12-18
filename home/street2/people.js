@@ -471,13 +471,14 @@ function solver(T) {
   };
 }
 
-export function makePerson(T,index,{pedestrian=false}={}) {
+export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
   const id=((index%looks.length)+looks.length)%looks.length;
   const [skin,hair,streak,,,,,cut,,size,width]=looks[id];
   // Mix the street crowd's wardrobes separately, so passers-by aren't
   // identical to the regulars visible through the arcade windows.
   const [,,,coat,panel,accent,pants,,fit]=looks[pedestrian?(id+4)%looks.length:id];
   const style={id,skin,hair,streak,coat,panel,accent,pants,cut,fit,width,light:'!'+accent};
+  if(dealer) Object.assign(style,{coat:'#751c37',panel:'#2f1a2b',accent:'#fac473',pants:'#201827',fit:'racer',light:'!#ffd48b'});
   const root=new T.Group();
   root.name=(pedestrian?'Pedestrian ':'Customer ')+index;
   const {part,finish}=tailor(T);
@@ -495,8 +496,8 @@ export function makePerson(T,index,{pedestrian=false}={}) {
 
   const ik=solver(T), start=new T.Vector3(), goal=new T.Vector3(), target=new T.Vector3();
   const {sin,cos,abs,max,min}=Math;
-  let play=0,walk=0,agree=0,refuse=0,turn=0,initial=true;
-  function animate(dt,{mode='idle',phase=0,look=0,move=1,gesture='',progress=0}={}) {
+  let play=0,walk=0,agree=0,refuse=0,turn=0,nod=0,initial=true;
+  function animate(dt,{mode='idle',phase=0,look=0,pitch=0,move=1,gesture='',progress=0}={}) {
     const k=initial?1:-Math.expm1(-max(0,dt)*13);
     initial=false;
     play+=((mode==='play'?1:0)-play)*k;
@@ -504,6 +505,7 @@ export function makePerson(T,index,{pedestrian=false}={}) {
     agree+=((mode==='agree'?1:0)-agree)*k;
     refuse+=((mode==='refuse'?1:0)-refuse)*k;
     turn+=(max(-1.36,min(1.36,look))-turn)*k;
+    nod+=(max(-.68,min(.74,pitch))-nod)*k;
     const t=phase+index*.817, breath=sin(2.3*t), sway=sin(t*1.27);
     const step=phase*(5.8+.33*(id%4)) + id*.89, stride=sin(step);
     // Normalized one-shot poses blend over locomotion. The feet stay
@@ -525,7 +527,8 @@ export function makePerson(T,index,{pedestrian=false}={}) {
     torso.position.y+=.014*shrug;
     torso.rotation.set(bend,twist,.18*beat*dance-.033*walk*cos(step)+.032*sway-.055*agree,'YXZ');
     head.position.set(0,.689+.003*breath,.019).applyQuaternion(torso.quaternion).add(torso.position);
-    head.rotation.set(.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
+    // A camera looks down -Z; the face points along +Z, so pitch is reversed.
+    head.rotation.set(-nod*(1-amount*.75)+.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
       turn+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
       .033*sway+.106*agree-.06*refuse,'YXZ');
     eyes.position.copy(head.position);
