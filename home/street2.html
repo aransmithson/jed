@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101023">
+  <meta name="description" content="Step into a rain-soaked cyberpunk district. Meet arcade regulars, play eight games, find a quiet pod or take a seat in Sleepy Cinema.">
+  <title>Arcade Street II · Neon Quay / JEDIN</title>
+  <link rel="stylesheet" href="./street/street.css?v=regatta">
+  <link rel="stylesheet" href="./street/cinema.css">
+  <link rel="stylesheet" href="./street2/district.css">
+  <script type="module" src="./street2/main.js"></script>
+</head>
+<body>
+  <main class="experience">
+    <div class="world" aria-label="Arcade Street 3D scene"></div>
+    <header class="topbar">
+      <a href="/home" class="wordmark">JEDIN<span>.</span></a>
+      <div class="top-actions">
+        <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">Sound off</button>
+        <button type="button" class="cinema-link" aria-label="Sleepy Cinema"><span>Sleepy </span>Cinema</button>
+        <button type="button" class="browse">Game library</button>
+      </div>
+    </header>
+    <div class="wallet" aria-label="Arcade wallet" aria-live="polite" hidden><span class="note-count"></span><span class="coin-count"></span></div>
+    <div class="flat-insert" hidden><div class="flat-track"><i></i><b>J</b></div><p>Inserting coin</p></div>
+    <div class="crosshair" aria-hidden="true" hidden></div>
+    <div class="speech" aria-live="polite" hidden><strong></strong><span></span></div>
+    <div class="hud" hidden>
+      <p class="objective" role="status">Relax to the left · Arcade ahead · Cinema to the right</p>
+      <button type="button" class="interact" hidden><kbd>E</kbd><span class="touch-action">Interact</span> <span class="action-name">Play game</span></button>
+    </div>
+    <div class="touch" role="group" aria-label="Movement joystick" hidden><span class="stick-cap"></span></div>
+    <section class="intro" aria-labelledby="street-title">
+      <div class="intro-copy">
+        <p class="location"><i></i> NEON QUAY <span> / </span> 02:14 AM</p>
+        <h1 id="street-title">Arcade Street <em>II</em></h1>
+        <p class="instructions">Pick a machine. If someone’s playing, ask them to move.</p>
+        <div class="routes">
+          <button type="button" class="start" disabled>Loading district…</button>
+          <button type="button" class="jump" disabled>Go to arcade</button>
+        </div>
+      </div>
+      <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
+      <p class="touch-guide">Move with the left stick. Drag to look. Tap Interact to use what’s in front of you.</p>
+    </section>
+    <dialog class="cabinet" aria-labelledby="library-title">
+      <div class="crt">
+        <header class="crt-header">
+          <div><p class="crt-brand">JEDIN SYSTEM</p><h2 id="library-title">Game select</h2></div>
+          <button type="button" class="back" aria-label="Close the game library">← Back</button>
+        </header>
+        <div class="library-till"><p class="menu-wallet" role="status"></p><button type="button" class="exchange"></button></div>
+        <div class="till-animation" aria-hidden="true" hidden><i class="arcade-note">1</i><div class="payout-coins"></div></div>
+        <div class="cartridges"></div>
+        <button class="flat-retreat back" type="button" hidden>Relaxation videos</button>
+        <p class="crt-help">↑ ↓ ← → Select <span>·</span> Enter Play <span>·</span> Esc Back</p>
+      </div>
+    </dialog>
+    <dialog class="pod-library" aria-labelledby="pod-library-title">
+      <section class="pod-sheet">
+        <header><h2 id="pod-library-title" class="pod-title"></h2><button class="pod-leave" type="button">Leave pod</button></header>
+        <div class="pod-choice"><div class="pod-films"></div><button class="pod-other" type="button" hidden></button> <button class="pod-calm" type="button" hidden>Calm Moments</button></div>
+        <div class="pod-playback" hidden><div class="pod-player"></div><nav><button class="pod-again" type="button">Choose another video</button><a class="pod-youtube" target="_blank" rel="noopener">Watch on YouTube ↗</a></nav></div>
+      </section>
+    </dialog>
+    <dialog class="cinema" aria-labelledby="cinema-title">
+      <div class="cinema-catalog">
+        <header class="cinema-bar">
+          <h2 class="cinema-brand" id="cinema-title">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2a18 18 0 1 0 18 22A16 16 0 0 1 20 2Z"/><path d="m30 2 1.8 6.2L37 10l-5.2 1.8L30 18l-1.8-6.2L23 10l5.2-1.8z"/></svg>
+            Sleepy Cinema
+          </h2>
+          <label class="cinema-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" placeholder="Search films or sounds" aria-label="Search films or sounds">
+          </label>
+          <button class="cinema-leave" type="button">Back to street <span aria-hidden="true">×</span></button>
+        </header>
+        <section class="cinema-feature" aria-label="Featured sleep video">
+          <img alt="">
+          <p class="cinema-kicker">Sleepytime Sounds Zz</p>
+          <h2></h2>
+          <p class="cinema-description"></p>
+          <div class="cinema-actions">
+            <button type="button" class="cinema-play" autofocus>Play video</button>
+            <a class="cinema-channel" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="5" fill="#ed3446"/><path d="M10 4.5v8l7-4z" fill="white"/></svg>
+              Visit channel ↗
+            </a>
+          </div>
+        </section>
+        <div class="cinema-rows"></div>
+        <p class="cinema-empty" role="status" hidden>No matches. Try “rain”, “waves” or “train”.</p>
+      </div>
+      <section class="cinema-player" aria-label="Video player" hidden>
+        <header>
+          <button class="cinema-browse" type="button">← Browse films</button>
+          <h3 class="cinema-now"></h3>
+          <a target="_blank" rel="noopener" class="cinema-external">Watch on YouTube ↗</a>
+        </header>
+      </section>
+    </dialog>
+    <noscript><p class="noscript"><a href="/home">Open the classic game library</a></p></noscript>
+  </main>
+</body>
+</html>
