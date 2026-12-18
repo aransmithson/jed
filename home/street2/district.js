@@ -1,4 +1,4 @@
-import { makePerson } from './people.js';
+import { makePerson } from './people.js?v=public';
 import { createFloor } from './floor.js?v=link';
 import { makeDemos } from './demos.js?v=link';
 import { deltaX, loopLength, tunnelSeam, wrapX } from './tunnels.js?v=through';

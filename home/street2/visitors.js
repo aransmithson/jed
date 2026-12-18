@@ -1,7 +1,7 @@
-import { makePerson } from './people.js';
+import { makePerson } from './people.js?v=public';
+import { tint, duration } from './cast.js?v=public';
 import { wrapX, deltaX } from './tunnels.js?v=through';
 
-export const tints=['#7ff7e9','#ffb763','#91c9ff','#ff91c5','#c0ff83','#caa7ff'];
 
 // The tag lives in the scene, so it can't reveal someone behind a wall.
 // It shares the same depth, camera, portal and reflection passes as the rig.
@@ -17,9 +17,9 @@ function nameTag(T, peer) {
   const tag=new T.Sprite(material);
   tag.center.set(.5,0);
   tag.position.y=1.89;
-  const tint=tints[peer.id];
+  const accent=tint(peer);
 
-  function paint(text='') {
+  function paint(text='',symbol=false) {
     pen.clearRect(0,0,768,240);
     pen.textBaseline='middle';
     pen.textAlign='center';
@@ -27,11 +27,14 @@ function nameTag(T, peer) {
     const w=Math.min(360,pen.measureText(peer.name).width/2+43);
     pen.fillStyle='#02111efa';
     pen.fillRect(384-w,147,w*2,71);
-    pen.fillStyle=tint;
+    pen.fillStyle=accent;
     pen.fillRect(384-w,147,w*2,5);
     pen.beginPath(); pen.moveTo(368,218);pen.lineTo(400,218);pen.lineTo(384,237);pen.fill();
     pen.fillText(peer.name,384,184,655);
-    if (text) {
+    if (symbol) {
+      pen.font='107px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+      pen.fillText(text,384,78);
+    } else if (text) {
       pen.font='600 39px Barlow, sans-serif';
       const chars=Array.from(text), lines=[''];
       for (const char of chars) {
@@ -67,8 +70,10 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
   function pose(peer) {
     if (!peer.pose) return;
     let rig=rigs.get(peer.id);
+    if (rig && rig.peer!==peer) {remove(peer.id);rig=null;}
     if (!rig) {
-      const body=makePerson(T,[4,0,5,1,9,3][peer.id],{pedestrian:true});
+      const body=makePerson(T,peer.look);
+      body.root.userData.look=peer.look;
       const label=nameTag(T,peer);
       body.root.name='Player · '+peer.name;
       body.root.add(label.tag);
@@ -93,9 +98,7 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
     scene.remove(rig.body.root);
     rig.sync.dispose();
     rig.label.dispose();
-    // The clothing material and contact shadow belong to the entire crowd.
-    const skin=rig.body.root.children.find(obj=>obj.isSkinnedMesh);
-    skin.geometry.dispose();skin.skeleton.dispose();
+    rig.body.dispose();
     rigs.delete(id);
     if (rig.machine) assignMachines();
   }
@@ -107,7 +110,17 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
     rig.until=performance.now()+6200;
   }
 
+  function emote(id,gesture) {
+    const rig=rigs.get(id);
+    if (!rig) return;
+    rig.gesture=gesture?.kind || '';
+    rig.started=performance.now();
+    rig.label.paint(gesture?.icon || '',!!gesture);
+    rig.until=gesture ? rig.started+duration : 0;
+  }
+
   function update(dt,player,reduced) {
+    const now=performance.now();
     const k=-Math.expm1(-dt*15);
     for (const rig of rigs.values()) {
       const {body,goal,label}=rig, root=body.root, p=root.position;
@@ -126,7 +139,10 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       root.visible=range>.38;
       const walking=speed>.16;
       rig.phase+=dt*(walking ? Math.min(2.15,.85+speed*.41) : 1);
+      const progress=(now-rig.started)/duration;
+      if (progress>=1) rig.gesture='';
       body.animate(dt,{
+        gesture:rig.gesture || '',progress:rig.gesture ? (reduced ? .4 : progress) : 0,
         mode:rig.machine ? 'play' : walking ? 'walk' : 'idle',
         phase:reduced ? 0 : rig.phase, move:Math.min(1,speed/1.4)
       });
@@ -134,9 +150,9 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       const size=Math.max(.115,96/(innerHeight*.755),96*.98/innerWidth);
       const h=Math.min(1.85, Math.max(.25,range*size));
       label.tag.scale.set(h*3.2,h,1);
-      if (rig.until && performance.now()>rig.until) { label.paint(); rig.until=0; }
+      if (rig.until && now>rig.until) { label.paint(); rig.until=0; }
       rig.sync();
     }
   }
-  return {pose,remove,chat,update,clear(){for (const id of rigs.keys()) remove(id);}};
+  return {pose,remove,chat,emote,update,clear(){for (const id of rigs.keys()) remove(id);}};
 }

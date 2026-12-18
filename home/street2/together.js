@@ -1,68 +1,86 @@
-import { roomLink } from './room-link.js?v=link';
-import { tints, visitors } from './visitors.js?v=link';
+import { roomLink } from './room-link.js?v=public';
+import { visitors } from './visitors.js?v=public';
+import { cast, emotes, tint, portraitStage } from './cast.js?v=public';
 import { machines } from '../street/arcade-lineup.js?v=centre';
 import { insideRetreat } from '../street/quiet-room.js?v=cinema';
 
-const $ = selector => document.querySelector(selector);
-const format = code => code.match(/.{4}/g).join('-');
-const normalize = code => code.toUpperCase().replace(/[\s-]/g,'');
+const $=selector=>document.querySelector(selector);
+const profileKey='jedin.quay.character.v2';
+const muteKey='jedin.quay.mute';
+const validName=name=>/^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) && /[\p{L}\p{N}]/u.test(name);
 
-export function createTogether(T, scene, crowd, cabinets, theatre, player, controls) {
-  const button=$('.together'), dialog=$('.radio'), lobby=$('.radio-lobby'), live=$('.radio-live');
-  const nickname=$('#radio-name'), codeField=$('#radio-code'), text=$('#radio-text');
-  const title=$('#radio-title'), toast=$('.radio-toast'), log=$('.radio-log');
-  const invite=$('.radio-invite strong'), copy=$('.radio-copy'), error=$('.radio-error');
-  const gameView=$('.linked-game'), gameChat=$('.game-radio');
-  const avatars=visitors(T,scene,crowd,cabinets,theatre);
-  const places=new Map();
-  let me, room, cabinet=-1, toastTimer, copyTimer, waiting=false, locked=false;
+export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
+  const button=$('.together'),dialog=$('.radio'),live=$('.radio-live');
+  const wardrobe=$('.wardrobe'),grid=$('.gesture-grid'),pick=$('.pick-look'),quick=$('.gesture-key');
+  const nickname=$('#radio-name'),text=$('#radio-text'),title=$('#radio-title');
+  const toast=$('.radio-toast'),log=$('.radio-log'),error=$('.radio-error');
+  const gameView=$('.linked-game'),gameChat=$('.game-radio'),self=$('.my-emote');
+  const avatars=visitors(T,scene,crowd,cabinets,theatre),stage=portraitStage(T);
+  const places=new Map(),muted=new Set();
+  const look=Math.floor(Math.random()*cast.length);
+  const profile={look,name:cast[look][0]+' '+(100+Math.floor(Math.random()*900))};
+  let me,joined=false,cabinet=-1,toastTimer,locked=false,selected=look,silent=false;
+  let panel='',lastEmote=-Infinity;
+  try {
+    const saved=JSON.parse(localStorage.getItem(profileKey));
+    if (saved && Number.isInteger(saved.look) && cast[saved.look] && validName(saved.name)) {
+      profile.name=saved.name;profile.look=saved.look;
+    }
+    silent=localStorage.getItem(muteKey)==='yes';
+    sessionStorage.removeItem('jedin.quay.room.v1');
+  } catch {}
+  if (location.hash.startsWith('#room=')) history.replaceState(history.state,'',location.pathname+location.search);
 
   function report(message='') {
     error.textContent=message;
     error.hidden=!message;
   }
-  function busy(value) {
-    waiting=value;
-    for (const field of lobby.elements) field.disabled=value;
-    report(value ? 'Connecting…' : '');
-  }
-  function promptInvite(code) {
-    codeField.value=code ? format(code) : '';
-    $('.radio-create').hidden=!!code;
-    $('.other-room').hidden=!code;
-    title.textContent=code ? 'Join a friend' : 'Play together';
-  }
-  function open() {
-    if (dialog.open || !controls.canOpen()) return;
-    locked=!!document.pointerLockElement;
-    if (locked) document.exitPointerLock();
-    controls.resetInput();
-    toast.hidden=true;
-    button.classList.remove('new-post');
-    gameChat.classList.remove('new-post');
-    dialog.showModal();
-    if (me) {
+  function show(which='chat') {
+    if (!controls.canOpen()) return;
+    if (!dialog.open) {
+      locked=!!document.pointerLockElement;
+      if (locked) document.exitPointerLock();
+      controls.resetInput();
+    }
+    stage.stop();
+    self.hidden=toast.hidden=true;
+    report();
+    panel=which;
+    wardrobe.hidden=which!=='look';
+    live.hidden=which!=='chat';
+    grid.hidden=which!=='emotes';
+    title.textContent=which==='look' ? 'Character' : which==='emotes' ? 'Emotes' : 'Lobby chat';
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop=0;
+    if (which==='look') {
+      nickname.value=profile.name;
+      select(profile.look);
+      $('.look-next').focus({preventScroll:true});
+    } else if (which==='emotes') {
+      grid.firstElementChild.focus({preventScroll:true});
+    } else {
+      button.classList.remove('new-post');
+      gameChat.classList.remove('new-post');
+      roster();
       log.scrollTop=log.scrollHeight;
       if (!text.disabled) text.focus({preventScroll:true});
-    } else nickname.focus({preventScroll:true});
+    }
   }
   function close() {
-    if (waiting) link.leave();
-    if (!me && location.hash.startsWith('#room=')) {
-      history.replaceState(history.state,'',location.pathname+location.search);
-      promptInvite('');
-    }
+    if (panel==='look') stage.stop();
+    panel='';
     dialog.close();
     controls.resetInput();
     if (gameView.open) gameView.querySelector('iframe')?.focus();
     else if (locked && controls.canOpen()) controls.requestLook();
-    else button.blur();
+    else document.activeElement?.blur();
     locked=false;
   }
   function line(peer,message,notify=true) {
     const row=document.createElement('p');
     if (peer) {
-      row.style.setProperty('--tint',tints[peer.id]);
+      row.dataset.sender=peer.id;
+      row.style.setProperty('--tint',tint(peer));
       const name=document.createElement('b');
       name.textContent=peer.id===me.id ? 'You' : peer.name;
       row.append(name);
@@ -73,7 +91,7 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     log.scrollTop=log.scrollHeight;
     if (!notify || dialog.open) return;
     toast.replaceChildren(row.cloneNode(true));
-    toast.style.setProperty('--tint',tints[peer?.id] || tints[0]);
+    toast.style.setProperty('--tint',peer ? tint(peer) : '#7ff7e9');
     toast.hidden=false;
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>toast.hidden=true,6800);
@@ -92,85 +110,84 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     if (Math.abs(p.x)>24) return p.x>0 ? 'East tunnel' : 'West tunnel';
     return 'Street';
   }
+
+  function silence(peer) {
+    avatars.emote(peer.id,null);
+    if (toast.firstChild?.dataset.sender===String(peer.id)) toast.hidden=true;
+    for (const row of [...log.children]) if (row.dataset.sender===String(peer.id)) row.remove();
+  }
+
   function roster() {
     const list=$('.radio-roster');
-    list.replaceChildren();
-    places.clear();
+    list.replaceChildren();places.clear();
+    const count=link.peers.size+1;
+    button.querySelector('span').textContent=link.connected ? 'Chat · '+count : 'Chat';
+    $('.mute-all').textContent=silent ? 'Unmute all' : 'Mute all';
+    $('.mute-all').setAttribute('aria-pressed',String(silent));
+    if (panel==='chat') report(link.connected ? '' : 'Connecting to the public lobby…');
+    if (!me) return;
     for (const peer of [me,...link.peers.values()]) {
-      const item=document.createElement('li');
-      item.style.setProperty('--tint',tints[peer.id]);
-      const name=document.createElement('b');
+      const item=document.createElement('li'),name=document.createElement('b');
+      item.style.setProperty('--tint',tint(peer));
       name.textContent=peer.name;
       const place=peer===me ? 'You' : locationOf(peer.pose);
       places.set(peer.id,place);
       item.append(name,document.createTextNode(place));
+      if (peer!==me) {
+        const mute=document.createElement('button');
+        mute.type='button';
+        const off=muted.has(peer.id);
+        mute.textContent=off ? 'Unmute' : 'Mute';
+        mute.disabled=silent;
+        mute.setAttribute('aria-label',mute.textContent+' '+peer.name);
+        mute.addEventListener('click',()=>{
+          if (off) muted.delete(peer.id);
+          else {muted.add(peer.id);silence(peer);}
+          roster();
+        });
+        item.append(mute);
+      }
       list.append(item);
     }
-    status(link.connected);
   }
+
   function status(online) {
-    const count=link.peers.size+1;
-    button.querySelector('span').textContent=online ? 'Chat · '+count : 'Reconnecting…';
     button.classList.toggle('online',online);
     $('.radio-compose button').disabled=text.disabled=!online;
-    copy.disabled=!online;
-    report(online ? '' : 'Connection lost. Reconnecting…');
+    if (!online) {avatars.clear();link.peers.clear();}
+    roster();
   }
-  function clearRoom(message) {
-    clearTimeout(copyTimer);
-    copy.textContent='Copy invite link';
-    const active=!!me;
-    me=room=null;
-    avatars.clear();
-    log.replaceChildren();
-    toast.hidden=true;
-    live.hidden=true;
-    lobby.hidden=false;
-    text.value='';
-    button.classList.remove('online','new-post');
-    gameChat.classList.remove('new-post');
-    button.querySelector('span').textContent='Play together';
-    button.querySelector('kbd').hidden=true;
-    busy(false);
-    if (active) promptInvite('');
-    if (message) { report(message); open(); }
+
+  function acceptProfile(peer) {
+    me=peer;
+    Object.assign(profile,{look:peer.look,name:peer.name});
   }
+
   const link=roomLink({
-    welcome(self, code, returning) {
+    welcome(self) {
       const first=!me;
-      me=self;
-      room=code;
-      if (location.hash.startsWith('#room=')) history.replaceState(history.state,'',location.pathname+location.search);
-      busy(false);
-      title.textContent='Room chat';
-      invite.textContent=format(code);
-      nickname.value=self.name;
-      lobby.hidden=true;
-      live.hidden=false;
-      button.querySelector('kbd').hidden=false;
+      acceptProfile(self);
       avatars.clear();
       for (const peer of link.peers.values()) avatars.pose(peer);
-      roster();
-      if (first) controls.enter(self.id);
+      if (first && cabinet<0) controls.arrive([...link.peers.values()]);
       link.position(player,cabinet,true);
-      if (first) {
-        line(null,link.peers.size ? 'You’re in. Press T or tap Chat to talk.' :
-          'You’re first here. Share the invite link or room code to meet up.',false);
-      } else line(null,'Back online.');
-      if (first && !returning && link.peers.size) close();
-      else if (dialog.open) {
-        if (matchMedia('(pointer: coarse)').matches || !link.peers.size) copy.focus({preventScroll:true});
-        else text.focus({preventScroll:true});
-      }
+      status(true);
+      line(null,first ? 'Public chat · Everyone here can read your messages. Keep personal details private.' : 'Back online.',false);
     },
     arrive(peer) {
-      roster();
-      line(null,peer.name+' joined the room.');
+      avatars.pose(peer);roster();
+      if (!silent && link.peers.size<12) line(null,peer.name+' joined the lobby.',link.peers.size<=3);
     },
     depart(peer) {
       avatars.remove(peer.id);
+      if (!silent && !muted.has(peer.id) && link.peers.size<12) line(null,peer.name+' left.',false);
+      muted.delete(peer.id);
       roster();
-      line(null,peer.name+' left the room.');
+    },
+    profile(peer) {
+      if (peer.id===me.id) acceptProfile(peer);
+      else avatars.pose(peer);
+      roster();
     },
     pose(peer) {
       avatars.pose(peer);
@@ -178,54 +195,111 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     },
     chat(id,message) {
       const peer=id===me.id ? me : link.peers.get(id);
-      if (!peer) return;
+      if (!peer || (id!==me.id && (silent || muted.has(id)))) return;
       line(peer,message,id!==me.id);
       avatars.chat(id,message);
     },
-    connection:status, leave:clearRoom, notice:message=>line(null,message)
+    emote(id,kind) {
+      const peer=id===me.id ? me : link.peers.get(id);
+      const motion=emotes.find(item=>item.kind===kind);
+      if (!peer || !motion || (id!==me.id && (silent || muted.has(id)))) return;
+      if (id===me.id) {
+        if (!dialog.open) {
+          self.hidden=false;
+          self.querySelector('strong').textContent=motion.icon+' '+motion.label;
+          stage.show($('.self-stage'),me.look,kind,()=>self.hidden=true);
+        }
+      } else avatars.emote(id,motion);
+      line(peer,motion.icon+' '+(peer===me ? motion.label : motion.caption),false);
+    },
+    connection:status,notice:message=>line(null,message)
   });
 
-  button.addEventListener('click',open);
-  gameChat.addEventListener('click',open);
+  function join() {
+    if (joined) return;
+    joined=true;
+    pick.hidden=true;
+    quick.hidden=button.hidden=false;
+    status(false);
+    link.join(profile);
+  }
+
+  function select(index) {
+    selected=(index+cast.length)%cast.length;
+    const [name,color]=cast[selected];
+    wardrobe.style.setProperty('--tint',color);
+    $('.look-info strong').textContent=name;
+    $('.look-info span').textContent=String(selected+1).padStart(2,'0')+' / '+cast.length;
+    [...$('.look-strip').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
+    stage.show($('.look-model'),selected);
+  }
+
+  cast.forEach(([name,color],i)=>{
+    const option=document.createElement('button');
+    option.type='button';option.title=name;
+    option.setAttribute('aria-label',name);
+    option.style.setProperty('--swatch',color);
+    option.addEventListener('click',()=>select(i));
+    $('.look-strip').append(option);
+  });
+  $('.look-prev').addEventListener('click',()=>select(selected-1));
+  $('.look-next').addEventListener('click',()=>select(selected+1));
+  wardrobe.addEventListener('submit',event=>{
+    event.preventDefault();
+    const name=nickname.value.trim().replace(/\s+/gu,' ');
+    if (!validName(name)) {report('Choose a nickname with up to 16 letters or numbers.');nickname.focus();return;}
+    if ([...link.peers.values()].some(p=>p.name.toLowerCase()===name.toLowerCase())) {
+      report('That nickname is taken. Try another.');nickname.focus();return;
+    }
+    Object.assign(profile,{name,look:selected});
+    try {localStorage.setItem(profileKey,JSON.stringify(profile));} catch {}
+    if (joined) link.change();
+    pick.querySelector('span').textContent='Character · '+cast[selected][0];
+    close();
+  });
+
+  function emote(index) {
+    const now=performance.now();
+    if (!link.connected) {line(null,'Connecting to the public lobby…');return;}
+    if (now-lastEmote<1350 || !emotes[index]) return;
+    if (dialog.open) close();
+    lastEmote=now;
+    link.emote(emotes[index].kind);
+  }
+  emotes.forEach(({label,icon},i)=>{
+    const action=document.createElement('button');
+    action.type='button';action.setAttribute('aria-label',label);
+    const symbol=document.createElement('span'),key=document.createElement('kbd');
+    symbol.textContent=icon;key.textContent=i+1;
+    action.append(symbol,label,key);
+    action.addEventListener('click',()=>emote(i));
+    grid.append(action);
+  });
+  dialog.addEventListener('keydown',event=>{
+    if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (panel==='look' && event.target!==nickname && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+      event.preventDefault();select(selected+(event.key==='ArrowLeft' ? -1 : 1));
+    } else if (panel==='emotes' && /^[1-6]$/.test(event.key)) {
+      event.preventDefault();emote(+event.key-1);
+    }
+  });
+  button.addEventListener('click',()=>show());
+  gameChat.addEventListener('click',()=>show());
+  for (const btn of [pick,$('.edit-look')]) btn.addEventListener('click',()=>show('look'));
+  for (const btn of [quick,$('.chat-emotes')]) btn.addEventListener('click',()=>show('emotes'));
   $('.radio-close').addEventListener('click',close);
   $('.radio-resume').addEventListener('click',close);
-  $('.radio-leave').addEventListener('click',()=>{ link.leave(); close(); });
-  $('.other-room').addEventListener('click',()=>{promptInvite('');report();nickname.focus();});
+  $('.mute-all').addEventListener('click',()=>{
+    silent=!silent;
+    try {localStorage.setItem(muteKey,silent?'yes':'no');} catch {}
+    if (silent) for (const peer of link.peers.values()) silence(peer);
+    roster();line(null,silent ? 'Other players’ messages and emotes are muted.' : 'Lobby messages and emotes are on.',false);
+  });
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{
     if (event.target!==dialog) return;
     const b=dialog.getBoundingClientRect();
     if (event.clientX<b.left || event.clientX>b.right || event.clientY<b.top || event.clientY>b.bottom) close();
-  });
-  lobby.addEventListener('submit',event=>{
-    event.preventDefault();
-    if (waiting) return;
-    const name=nickname.value.trim();
-    if (!name) {report('Choose a nickname.');nickname.focus();return;}
-    const join=event.submitter?.value==='join' || !$('.other-room').hidden;
-    const code=join ? normalize(codeField.value) : '';
-    if (join && !/^[A-HJ-NP-Z2-9]{12}$/.test(code)) {
-      report('Enter the 12 letters and numbers from the invite.');
-      codeField.focus();return;
-    }
-    busy(true);
-    link.connect(name,code);
-  });
-  codeField.addEventListener('keydown',event=>{
-    if (event.key==='Enter' && !event.isComposing) {event.preventDefault();lobby.requestSubmit($('.radio-join'));}
-  });
-  copy.addEventListener('click',async()=>{
-    const url=location.origin+location.pathname+'#room='+room;
-    try {
-      await navigator.clipboard.writeText(url);
-      copy.textContent='Link copied!';
-      clearTimeout(copyTimer);
-      copyTimer=setTimeout(()=>copy.textContent='Copy invite link',2200);
-    } catch {
-      const selection=window.getSelection();
-      selection.selectAllChildren(invite);
-      report('Copy the selected code to invite a friend.');
-    }
   });
   $('.radio-compose').addEventListener('submit',event=>{
     event.preventDefault();
@@ -234,20 +308,9 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     text.focus({preventScroll:true});
   });
 
-  function loadInvite() {
-    if (!location.hash.startsWith('#room=') || me) return false;
-    const code=normalize(location.hash.slice(6));
-    if (/^[A-HJ-NP-Z2-9]{12}$/.test(code)) promptInvite(code);
-    else report('Incomplete invite. Ask for the 12-character code.');
-    open();
-    return true;
-  }
-  window.addEventListener('hashchange',loadInvite);
-  button.disabled=false;
-  if (!loadInvite()) link.restore();
+  pick.disabled=false;
 
-  // Keep the WebSocket and scene alive while a standalone game runs. No
-  // room information goes into the game frame or its URL.
+  // The game stays in an iframe, keeping the lobby and chat connected.
   function play(game) {
     cabinet=machines.indexOf(game);
     link.position(player,cabinet,true);
@@ -260,7 +323,7 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     frame.allowFullscreen=true;
     frame.src=game.url;
     $('.game-screen').replaceChildren(frame);
-    gameView.append(toast);
+    gameView.append(toast,self);
     gameView.showModal();
     frame.focus();
   }
@@ -270,7 +333,7 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
     cabinet=-1;
     gameView.close();
     $('.game-screen').replaceChildren();
-    $('.experience').append(toast);
+    $('.experience').append(toast,self);
     $('.radio-resume').textContent='Back to street →';
     controls.finish(game);
     link.position(player,-1,true);
@@ -278,12 +341,12 @@ export function createTogether(T, scene, crowd, cabinets, theatre, player, contr
   $('.end-game').addEventListener('click',back);
   gameView.addEventListener('cancel',event=>{event.preventDefault();back();});
   return {
-    get active(){return !!me;},
+    get active(){return joined;},
     get open(){return dialog.open;},
-    show:open, play,
-    disable() {link.leave();dialog.close();button.disabled=true;},
+    show,join,play,emote,
+    disable() {link.stop();avatars.clear();stage.stop();dialog.close();pick.hidden=button.hidden=quick.hidden=true;},
     update(dt,reduced) {
-      if (!me) return;
+      if (!me || !link.connected) return;
       link.position(player,cabinet);
       avatars.update(dt,player,reduced);
     }

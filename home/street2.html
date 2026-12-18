@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="./street/street.css?v=regatta">
   <link rel="stylesheet" href="./street/cinema.css">
   <link rel="stylesheet" href="./street2/district.css?v=loop">
-  <link rel="stylesheet" href="./street2/together.css?v=link">
-  <script type="module" src="./street2/main.js?v=link"></script>
+  <link rel="stylesheet" href="./street2/together.css?v=public">
+  <script type="module" src="./street2/main.js?v=public"></script>
 </head>
 <body>
   <main class="experience">
@@ -18,10 +18,20 @@
     <header class="topbar">
       <a href="/home" class="wordmark">JEDIN<span>.</span></a>
       <div class="top-actions">
-        <button type="button" class="together" aria-haspopup="dialog" disabled>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20v-2c0-5.5 14-5.5 14 0v2M16 4a3.5 3.5 0 0 1 0 7m2 3c2.6.6 4 2 4 4v2"/></svg>
-          <span>Play together</span><kbd hidden>T</kbd>
+        <div class="social-tools">
+        <button class="pick-look" type="button" aria-haspopup="dialog" disabled>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 6 0 0 1 16 0v3Z"/></svg>
+          <span>Choose character</span>
         </button>
+        <button type="button" class="gesture-key" aria-label="Emotes" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 6 8 0M9 9v1m6-1v1"/></svg>
+          <span>Emotes</span><kbd>G</kbd>
+        </button>
+        <button type="button" class="together" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20v-2c0-5.5 14-5.5 14 0v2M16 4a3.5 3.5 0 0 1 0 7m2 3c2.6.6 4 2 4 4v2"/></svg>
+          <span>Chat</span><kbd>T</kbd>
+        </button>
+        </div>
         <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">Sound off</button>
         <button type="button" class="cinema-link" aria-label="Sleepy Cinema"><span>Sleepy </span>Cinema</button>
         <button type="button" class="browse">Game library</button>
@@ -44,9 +54,9 @@
     <div class="touch" role="group" aria-label="Movement joystick" hidden><span class="stick-cap"></span></div>
     <section class="intro" aria-labelledby="street-title">
       <div class="intro-copy">
-        <p class="location"><i></i> NEON QUAY <span> / </span> 02:14 AM</p>
+        <p class="location"><i></i> NEON QUAY <span> / </span> PUBLIC LOBBY</p>
         <h1 id="street-title">Arcade Street <em>II</em></h1>
-        <p class="instructions">Pick a machine. If someone’s playing, ask them to move.</p>
+        <p class="instructions">Meet other players, chat and pick a machine.</p>
         <div class="routes">
           <button type="button" class="start" disabled>Loading district…</button>
           <button type="button" class="jump" disabled>Go to arcade</button>
@@ -60,45 +70,47 @@
       <header>
         <button class="end-game" type="button">← Back to street</button>
         <strong></strong>
-        <button type="button" class="game-radio">Room chat</button>
+        <button type="button" class="game-radio">Lobby chat</button>
         <a class="pop-game" target="_blank" rel="noopener">Open separately ↗</a>
       </header>
       <div class="game-screen"></div>
     </dialog>
+    <aside class="my-emote" hidden aria-live="polite">
+      <div class="self-stage"></div><strong></strong>
+    </aside>
     <dialog class="radio" aria-labelledby="radio-title">
       <header>
-        <div><div class="radio-label"><i></i> NEON QUAY <span>/</span> PRIVATE ROOM</div>
-        <h2 id="radio-title">Play together</h2></div>
+        <div><div class="radio-label"><i></i> NEON QUAY <span>/</span> PUBLIC LOBBY</div>
+        <h2 id="radio-title">Lobby chat</h2></div>
         <button type="button" class="radio-close" aria-label="Close panel">×</button>
       </header>
-      <form class="radio-lobby" autocomplete="off">
-        <label for="radio-name">Your nickname</label>
-        <input id="radio-name" placeholder="Choose a nickname" maxlength="16" required autocapitalize="words" spellcheck="false">
-        <div class="radio-create">
-          <button type="submit" class="radio-primary" value="new">Create private room <span>→</span></button>
-          <p>Invite up to five friends. Only share the link or code with people you trust.</p>
-          <div class="radio-divider">or join a room</div>
+      <form class="wardrobe" autocomplete="off" hidden>
+        <div class="look-stage">
+          <button type="button" class="look-prev" aria-label="Previous character">‹</button>
+          <div class="look-model"></div>
+          <button type="button" class="look-next" aria-label="Next character">›</button>
+          <div class="look-info" aria-live="polite"><strong></strong><span></span></div>
         </div>
-        <label for="radio-code">Room code</label>
-        <div class="radio-row">
-          <input id="radio-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" autocapitalize="characters" spellcheck="false">
-          <button type="submit" class="radio-join" value="join">Join room</button>
-        </div>
-        <button class="other-room" type="button" hidden>Create a room instead</button>
+        <div class="look-strip" role="group" aria-label="Characters"></div>
+        <label for="radio-name">Public nickname</label>
+        <input id="radio-name" maxlength="16" required spellcheck="false" placeholder="Choose a nickname" aria-describedby="lobby-privacy">
+        <p id="lobby-privacy">Everyone can see your nickname. Don’t use your real name.</p>
+        <button type="submit" class="radio-primary">Save character →</button>
       </form>
+      <div class="gesture-grid" hidden></div>
       <section class="radio-live" hidden>
-        <div class="radio-invite">
-          <div><span>ROOM CODE</span><strong></strong></div>
-          <button type="button" class="radio-copy">Copy invite link</button>
+        <div class="lobby-tools">
+          <button type="button" class="edit-look">Edit character</button>
+          <button type="button" class="mute-all" aria-pressed="false">Mute all</button>
         </div>
-        <ul class="radio-roster" aria-label="Players in this room"></ul>
-        <div class="radio-log" role="log" aria-label="Room chat" aria-live="polite"></div>
+        <ul class="radio-roster" aria-label="Players in the lobby"></ul>
+        <div class="radio-log" role="log" aria-label="Lobby chat" aria-live="polite"></div>
         <form class="radio-row radio-compose" autocomplete="off">
-          <input id="radio-text" placeholder="Message the room…" aria-label="Message the room" maxlength="180" enterkeyhint="send" required>
+          <input id="radio-text" placeholder="Message everyone…" aria-label="Message everyone" maxlength="180" enterkeyhint="send" required>
           <button class="radio-primary" type="submit">Send</button>
         </form>
         <footer>
-          <button type="button" class="radio-leave">Leave room</button>
+          <button type="button" class="chat-emotes">Emotes</button>
           <button type="button" class="radio-resume">Back to street →</button>
         </footer>
       </section>

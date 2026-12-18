@@ -1,12 +1,11 @@
-// The room code is a bearer invite. Keep it out of URLs sent to the server.
-// Only an explicit create/join (or a reload of that tab) starts a connection.
+// One public street. The socket starts on entering the district, not on
+// page load. A fresh per-page token keeps other tabs independent.
 export function roomLink(events) {
-  const savedKey = 'jedin.quay.room.v1';
-  const local = ['localhost','127.0.0.1'].includes(location.hostname);
-  const endpoint = local ? 'ws://127.0.0.1:8974/api/neon-room' : 'wss://jedin.space/api/neon-room';
-  let identity, socket, deadline, retry, heartbeat, attempt=0, lastPong=0;
-  let ready=false, sleeping=false, lastSent=-Infinity, previous='';
-  const peers = new Map();
+  const local=['localhost','127.0.0.1'].includes(location.hostname);
+  const endpoint=local ? 'ws://127.0.0.1:8974/api/neon-room' : 'wss://jedin.space/api/neon-room';
+  const peers=new Map();
+  let profile,token,socket,deadline,retry,heartbeat,attempt=0,lastPong=0;
+  let ready=false,sleeping=false,lastSent=-Infinity,previous='';
 
   function send(data) {
     if (!ready || socket?.readyState!==WebSocket.OPEN) return false;
@@ -24,45 +23,31 @@ export function roomLink(events) {
     if (old) old.close(1000);
   }
 
-  function leave(error='') {
-    detach();
-    attempt=0;
-    peers.clear();
-    identity=null;
-    try { sessionStorage.removeItem(savedKey); } catch {}
-    events.leave(error);
-  }
-
   function retryLater() {
     detach();
-    if (!identity) return leave('Could not connect. Check your connection and try again.');
+    if (!profile || sleeping) return;
     events.connection(false);
-    retry=setTimeout(resume, Math.min(12000, 700*2**attempt++));
+    retry=setTimeout(connect,Math.min(16000,800*2**attempt++)+Math.random()*500);
   }
 
-  function connect(name, code, token=crypto.randomUUID()) {
+  function connect() {
+    if (!profile || sleeping) return;
     detach();
-    const action = identity ? 'back.'+code : code ? 'join.'+code : 'new';
     let ws;
-    try { ws=socket=new WebSocket(endpoint, ['neon-v1',action]); }
+    try { ws=socket=new WebSocket(endpoint,'quay-public-v2'); }
     catch { retryLater(); return; }
     deadline=setTimeout(retryLater,12000);
     ws.onopen=()=>{
-      if (socket===ws) ws.send(JSON.stringify({t:'hello',name,token}));
+      if (socket===ws) ws.send(JSON.stringify({t:'hello',...profile,token}));
     };
     ws.onmessage=event=>{
       if (socket!==ws) return;
       if (event.data==='pong') { lastPong=Date.now(); return; }
       const data=JSON.parse(event.data);
-      if (data.t==='error') return leave(data.text);
       if (data.t==='welcome') {
         clearTimeout(deadline);
-        const returning=!!identity;
-        const me=data.me;
-        identity={name:me.name, token, code:data.code};
-        try { sessionStorage.setItem(savedKey, JSON.stringify(identity)); } catch {}
-        ready=true; attempt=0; lastPong=Date.now();
-        lastSent=-Infinity; previous='';
+        ready=true;attempt=0;lastPong=Date.now();
+        lastSent=-Infinity;previous='';
         peers.clear();
         for (const peer of data.peers) peers.set(peer.id,peer);
         heartbeat=setInterval(()=>{
@@ -70,13 +55,16 @@ export function roomLink(events) {
           if (Date.now()-lastPong>55000) return retryLater();
           if (ws.readyState===WebSocket.OPEN) ws.send('ping');
         },20000);
-        events.welcome(me,data.code,returning);
+        events.welcome(data.me);
         return;
       }
       if (!ready) return;
       if (data.t==='arrive') {
         peers.set(data.peer.id,data.peer);
         events.arrive(data.peer);
+      } else if (data.t==='profile') {
+        if (peers.has(data.peer.id)) peers.set(data.peer.id,data.peer);
+        events.profile(data.peer);
       } else if (data.t==='depart') {
         const peer=peers.get(data.id);
         peers.delete(data.id);
@@ -85,23 +73,18 @@ export function roomLink(events) {
         const peer=peers.get(data.id);
         if (peer) { peer.pose=data.pose; events.pose(peer); }
       } else if (data.t==='chat') events.chat(data.id,data.text);
+      else if (data.t==='emote') events.emote(data.id,data.kind);
       else if (data.t==='notice') events.notice(data.text);
     };
     ws.onclose=event=>{
       if (socket!==ws) return;
-      if (event.code===4002) leave('This player reconnected in another tab.');
-      else if (event.code===4003) leave('Too many updates. Join again when ready.');
-      else retryLater();
+      if (event.code===4002) token=crypto.randomUUID();
+      retryLater();
     };
   }
 
-  function resume() {
-    if (!identity || sleeping) return;
-    connect(identity.name,identity.code,identity.token);
-  }
-
   window.addEventListener('offline',()=>{ if (ready) retryLater(); });
-  window.addEventListener('online',()=>{ if (!ready) resume(); });
+  window.addEventListener('online',()=>{ if (!ready) connect(); });
   document.addEventListener('visibilitychange',()=>{
     if (!document.hidden && ready && Date.now()-lastPong>55000) {
       if (socket.readyState===WebSocket.OPEN) {
@@ -111,27 +94,30 @@ export function roomLink(events) {
     }
   });
   window.addEventListener('pagehide',()=>{ sleeping=true; detach(); });
-  window.addEventListener('pageshow',event=>{ sleeping=false; if(event.persisted) resume(); });
+  window.addEventListener('pageshow',event=>{ sleeping=false; if(event.persisted) connect(); });
 
   return {
-    peers, connect, leave,
-    get connected(){ return ready; },
-    restore() {
-      if (performance.getEntriesByType('navigation')[0]?.type!=='reload') return;
-      try { identity=JSON.parse(sessionStorage.getItem(savedKey)); } catch {}
-      if (identity?.code && identity.token && identity.name) resume();
-      else identity=null;
+    peers,
+    get connected(){return ready;},
+    join(selection){
+      if (profile) return;
+      profile=selection;
+      token=crypto.randomUUID();
+      connect();
     },
+    stop(){profile=null;detach();peers.clear();},
+    change(){send({t:'profile',...profile});},
     chat:text=>send({t:'chat',text}),
+    emote:kind=>send({t:'emote',kind}),
     position(player,cabinet,force=false) {
       if (!ready || socket.bufferedAmount>8192) return;
       const now=performance.now();
       if (!force && now-lastSent<82) return;
       const round=n=>Math.round(n*1000)/1000;
-      const x=round(player.x), z=round(player.z), yaw=round(player.yaw%(2*Math.PI));
+      const x=round(player.x),z=round(player.z),yaw=round(player.yaw%(2*Math.PI));
       const key=x+':'+z+':'+yaw+':'+cabinet;
       if (key===previous && !force) return;
-      if (send({t:'pose',x,z,yaw,cabinet})) { previous=key; lastSent=now; }
+      if (send({t:'pose',x,z,yaw,cabinet})) {previous=key; lastSent=now;}
     }
   };
 }

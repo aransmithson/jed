@@ -4,8 +4,8 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=link';
-import { createTogether } from './together.js?v=link';
+import { buildStreet } from './world.js?v=public';
+import { createTogether } from './together.js?v=public';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
 import { makeAmbience } from './ambience.js?v=through';
@@ -291,7 +291,7 @@ function guide() {
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
     : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
     : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
-    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap Chat to see where everyone is.' : 'Press T to see where everyone is.') : 'Relax to the left · Arcade ahead · Cinema to the right')
+    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap the smiley to send an emote.' : 'T to chat · G for emotes · E to interact') : 'Relax to the left · Arcade ahead · Cinema to the right')
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;
   const waiting = target?.name && !runtime.crowd.canAsk(target);
@@ -333,24 +333,44 @@ function requestLook() {
   try { runtime.canvas.requestPointerLock()?.catch(() => {}); } catch { /* Drag is always available. */ }
 }
 
-function enterStreet(arcade, grabMouse=true) {
+function enterStreet(arcade) {
   if(!runtime)return;
   if(arcade) Object.assign(player, {x:-2.30,z:.31,yaw:-.44,pitch:-.085});
   else player.pitch=.05;
   state='walk'; money.hidden=false; intro.hidden=true;
+  together.join();
   walking(true);
-  if (grabMouse) requestLook();
+  requestLook();
 }
 
-function meetUp(slot) {
-  const atStart=player.x===streetStart.x && player.z===streetStart.z;
-  if (state!=='intro' && !(state==='walk' && atStart)) return;
-  // The first pair arrive facing one another on the promenade, not stacked
-  // inside the same first-person camera. Players already walking stay put.
-  const x=[-1.55,1.55,-3,3,-4.45,4.45][slot];
-  Object.assign(player,{x,z:12.94,yaw:Math.sign(x)*1.49});
-  enterStreet(false,false);
-  player.pitch=-.17;
+function arrive(peers) {
+  // Only resolve an occupied spawn. Never pull someone back if they've
+  // already started walking while their connection was opening.
+  if (state!=='walk') return;
+  const free=(x,z)=>!peers.some(({pose:p})=>p && p.cabinet<0 && Math.hypot(p.x-x,p.z-z)<.86);
+  // Other clients can still be waiting for their first position packet
+  // when several people load at once. Reserve a spot for each of them.
+  let pending=peers.filter(p=>!p.pose).length;
+  if (free(player.x,player.z)) {
+    if (!pending) return;
+    pending--;
+  }
+  if (player.x===streetStart.x && player.z===streetStart.z) {
+    // Face the first arrivals from the pavement outside the arcade.
+    for (const x of [0,-1.3,1.3,-2.6,2.6,-3.9,3.9,-5.2,5.2]) {
+      if (!free(x,3.52)) continue;
+      if (pending>0) {pending--;continue;}
+      Object.assign(player,{x,z:3.52,yaw:Math.atan2(x,-9.6),pitch:-.06});
+      break;
+    }
+  } else if (player.x===-2.30 && player.z===.31) {
+    for (const [x,z] of [[2.3,.31],[0,1.3],[-1.1,1.3],[1.1,1.3],[-2.3,1.3],[2.3,1.3]]) {
+      if (!free(x,z)) continue;
+      if (pending>0) {pending--;continue;}
+      Object.assign(player,{x,z,yaw:Math.sign(x)*.44});
+      break;
+    }
+  }
 }
 start.addEventListener('click',()=>enterStreet(false));
 $('.jump').addEventListener('click',()=>enterStreet(true));
@@ -442,6 +462,7 @@ function startPlay(game, fromLibrary) {
     return;
   }
   if (menu.open) menu.close();
+  together?.join();
   state = 'zoom';
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -501,6 +522,7 @@ function returnToCabinet(played) {
   Object.assign(player,runtime.crowd.floor.arrival(game));
   player.yaw = game.rot; player.pitch = -.10;
   state = 'walk'; intro.hidden = true; money.hidden = false;
+  together.join();
   notify('Back at ' + game.title + '.');
   walking(true);
 }
@@ -557,8 +579,12 @@ document.addEventListener('keydown', event => {
     event.preventDefault();return;
   }
   if (handoff || state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code==='KeyT' && !event.repeat && together) {
-    event.preventDefault(); together.show(); return;
+  if (!event.repeat && together && (event.code==='KeyT'||event.code==='KeyG'||/^[1-6]$/.test(event.key))) {
+    event.preventDefault();
+    if (event.code==='KeyT') together.show();
+    else if (event.code==='KeyG') together.show('emotes');
+    else together.emote(+event.key-1);
+    return;
   }
   if (event.code === 'KeyE' && !event.repeat && !interact.hidden) interactHere();
   if (!movement.has(event.code)) return;
@@ -624,7 +650,7 @@ async function init() {
   const lens = createLens(T,renderer,scene,camera);
   together=createTogether(T,scene,crowd,cabinets,theatre,player,{
     canOpen:()=>!handoff && ['intro','walk','machine'].includes(state),
-    enter:meetUp, resetInput, requestLook, finish:returnToCabinet
+    arrive, resetInput, requestLook, finish:returnToCabinet
   });
   let time=0,quality=1,frameCount=0,sampleStart=0;
   function render() {

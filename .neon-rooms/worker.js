@@ -1,9 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { machines } from '../home/street/arcade-lineup.js';
 
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const roomKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => alphabet[n & 31]).join('');
-const limit = 6;
+const protocol='quay-public-v2';
+const gestures=new Set(['wave','cheer','dance','laugh','heart','bow']);
+const validLook=n=>Number.isInteger(n) && n>=0 && n<10;
+const validName=name=>/^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) && /[\p{L}\p{N}]/u.test(name);
 const clean = s => typeof s === 'string' ? s.normalize('NFC')
   .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/gu,' ').trim() : '';
 
@@ -20,17 +21,9 @@ export default {
         !(local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin))) {
       return new Response(null, {status:403});
     }
-    // The invite travels in the handshake, not in the request URL or referrer.
-    const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(/\s*,\s*/);
-    if (protocols?.[0] !== 'neon-v1' || protocols.length !== 2 ||
-        !/^(new|(?:join|back)\.[A-HJ-NP-Z2-9]{12})$/.test(protocols[1])) {
-      return new Response(null, {status:400});
-    }
-    const [mode, code = roomKey()] = protocols[1].split('.');
-    const headers = new Headers(request.headers);
-    headers.set('X-Room-Code', code);
-    headers.set('X-Room-Mode', mode);
-    return env.ROOMS.getByName(code).fetch(new Request(request, {headers}));
+    // Never reinterpret a legacy private-room connection as public chat.
+    if (request.headers.get('Sec-WebSocket-Protocol')!==protocol) return new Response(null,{status:400});
+    return env.ROOMS.getByName('neon-quay-public-v2').fetch(request);
   }
 };
 
@@ -46,95 +39,117 @@ export class QuayRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
-  }
-
-  fetch(req) {
-    const [client, ws] = Object.values(new WebSocketPair());
-    const sockets = this.ctx.getWebSockets();
-    this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment({mode:req.headers.get('X-Room-Mode'), code:req.headers.get('X-Room-Code'), since:Date.now()});
-    if (sockets.length >= limit * 2) refuse(ws, 'Room full. Try again later.');
-    return new Response(null, {status:101, webSocket:client, headers:{'Sec-WebSocket-Protocol':'neon-v1'}});
-  }
-
-  members(except) {
-    const live = [];
-    for (const ws of this.ctx.getWebSockets()) {
-      if (ws === except || ws.readyState !== 1) continue;
-      const session = ws.deserializeAttachment();
-      if (session?.peer) live.push({ws, ...session});
-      else if (session && Date.now() - session.since > 15000) ws.close(4001, 'Timeout');
+    // Restore active members on wake. No message history is stored or replayed.
+    this.players=new Map();
+    for (const ws of ctx.getWebSockets()) {
+      const s=ws.deserializeAttachment();
+      if (s?.peer) this.players.set(ws,s);
     }
-    return live;
+  }
+
+  fetch() {
+    const [client, ws]=Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(ws);
+    ws.serializeAttachment({since:Date.now()});
+    return new Response(null,{status:101,webSocket:client,headers:{'Sec-WebSocket-Protocol':protocol}});
   }
 
   announce(except, data) {
-    for (const member of this.members(except)) send(member.ws, data);
+    const raw=JSON.stringify(data);
+    for (const ws of this.players.keys()) {
+      if (ws===except || ws.readyState!==1) continue;
+      try { ws.send(raw); } catch { /* Removed on close. */ }
+    }
+  }
+
+  profile(data, id) {
+    const used=new Set();
+    for (const {peer} of this.players.values()) if (peer.id!==id) used.add(peer.name.toLowerCase());
+    const base=clean(data.name);
+    let name=validName(base) ? base : 'Rider';
+    const stem=Array.from(name).slice(0,11).join('');
+    for (let suffix=2;used.has(name.toLowerCase());suffix++) name=stem+' '+suffix;
+    return {name,look:validLook(data.look) ? data.look : 0};
   }
 
   enter(ws, session, data) {
-    const token = data.token;
-    const name = clean(data.name);
-    if (data.t !== 'hello' || !/^[a-f0-9-]{36}$/.test(token) || Date.now()-session.since > 15000)
-      return refuse(ws, 'Please try again.');
-    if (!/^[\p{L}\p{M}\p{N} _.-]{1,16}$/u.test(name) || !/[\p{L}\p{N}]/u.test(name))
-      return refuse(ws, 'Use up to 16 letters or numbers for your nickname.');
-    const members = this.members(ws);
-    const old = members.find(m => m.token === token && session.mode === 'back');
-    if (session.mode === 'join' && !members.length) return refuse(ws, 'Room not open. Check the code with your friend.');
-    if (session.mode === 'new' && members.length) return refuse(ws, 'Please create a new room.');
-    if (!old && members.length >= limit) return refuse(ws, 'Room full. Up to six players can join.');
-    const peers = members.filter(m=>m!==old).map(m=>m.peer);
-    if (peers.some(p => p.name.toLowerCase() === name.toLowerCase())) return refuse(ws, 'That nickname is taken. Try another.');
-    const id = old?.peer.id ?? [0,1,2,3,4,5].find(i=>!peers.some(p=>p.id===i));
-    const peer = old?.peer ?? {id, name, pose:null};
-    if (old) {
-      old.ws.serializeAttachment(null);
-      old.ws.close(4002, 'Reconnected elsewhere');
+    const {token}=data;
+    if (data.t!=='hello' || typeof token!=='string' || !/^[a-f0-9-]{36}$/.test(token) ||
+        Date.now()-session.since>15000) return refuse(ws,'Please reconnect.');
+    let current;
+    for (const [other,s] of this.players) {
+      if (s.token!==token) continue;
+      current=s;
+      this.players.delete(other);
+      other.serializeAttachment(null);
+      other.close(4002,'Connection replaced');
+      break;
     }
-    // Socket attachments survive idle hibernation. No database or chat history.
-    ws.serializeAttachment({peer, token, window:Date.now(), frames:0, lastChat:0});
-    send(ws, {t:'welcome', code:session.code, me:peer, peers});
-    if (!old) this.announce(ws, {t:'arrive', peer});
+    const peers=Array.from(this.players.values(),s=>s.peer);
+    let id=current?.peer.id;
+    if (id===undefined) {
+      do {id=crypto.getRandomValues(new Uint32Array(1))[0];} while(peers.some(p=>p.id===id));
+    }
+    const peer={id,...this.profile(data,id),pose:current?.peer.pose ?? null};
+    const s={peer,token,window:Date.now(),frames:0,lastChat:0,lastEmote:0,lastEdit:0};
+    this.players.set(ws,s);
+    ws.serializeAttachment(s);
+    send(ws,{t:'welcome',me:peer,peers});
+    this.announce(ws,{t:current ? 'profile' : 'arrive',peer});
   }
 
   webSocketMessage(ws, raw) {
-    const s = ws.deserializeAttachment();
-    if (!s || ws.readyState !== 1) return;
-    if (typeof raw !== 'string' || raw.length > 1024) return ws.close(1009, 'Invalid frame');
+    const s=this.players.get(ws) || ws.deserializeAttachment();
+    if (!s || ws.readyState!==1) return;
+    if (typeof raw!=='string' || raw.length>1024) return ws.close(1009,'Invalid frame');
     let data;
-    try { data=JSON.parse(raw); } catch { return ws.close(1007, 'Invalid JSON'); }
-    if (!data || typeof data !== 'object') return ws.close(1007, 'Invalid frame');
-    if (!s.peer) return this.enter(ws, s, data);
-    const now = Date.now(), id = s.peer.id;
-    if (now-s.window >= 1000) { s.window=now; s.frames=0; }
-    if (++s.frames > 32) return ws.close(4003, 'Slow down');
-    if (data.t === 'pose') {
-      const {x,z,yaw,cabinet} = data;
+    try { data=JSON.parse(raw); } catch { return ws.close(1007,'Invalid JSON'); }
+    if (!data || typeof data!=='object') return ws.close(1007,'Invalid frame');
+    if (!s.peer) return this.enter(ws,s,data);
+    const now=Date.now(), id=s.peer.id;
+    if (now-s.window>=1000) { s.window=now; s.frames=0; }
+    if (++s.frames>32) return ws.close(4003,'Slow down');
+    if (data.t==='profile') {
+      if (now-s.lastEdit<900 || !validLook(data.look) || !validName(clean(data.name))) {
+        send(ws,{t:'notice',text:'Character unchanged. Check your name and try again.'});
+        send(ws,{t:'profile',peer:s.peer});
+      } else {
+        Object.assign(s.peer,this.profile(data,id));
+        s.lastEdit=now;
+        this.announce(null,{t:'profile',peer:s.peer});
+      }
+    } else if (data.t==='emote') {
+      if (gestures.has(data.kind) && now-s.lastEmote>=1300) {
+        s.lastEmote=now;
+        this.announce(null,{t:'emote',id,kind:data.kind});
+      }
+    } else if (data.t==='pose') {
+      const {x,z,yaw,cabinet}=data;
       if ([x,z,yaw].every(Number.isFinite) && Math.abs(x)<=36 && z>=-16 && z<=14 &&
           Math.abs(yaw)<7 && Number.isInteger(cabinet) && cabinet>=-1 && cabinet<machines.length) {
-        s.peer.pose = {x,z,yaw,cabinet};
-        this.announce(ws, {t:'pose', id, pose:s.peer.pose});
+        s.peer.pose={x,z,yaw,cabinet};
+        this.announce(ws,{t:'pose',id,pose:s.peer.pose});
       }
-    } else if (data.t === 'chat') {
-      const text = clean(data.text);
-      if (now-s.lastChat < 550) send(ws, {t:'notice', text:'Slow down a moment, then send again.'});
-      else if (text && text.length <= 180) {
-        s.lastChat = now;
-        this.announce(null, {t:'chat', id, text});
+    } else if (data.t==='chat') {
+      const text=clean(data.text);
+      if (now-s.lastChat<850) send(ws,{t:'notice',text:'Slow down a moment, then send again.'});
+      else if (text && text.length<=180) {
+        s.lastChat=now;
+        this.announce(null,{t:'chat',id,text});
       }
     }
     ws.serializeAttachment(s);
   }
 
-  webSocketClose(ws, code) {
-    const peer = ws.deserializeAttachment()?.peer;
+  webSocketClose(ws,code) {
+    const peer=this.players.get(ws)?.peer;
+    this.players.delete(ws);
     ws.serializeAttachment(null);
-    if (code !== 1006) { try { ws.close(); } catch {} }
-    if (peer) this.announce(ws, {t:'depart', id:peer.id});
+    if (code!==1006) {try {ws.close();} catch {}}
+    if (peer) this.announce(ws,{t:'depart',id:peer.id});
   }
 
   webSocketError(ws) {
-    this.webSocketClose(ws, 1006);
+    this.webSocketClose(ws,1006);
   }
 }

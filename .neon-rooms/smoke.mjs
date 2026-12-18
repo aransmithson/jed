@@ -1,19 +1,26 @@
-// Node 24, from this directory:
-// wrangler dev --port 8974 --infer-origin-from-routes=false
-// node --test smoke.mjs
+// Node 24: wrangler dev --port 8974 --infer-origin-from-routes=false
+// Then run: node --test smoke.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const url='ws://127.0.0.1:8974/api/neon-room';
-test('private rooms: admission, poses, chat, resumption and cleanup', {timeout:20000}, async t=>{
-  async function enter(room,name,token=crypto.randomUUID()) {
-    const ws=new WebSocket(url, {protocols:['neon-v1',room],headers:{Origin:'http://127.0.0.1:8974'}});
+const headers={Origin:'http://127.0.0.1:8974'};
+test('the old private protocol never silently becomes public',async()=>{
+  const ws=new WebSocket(url,{protocols:['neon-v1','new'],headers});
+  await new Promise((resolve,reject)=>{
+    ws.onerror=resolve;
+    ws.onopen=()=>{ws.close();reject(Error('legacy client connected'));};
+  });
+});
+test('one lobby: arrivals, characters, gestures, movement, chat and recovery', {timeout:20000}, async t=>{
+  async function enter(name,look=0,token=crypto.randomUUID()) {
+    const ws=new WebSocket(url, {protocols:['quay-public-v2'],headers});
     t.after(()=>ws.close());
     const received=[];
     const send=data=>ws.send(JSON.stringify(data));
     ws.onmessage=event=>received.push(JSON.parse(event.data));
-    ws.onopen=()=>send({t:'hello',token,name});
+    ws.onopen=()=>send({t:'hello',token,name,look});
     async function take(type) {
       for(let i=0;i<250;i++) {
         const j=received.findIndex(frame=>frame.t===type);
@@ -24,36 +31,42 @@ test('private rooms: admission, poses, chat, resumption and cleanup', {timeout:2
     }
     return {ws,send,take,received,token};
   }
-
-  const a=await enter('new','Drift');
-  const {code,peers}=await a.take('welcome');
+  const a=await enter('Drift',3);
+  const {me,peers}=await a.take('welcome');
   assert.deepEqual(peers,[]);
-  assert.match(code,/^[A-HJ-NP-Z2-9]{12}$/);
   a.send({t:'pose',x:2,z:8,yaw:1,cabinet:-1});
-  const b=await enter('join.'+code,'Sunny');
+  const b=await enter('Sunny',5);
   const guest=await b.take('welcome');
   assert.equal(guest.peers[0].pose.x,2);
-  assert.equal((await a.take('arrive')).peer.name,'Sunny');
-  const other=await enter('new','Sunny');
-  assert.notEqual((await other.take('welcome')).code,code);
-  b.send({t:'chat',id:0,text:'Hello <b>world</b>'});
+  assert.equal(guest.peers[0].look,3);
+  assert.equal((await a.take('arrive')).peer.look,5);
+  b.send({t:'profile',name:'Skye',look:8});
+  assert.equal((await a.take('profile')).peer.name,'Skye');
+  assert.equal((await b.take('profile')).peer.look,8);
+  b.send({t:'emote',id:me.id,kind:'not-an-emote'});
+  b.send({t:'emote',id:me.id,kind:'dance'});
+  assert.deepEqual(await a.take('emote'),{t:'emote',id:guest.me.id,kind:'dance'});
+  b.send({t:'emote',kind:'wave'});
+  b.send({t:'chat',id:me.id,text:'Hello <b>world</b>'});
   assert.equal((await a.take('chat')).id,guest.me.id);
   assert.equal((await b.take('chat')).text,'Hello <b>world</b>');
   a.send({t:'pose',x:5000,z:4,yaw:0,cabinet:-1});
   a.send({t:'pose',x:-34,z:4,yaw:1.5,cabinet:6});
   assert.equal((await b.take('pose')).pose.cabinet,6);
-  const duplicate=await enter('join.'+code,'drift');
-  assert.match((await duplicate.take('error')).text,/nickname/);
-  const resumed=await enter('back.'+code,'Sunny',b.token);
+  const resumed=await enter('Skye',8,b.token);
   assert.equal((await resumed.take('welcome')).me.id,guest.me.id);
+  assert.equal((await a.take('profile')).peer.id,guest.me.id);
   assert.equal(a.received.length,0);
+  const duplicate=await enter('drift',99);
+  const other=(await duplicate.take('welcome')).me;
+  assert.notEqual(other.name.toLowerCase(),'drift');
+  assert.equal(other.look,0);
   resumed.ws.close();
   assert.equal((await a.take('depart')).id,guest.me.id);
-  assert.equal(other.received.length,0);
-  for(let i=1;i<=5;i++) {
-    const friend=await enter('join.'+code,'Friend '+i);
-    assert.equal((await friend.take('welcome')).peers.length,i);
+  for(let i=1;i<=6;i++) {
+    const friend=await enter('Friend '+i);
+    const welcome=await friend.take('welcome');
+    assert.equal(welcome.peers.length,i+1);
+    assert.ok(!JSON.stringify(welcome).includes('Hello <b>'));
   }
-  const extra=await enter('join.'+code,'Seventh');
-  assert.match((await extra.take('error')).text,/full/);
 });

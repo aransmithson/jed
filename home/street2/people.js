@@ -496,7 +496,7 @@ export function makePerson(T,index,{pedestrian=false}={}) {
   const ik=solver(T), start=new T.Vector3(), goal=new T.Vector3(), target=new T.Vector3();
   const {sin,cos,abs,max,min}=Math;
   let play=0,walk=0,agree=0,refuse=0,turn=0,initial=true;
-  function animate(dt,{mode='idle',phase=0,look=0,move=1}={}) {
+  function animate(dt,{mode='idle',phase=0,look=0,move=1,gesture='',progress=0}={}) {
     const k=initial?1:-Math.expm1(-max(0,dt)*13);
     initial=false;
     play+=((mode==='play'?1:0)-play)*k;
@@ -506,18 +506,26 @@ export function makePerson(T,index,{pedestrian=false}={}) {
     turn+=(max(-1.36,min(1.36,look))-turn)*k;
     const t=phase+index*.817, breath=sin(2.3*t), sway=sin(t*1.27);
     const step=phase*(5.8+.33*(id%4)) + id*.89, stride=sin(step);
-    const weight=.016*sway*(1-walk)+.021*cos(step)*walk;
-    const bob=.003*breath-.019*stride*stride*walk;
+    // Normalized one-shot poses blend over locomotion. The feet stay
+    // planted while the spine, shoulders and IK hand targets perform.
+    const u=progress, amount=gesture ? min(1,u*6,(1-u)*5) : 0;
+    const beat=sin(u*tau*3), bounce=.5-.5*cos(u*tau*4);
+    const dance=gesture==='dance' ? amount : 0;
+    const laugh=gesture==='laugh' ? amount : 0;
+    const cheer=gesture==='cheer' ? amount : 0;
+    const bow=gesture==='bow' ? amount*sin(Math.PI*u) : 0;
+    const weight=.085*dance*beat+.016*sway*(1-walk)+.021*cos(step)*walk;
+    const bob=-.09*dance*bounce-.045*cheer*bounce-.026*laugh*bounce+.003*breath-.019*stride*stride*walk;
     const shrug=agree*(.5+.5*sin(phase*9));
-    const bend=.024+.168*play+.046*walk+.028*refuse;
-    const twist=.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t);
+    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse;
+    const twist=.47*dance*beat+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t);
     hips.position.set(weight,.932+bob,-.035*play);
     hips.rotation.set(0,-.076*stride*walk,-weight*.85);
     torso.position.copy(hips.position);
     torso.position.y+=.014*shrug;
-    torso.rotation.set(bend,twist,-.033*walk*cos(step)+.032*sway-.055*agree,'YXZ');
+    torso.rotation.set(bend,twist,.18*beat*dance-.033*walk*cos(step)+.032*sway-.055*agree,'YXZ');
     head.position.set(0,.689+.003*breath,.019).applyQuaternion(torso.quaternion).add(torso.position);
-    head.rotation.set(.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
+    head.rotation.set(.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
       turn+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
       .033*sway+.106*agree-.06*refuse,'YXZ');
     eyes.position.copy(head.position);
@@ -550,6 +558,37 @@ export function makePerson(T,index,{pedestrian=false}={}) {
         goal.lerp(target.set(.416,1.101+.041*shrug,.19),agree);
         goal.lerp(target.set(.199,1.04,.117),refuse);
       }
+      let handPitch=1.42, handRoll=0, raised=0;
+      if (amount>0) {
+        const x=start.x,y=start.y,z=start.z;
+        switch (gesture) {
+          case 'wave':
+            if (s<0) {
+              goal.lerp(target.set(x-.18+.12*sin(u*tau*4),y+.30,z+.18),amount);
+              handPitch=-1.43; handRoll=.56*sin(u*tau*4); raised=amount;
+            }
+            break;
+          case 'cheer':
+            goal.lerp(target.set(x+s*(.21+.07*bounce),y+.49-.13*bounce,z+.08),amount);
+            handPitch=-1.32; handRoll=-s*.36; raised=amount;
+            break;
+          case 'dance':
+            goal.lerp(target.set(x+s*.25+.11*beat,y+.33*s*beat,z+.24),amount);
+            handPitch=-1.32*s*beat; handRoll=-s*.66; raised=amount;
+            break;
+          case 'heart':
+            goal.lerp(target.set(s*(.085+.014*beat),y-.045,z+.32),amount);
+            handPitch=-.96; handRoll=s*.78; raised=amount;
+            break;
+          case 'laugh':
+            goal.lerp(target.set(s*.075,y+(s<0 ? .085 : -.19),z+(s<0 ? .185 : .135)),amount);
+            handPitch=s<0 ? -1.23 : .29; handRoll=s*.58; raised=amount;
+            break;
+          case 'bow':
+            goal.lerp(target.set(s*.19,y-.48,z-.06),amount);
+            handPitch=1.43; raised=amount;
+        }
+      }
       ik(upper,fore,start,goal,.322,.264,s*.63,-.84,-.56);
       hand.position.copy(goal);
       const wave=s<0?agree:0, stop=s<0?refuse:0, idle=1-play-agree-refuse;
@@ -559,9 +598,15 @@ export function makePerson(T,index,{pedestrian=false}={}) {
         -.055*s*idle-(s>0?1.04:.06)*play+.33*wave*sin(phase*15)+.23*stop*sin(phase*8)
           +(s>0?2.34*agree+1.33*refuse:0),'YXZ'
       );
+      if (raised) {
+        hand.rotation.x+=(handPitch-hand.rotation.x)*raised;
+        hand.rotation.y*=1-raised;
+        hand.rotation.z+=(handRoll-hand.rotation.z)*raised;
+      }
     }
   }
   animate(0);
   initial=true;
-  return {root,animate};
+  // Fabrics and the shadow disc are shared; only the skin belongs to this rig.
+  return {root,animate,dispose(){ mesh.geometry.dispose(); mesh.skeleton.dispose(); }};
 }
