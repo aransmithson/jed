@@ -159,9 +159,9 @@ export function buildSecurity(T,scene,kit,passage,mobile,rainway) {
     room.root.visible=visible && index===doorCamera;
     f.screen.visible=false;
     try {
-      if(index>=8)rainway.update(renderer,f.camera,time,reduced);
+      const view=index>=8 ? rainway.update(renderer,f.camera,time,reduced,index>=10) : f.camera;
       renderer.setRenderTarget(target);
-      renderer.render(scene,f.camera);
+      renderer.render(scene,view);
       f.updates++;
     } finally {
       renderer.setRenderTarget(previous);

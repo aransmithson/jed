@@ -1,4 +1,4 @@
-import { tunnelMouth, tunnelBay, tunnelSeam } from './tunnels.js';
+import { tunnelMouth, tunnelBay, tunnelSeam } from './tunnels.js?v=through';
 
 // District 07. All measurements use the same metre grid as the shop interiors.
 // The painted panes are packed into one atlas; each one has its own sills,
@@ -360,9 +360,9 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     ctx.fillText('STREET LOOP',267,130,706);
   });
   loop.magFilter = T.LinearFilter;
-  // Continue the bore into the haze, well past the seam and the wet road.
-  const bays = 20, boreLength = bays*tunnelBay;
-  const roadEnd = 71, dryLength = tunnelMouth+boreLength-roadEnd;
+  // Each tunnel is one half of the same passage. Both sleeves finish just
+  // past the join so a camera grazing the centre line never exposes a crack.
+  const bays = 2, boreLength = tunnelSeam-tunnelMouth+.12;
   for (const s of sides) {
     const x = s*tunnelMouth, z = 9.1, accent = s < 0 ? ice : gold;
     const mid = x+s*boreLength/2;
@@ -371,37 +371,67 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     box(x,8.16,z,.38,.19,16.83,steel);
     box(x-s*.21,8.18,z,.06,.066,16.59,accent);
     box(mid,5.68,z-.625,boreLength,.72,12.82,iron);
-    box(s*(roadEnd+dryLength/2),-.024,z-.625,dryLength,.1,12.82,lit('#192e43'));
     box(x-s*.09,5.51,z-.625,.33,.46,12.58,rail);
     box(x-s*.29,4.52,z,.19,1,5.14,iron);
     const sign = face(x-s*.397,4.52,z,4.99,.935,loop);
     sign.rotation.y = -s*Math.PI/2; sign.material.toneMapped = false;
     box(s*tunnelSeam,5.14,z-.625,.14,.12,11.48,jade);
+    // The reverse of each overhead sign is visible from the other end, too.
+    const arrival = sprite(1024,192,ctx=>{
+      const tint = s<0 ? '#80fff4' : '#ffcc77';
+      ctx.fillStyle='#081924';ctx.fillRect(0,0,1024,192);
+      ctx.strokeStyle=tint;ctx.lineWidth=6;ctx.strokeRect(6,6,1012,180);
+      ctx.fillStyle=tint;ctx.fillRect(21,22,150,148);
+      ctx.textAlign='center';ctx.fillStyle='#0b1c27';ctx.font='900 117px Arial';
+      ctx.fillText(s<0?'W':'E',96,138);
+      ctx.fillStyle='#effdff';ctx.font='900 105px Arial';
+      ctx.fillText('NEON QUAY',542,135,629);
+      ctx.fillStyle=tint;
+      for(let i=0;i<2;i++){
+        const y=65+i*42;
+        ctx.beginPath();ctx.moveTo(884,y);ctx.lineTo(934,y+26);ctx.lineTo(984,y);
+        ctx.lineTo(984,y+21);ctx.lineTo(934,y+47);ctx.lineTo(884,y+21);ctx.fill();
+      }
+    });
+    arrival.magFilter=T.LinearFilter;
+    const inward=face(x-s*.184,4.52,z,4.99,.935,arrival);
+    inward.rotation.y=s*Math.PI/2;inward.material.toneMapped=false;
+    for(const support of [-1.71,1.71])box(x-s*.29,5.155,z+support,.056,.38,.068,steel);
     for (const side of sides) {
       const post = z + (side < 0 ? -6.4 : 5.15);
       box(mid,2.75,post+side*1.21,boreLength,5.5,2.08,iron);
       box(x,2.62,post+side*.81,.61,5.24,1.76,rail);
       box(x-s*.335,1.95,post+side*.23,.09,3.82,.13,accent);
-      box(mid,.79,post+side*.09,boreLength,.085,.16,accent);
+      for (let segment=0;segment<8;segment++) {
+        const tint=new T.Color(accent.color).lerp(jade.color,segment/7);
+        box(x+s*(segment+.5)*boreLength/8,.79,post+side*.09,boreLength/8+.002,.085,.16,lit(tint.getHex()));
+      }
       box(s*tunnelSeam,2.59,post, .16,5.18,.32,rail);
       box(s*tunnelSeam,2.59,post-side*.18,.11,5.18,.055,jade);
       // Inlaid guide lights and paired chevrons stay outside both traffic lanes.
       const path = side < 0 ? 4.9 : 13.05;
       box(mid,.033,side<0?5.69:12.53,boreLength,.009,.038,accent);
-      for (let i=-2; i<=2; i++) {
+      for (let i=-2; i<bays; i++) {
         const px = x+s*(i+.5)*tunnelBay;
-        for (const dx of [-.34,0]) for (const arm of sides) {
-          box(px+s*dx,.037,path+arm*.15,.07,.012,.405,accent).rotation.y=-s*arm*.65;
+        if(i<0) {
+          for (const dx of [-.34,0]) for (const arm of sides) {
+            box(px+s*dx,.037,path+arm*.15,.07,.012,.405,accent).rotation.y=-s*arm*.65;
+          }
+        } else {
+          for(const offset of [-1,0,1])for(const edge of [-1,1]){
+            box(px+offset*1.36,.037,path+edge*.57,.48,.012,.038,i?jade:accent);
+          }
         }
       }
       for (let i=0;i<bays;i++) {
         const px=x+s*i*tunnelBay;
         box(px,5.17,z+side*2.38,1.67,.085,.27,i%2 ? gold : snow);
         box(px,1.1,post-side*.24,.56,.17,.08,gold);
-        if (i>=12) continue; // Only the lights resolve beyond the wet road.
         const a=[px,3.64,post-side*.02], b=[px,5.28,post-side*1.7];
         beam(a,b,.36,rail,.42);
-        beam([a[0]-s*.204,a[1]-.04,a[2]],[b[0]-s*.204,b[1]-.04,b[2]],.075,accent);
+        for (const offset of [-.204,.204]){
+          beam([a[0]+offset,a[1]-.04,a[2]],[b[0]+offset,b[1]-.04,b[2]],.075,accent);
+        }
         box(px,2.03,post,.43,4.03,.44,rail);
         box(px,5.24,z+side*2.38,1.89,.11,1.53,steel);
       }

@@ -7,8 +7,12 @@ import { cashier } from '../street/cash-floor.js?v=relax';
 import { atmPosition } from '../street/cash-machine.js?v=afterhours';
 
 import { streetStart } from '../street/quiet-room.js?v=cinema';
+import { deltaX, tunnelMouth, tunnelSeam } from './tunnels.js?v=through';
 
 const unit = n => Math.min(1, Math.max(0, n));
+// At half a lap sound can arrive from either direction. Centre it there
+// instead of flipping the pan and Doppler shift as the shorter path changes.
+const directionality = dx => unit((tunnelSeam - Math.abs(dx)) / 4);
 
 export function makeAmbience() {
   let context, main, street, arcade, filter, effects, lounge, lake;
@@ -119,20 +123,21 @@ export function makeAmbience() {
     if (!context) return;
     const now = context.currentTime;
     const hallway = unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2);
+    const shelter = unit((Math.abs(x) - tunnelMouth) / 3);
     const inControl = z < -9.25 && Math.abs(x) < 5;
     const audible = enabled && !document.hidden && !video;
     main.gain.setTargetAtTime(audible ? .86 : 0, now, audible ? .2 : .07);
-    rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91),now,.4);
+    rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91)*(1-shelter*.94),now,.4);
     street.gain.setTargetAtTime(quiet || inTheatre ? 0 : .68 * (1 - .95 * hallway), now, .25);
     arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : inControl ? .13 : .035 + .55 * hallway, now, .45);
     filter.frequency.setTargetAtTime(inControl ? 740 : 440 + 10500 * hallway * hallway, now, .2);
     effects.gain.setTargetAtTime(quiet ? 0 : .92, now, .15);
     lounge.gain.setTargetAtTime(quiet ? .47 : 0, now, .75);
     for (const [point, nodes] of emitters) {
-      const dx = point.x - x, dz = point.z - z;
+      const dx = deltaX(point.x, x), dz = point.z - z;
       const distance = Math.max(.3, Math.hypot(dx, dz));
       const side = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / distance;
-      nodes.pan.pan.setTargetAtTime(side * .87, now, .08);
+      nodes.pan.pan.setTargetAtTime(side * .87 * directionality(dx), now, .08);
       nodes.volume.gain.setTargetAtTime(1 / (1 + .27 * Math.max(0, distance - 1)), now, .1);
     }
   }
@@ -198,11 +203,12 @@ export function makeAmbience() {
       const now=context.currentTime;
       cars.forEach(({car,dir,speed},index)=>{
         const {pan,motor,volume}=engines[index];
-        const dx=car.position.x-x,dz=car.position.z-z,d=Math.max(.7,Math.hypot(dx,dz));
-        pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d)),now,.085);
+        const dx=deltaX(car.position.x,x),dz=car.position.z-z,d=Math.max(.7,Math.hypot(dx,dz));
+        const direct=directionality(dx);
+        pan.pan.setTargetAtTime(direct*Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d)),now,.085);
         const amount=!car.visible||quiet||cinema?0:.036/(1+.055*d*d);
         volume.gain.setTargetAtTime(amount,now,.18);
-        motor.frequency.setTargetAtTime(44+17*index+speed*2.3-dir*dx/d*5,now,.08);
+        motor.frequency.setTargetAtTime(44+17*index+speed*2.3-dir*dx/d*5*direct,now,.08);
       });
       if (!quiet && !inTheatre && !document.hidden && z < 2 && context.currentTime >= nextClick) {
         const game = machines[nextMachine];

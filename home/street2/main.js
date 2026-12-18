@@ -1,13 +1,13 @@
 import { createCinema } from '../street/cinema.js';
-import { createLens } from './rainway.js?v=loop';
-import { inBounds, wrapTunnel } from './tunnels.js';
+import { createLens } from './rainway.js?v=through';
+import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=loop';
+import { buildStreet } from './world.js?v=through';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=loop';
+import { makeAmbience } from './ambience.js?v=through';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -285,7 +285,7 @@ function guide() {
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
   const hint = watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
     : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
-    : Math.abs(player.x)>17.8 ? 'Follow the chevrons through the tunnel.'
+    : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
     : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? 'Relax to the left · Arcade ahead · Cinema to the right'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;
@@ -597,8 +597,8 @@ async function init() {
   function render() {
     security.record(renderer,time,reduceMotion.matches);
     if (state!=='watch') {
-      rainway.update(renderer,camera,time,reduceMotion.matches);
-      lens();
+      const view=rainway.update(renderer,camera,time,reduceMotion.matches,true);
+      lens(view);
     }
     security.present(renderer);
   }
@@ -645,7 +645,7 @@ async function init() {
     return inBounds(x,z) && z < 13.65 && quietRoom.canStand(x,z,player.z)
       && (insideRetreat(x,z) ? z>threshold.z-14.7 : passage.canStand(x,z))
       && theatre.canStand(x,z,player.z) && !crowd.floor.blocked(x,z,player)
-      && !crowd.cars.some(({car}) => car.visible && Math.abs(x-car.position.x)<2.37 && Math.abs(z-car.position.z)<1.10)
+      && !crowd.cars.some(({car}) => car.visible && Math.abs(deltaX(x,car.position.x))<2.37 && Math.abs(z-car.position.z)<1.10)
       && !obstacles.some(([x1, x2, z1, z2]) => x + r > x1 && x - r < x2 && z + r > z1 && z - r < z2);
   }
 
@@ -661,9 +661,7 @@ async function init() {
     const z = player.z + rate * (-cos * forward - sin * side);
     if (canStand(x, player.z)) player.x = x;
     if (canStand(player.x, z)) player.z = z;
-    const arrival=wrapTunnel(player,crowd.cars);
-    if(arrival)notify(arrival==='west'?'West tunnel · Neon Quay':'East tunnel · Neon Quay');
-
+    wrapTunnel(player);
   }
 
   canvas.addEventListener('webglcontextlost', event => {

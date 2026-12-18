@@ -1,16 +1,21 @@
-import { tunnelMouth } from './tunnels.js';
+import { loopLength, tunnelMouth } from './tunnels.js?v=through';
+import { createThroughView } from './through.js';
 
 // Project the real street, upside down, into the water between the rough paving.
 // Retain the last mirror matrix on skipped frames so reflections stay world-locked.
 export function buildRainway(T,scene,materials,mobile) {
   const ground = new T.Group();
   scene.add(ground);
-  const reflected = new T.PerspectiveCamera();
-  const mirror = new T.WebGLRenderTarget(mobile?384:720,mobile?256:432);
-  const reflectedVP = new T.Matrix4(), aim = new T.Vector3();
+  const through = createThroughView(T,scene);
+  const aim = new T.Vector3();
+  function reflection() {
+    return {camera:new T.PerspectiveCamera(),vp:new T.Matrix4(),last:-Infinity,
+      image:new T.WebGLRenderTarget(mobile?384:720,mobile?256:432)};
+  }
+  const local=reflection(), exit=reflection();
   const time = {value:0};
   const surface = new T.ShaderMaterial({
-    uniforms:{mirror:{value:mirror.texture}, vp:{value:reflectedVP}, clock:time,
+    uniforms:{mirror:{value:null}, vp:{value:null}, clock:time,
       asphalt:{value:materials.asphalt}, stone:{value:materials.concrete}},
     vertexShader:`
       varying vec3 p;
@@ -27,6 +32,8 @@ export function buildRainway(T,scene,materials,mobile) {
       float band(float value,float width){return 1.-smoothstep(width,width+.018,abs(value));}
       void main(){
         vec2 u=p.xz;
+        // Continuous grain and markings across the linked stretch of tarmac.
+        if(u.x < -${tunnelMouth.toFixed(2)})u.x+=${loopLength.toFixed(2)};
         vec2 s=vec2(u.x+.15,u.y-5.76);
         float road=step(0.,s.y)*step(s.y,6.7);
         float grain=texture2D(asphalt,u*.49).r;
@@ -42,7 +49,7 @@ export function buildRainway(T,scene,materials,mobile) {
         vec2 offset=fract(cell)-.25-vec2(seed,fract(41.*seed))*.5;
         float life=fract(clock*.89+seed*48.);
         float ripple=sin((length(offset)-life*.41)*110.)*band(length(offset)-life*.41,.06)*(1.-life)*step(.54,seed);
-        float shelter=smoothstep(-1.,1.,abs(u.x)-${tunnelMouth.toFixed(2)});
+        float shelter=smoothstep(-1.,1.,abs(p.x)-${tunnelMouth.toFixed(2)});
         ripple*=1.-shelter;
         vec4 coord=vp*vec4(p.x,0.,p.z,1.);
         vec2 uv=coord.xy/coord.w*.5+.5;
@@ -75,24 +82,35 @@ export function buildRainway(T,scene,materials,mobile) {
   });
   const road=new T.Mesh(new T.PlaneGeometry(142,30),surface);
   road.rotation.x=-Math.PI/2;road.position.set(0,.026,16.8);ground.add(road);
-  let last=-100,ready=false;
+  function reflect(renderer,camera,elapsed,slot){
+    const {camera:reflected,image,vp}=slot;
+    surface.uniforms.mirror.value=image.texture;
+    surface.uniforms.vp.value=vp;
+    const outside=camera.position.z>1.5;
+    const nearby=Math.abs(camera.position.x-reflected.position.x)<2;
+    if(nearby && elapsed-slot.last < (outside ? (mobile ? .135 : .075) : .4))return image.texture;
+    if(slot.last!==-Infinity && !outside && camera.getWorldDirection(aim).z<-.3)return image.texture;
+    reflected.position.copy(camera.position);reflected.position.y*=-1;
+    camera.getWorldDirection(aim);aim.y*=-1;
+    reflected.lookAt(aim.add(reflected.position));reflected.projectionMatrix.copy(camera.projectionMatrix);
+    reflected.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    reflected.updateMatrixWorld(true);vp.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+    const previous=renderer.getRenderTarget();
+    ground.visible=false;
+    try{
+      renderer.setRenderTarget(image);renderer.render(scene,reflected);
+    }finally{
+      renderer.setRenderTarget(previous);ground.visible=true;
+    }
+    slot.last=elapsed;
+    return image.texture;
+  }
   return {
-    update(renderer,camera,elapsed,reduced) {
+    update(renderer,camera,elapsed,reduced,streetView=false) {
       time.value=reduced?0:elapsed;
-      const outside=camera.position.z>1.5;
-      // Never project the old tunnel's reflection across the opposite exit.
-      const nearby = Math.abs(camera.position.x-reflected.position.x)<2;
-      if(ready && nearby && elapsed-last < (outside ? (mobile ? .135 : .075) : .4))return;
-      if(ready && !outside && camera.getWorldDirection(aim).z<-.3)return;
-      reflected.position.copy(camera.position);reflected.position.y*=-1;
-      camera.getWorldDirection(aim);aim.y*=-1;
-      reflected.lookAt(aim.add(reflected.position));reflected.projectionMatrix.copy(camera.projectionMatrix);
-      reflected.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-      reflected.updateMatrixWorld(true); reflectedVP.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
-      ground.visible=false;
-      renderer.setRenderTarget(mirror);renderer.render(scene,reflected);renderer.setRenderTarget(null);
-      ground.visible=true;
-      last=elapsed;ready=true;
+      if (streetView) return through(renderer,camera,(view,remote)=>reflect(renderer,view,elapsed,remote?exit:local));
+      reflect(renderer,camera,elapsed,local);
+      return camera;
     }
   };
 }
@@ -129,13 +147,13 @@ export function createLens(T,renderer,scene,camera) {
       #include <colorspace_fragment>
     }`,{img:{value:frame.texture},lights:{value:v.texture}});
   const size=new T.Vector2();
-  return () => {
+  return (view=camera) => {
     renderer.getDrawingBufferSize(size);
     if(frame.width!==size.x||frame.height!==size.y){
       frame.setSize(size.x,size.y);
       h.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4));v.setSize(h.width,h.height);
     }
-    renderer.setRenderTarget(frame);renderer.render(scene,camera);
+    renderer.setRenderTarget(frame);renderer.render(scene,view);
     quad.material=glow;
     glow.uniforms.axis.value.set(1.23/h.width,0);glow.uniforms.img.value=frame.texture;glow.uniforms.cutoff.value=.34;
     renderer.setRenderTarget(h);renderer.render(quad,lens);

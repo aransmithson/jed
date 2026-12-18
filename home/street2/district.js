@@ -1,8 +1,33 @@
 import { makePerson } from './people.js';
 import { createFloor } from './floor.js';
 import { makeDemos } from './demos.js?v=loop';
+import { deltaX, loopLength, tunnelSeam, wrapX } from './tunnels.js?v=through';
 
 export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
+  // Both cameras need the part of a traveller that straddles the join. Only
+  // the original moves, animates, makes sound or participates in collisions.
+  function seamImage(root,reach=3) {
+    const image=new T.Group();
+    for(const part of root.children) {
+      const copy=part.clone(!part.isSkinnedMesh);
+      if(part.isSkinnedMesh) {
+        // The shared skeleton's bones are in the original mesh's world space.
+        copy.onBeforeRender=()=>copy.bindMatrixInverse.copy(part.bindMatrixInverse);
+      }
+      image.add(copy);
+    }
+    image.visible=false;
+    scene.add(image);
+    return () => {
+      const x=root.position.x;
+      image.visible=root.visible && Math.abs(x)>tunnelSeam-reach;
+      if(!image.visible)return;
+      image.position.copy(root.position);
+      image.position.x-=Math.sign(x)*loopLength;
+      image.quaternion.copy(root.quaternion);
+    };
+  }
+
   const floor = createFloor(cabinets);
   const demos = makeDemos(T,cabinets);
   const patrons = floor.people.map(p => {
@@ -14,7 +39,8 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     const person=makePerson(T,i+3,{pedestrian:true});
     scene.add(person.root);
     const name=['Echo','Theo','Pax','Ray','Kai','Suki','Max'][i];
-    return {person,index:i,name,passer:true,mode:'walk',cooldown:0,until:0,phase:i,direction:i%2?-1:1, distance:i*(mobile?9.88:5.62)+3, pace:.72+(i*5%7)*.077};
+    return {person,syncImage:seamImage(person.root),index:i,name,passer:true,mode:'walk',cooldown:0,until:0,
+      phase:i,direction:i%2?-1:1,x:i*(mobile?9.88:5.62)-18,pace:.72+(i*5%7)*.077};
   });
 
   let now=0;
@@ -22,7 +48,7 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     if(player.z<2.72 || player.z>7.15) return null;
     let closest=null, score=1.86;
     for(const p of pedestrians) {
-      const dx=player.x-p.x,dz=player.z-p.z,d=Math.hypot(dx,dz);
+      const dx=deltaX(player.x,p.x),dz=player.z-p.z,d=Math.hypot(dx,dz);
       const aim=(dx*Math.sin(player.yaw)+dz*Math.cos(player.yaw))/Math.max(d,.01);
       if (d<score && aim>.67) {closest=p;score=d;}
     }
@@ -33,14 +59,15 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     const yes=Math.random()<.59;
     p.mode=yes?'agree':'refuse';p.until=now+(yes ? .82 : 2.25);p.phase=0;
     p.cooldown=now+4;
-    p.angle=Math.atan2(player.x-p.x,player.z-p.z);
-    if (yes) p.direction=p.x>=player.x?1:-1;
+    const dx=deltaX(player.x,p.x);
+    p.angle=Math.atan2(dx,player.z-p.z);
+    if (yes) p.direction=dx<=0?1:-1;
     return {yes,name:p.name,line:yes?'Sure, go ahead.':'Get lost! I’m walking here.'};
   }
 
   function buildCar(index) {
     const car=new T.Group(),dir=index?-1:1;
-    car.position.z=index?10.76:7.38;
+    car.position.set(index?35:-12,0,index?10.76:7.38);
     car.rotation.y=index?Math.PI:0;
     scene.add(car);
     const body=new T.MeshStandardMaterial({color:index?'#d04734':'#1c5661',metalness:.45,roughness:.3});
@@ -83,9 +110,10 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
         }
       }
     }
-    const light=glow(0,.04,car.position.z,4.6,1.65,'#99eaff',.48,true);
-    const tail=glow(0,.04,car.position.z,2.4,1.4,'#ff1b44',.47,true);
-    return {car,dir,light,tail,progress:index?-35:-12,speed:0};
+    car.add(glow(2.38,.04,0,4.6,1.65,'#99eaff',.48,true),
+      glow(-1.98,.04,0,2.4,1.4,'#ff1b44',.47,true));
+    // Include the full pool of light ahead of the bonnet.
+    return {car,dir,speed:0,syncImage:seamImage(car,4.7)};
   }
   const cars=[buildCar(0),buildCar(1)];
   function update(t,dt,player,reduced,monitoring) {
@@ -105,30 +133,29 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
       person.phase+=dt;
       const reacting=person.mode!=='walk';
       const z=(index%2?4.22:5.03)+.09*Math.sin(t*.54+index);
-      const stops=Math.abs(player.z-z)<.49 && (player.x-person.x)*direction>0 && (player.x-person.x)*direction<.9;
+      const ahead=deltaX(player.x,person.x)*direction;
+      const stops=Math.abs(player.z-z)<.49 && ahead>0 && ahead<.9;
       const moving=!reacting && !stops && (!reduced || t<person.cooldown);
-      if(moving)person.distance+=dt*pace*direction;
-      const x=((person.distance+17)%76+76)%76-38;
-      person.x=x;person.z=z;
-      rig.root.position.set(x,.032,z);
+      if(moving)person.x=wrapX(person.x+dt*pace*direction);
+      person.z=z;
+      rig.root.position.set(person.x,.032,z);
       const yaw=reacting?person.angle:direction*Math.PI/2;
       rig.root.rotation.y+=Math.atan2(Math.sin(yaw-rig.root.rotation.y),Math.cos(yaw-rig.root.rotation.y))*Math.min(1,dt*9);
       rig.root.visible=monitoring || player.z>-2.4 || Math.abs(player.x)<3;
       if(rig.root.visible)rig.animate(dt,{mode:reacting?person.mode:moving?'walk':'idle',phase:person.phase*pace,look:Math.sin(t*.8+index)*.12,move:moving?1:0});
+      person.syncImage();
     }
     for(const car of cars) {
       const root=car.car,dir=car.dir;
-      const ahead=player.x*dir-car.progress;
+      const ahead=deltaX(player.x,root.position.x)*dir;
       const stop=Math.abs(player.z-root.position.z)<1.48 && ahead>1.5 && ahead<5.45;
       const desired = stop ? 0 : dir>0 ? 6.2 : 7.6;
       car.speed+=Math.max(-19*dt,Math.min(2.4*dt,desired-car.speed));
       // Stop clear of the player even when a frame spans the braking point.
-      if(!reduced)car.progress+=stop ? Math.min(dt*car.speed,Math.max(0,ahead-2.41)) : dt*car.speed;
-      if(car.progress>54)car.progress=-56;
-      root.position.x=car.progress*dir;
-      root.visible=car.light.visible=car.tail.visible=!reduced && Math.abs(root.position.x)<52;
-      car.light.position.x=root.position.x+dir*2.38;
-      car.tail.position.x=root.position.x-dir*1.98;
+      const step=stop ? Math.min(dt*car.speed,Math.max(0,ahead-2.41)) : dt*car.speed;
+      if(!reduced)root.position.x=wrapX(root.position.x+step*dir);
+      root.visible=!reduced;
+      car.syncImage();
     }
   }
   return {floor,update,cars,passerAt,askPasser,canAsk:p=>p.passer ? p.cooldown<=now : floor.canAsk(p)};

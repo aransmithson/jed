@@ -1,10 +1,19 @@
-// Homes are on the outside of the two pedestrian tracks. Each bird has a
-// different landing spot on the arcade coping, marquee or station canopy.
+// Homes sit outside the two pedestrian tracks, clear of the traffic lanes.
 // [perch height, perch depth, [home X, home Z, perch X] ...]
 const colonies = [
+  // Arcade coping, west end of the cinema marquee and Night Line canopy.
   [4.705, 2.10, [-1.12,5.65,-3.73], [-.42,5.95,-1.52], [.24,5.64,1.07], [1.01,5.83,3.50]],
   [4.30, 3.33, [7.14,5.80,7.85], [7.93,5.64,9.28], [8.69,5.90,10.78]],
   [3.57, 14.33, [-5.98,13.12,-8.36], [-5.23,13.48,-6.21], [-4.53,12.94,-4.03]],
+  // Relax window, opposite end of the marquee and the east station benches.
+  [4.67, 2.21, [-14.88,5.70,-16.36], [-13.95,5.87,-13.02], [-13.23,5.63,-11.65]],
+  [4.30, 3.33, [14.34,5.63,13.90], [15.24,5.91,15.86]],
+  [3.57, 14.33, [5.68,12.95,4.29], [6.41,13.48,6.94], [7.49,13.19,9.14]],
+  // Shuttered bays on both footways approaching the west and east tunnels.
+  [4.375, 2.22, [-22.21,5.67,-23.70], [-21.44,5.86,-20.95], [-20.57,5.68,-19.12]],
+  [4.375, 2.22, [22.99,5.78,21.51], [23.74,5.62,24.96]],
+  [4.375, 14.18, [-24.34,12.91,-25.09], [-23.48,13.24,-23.26]],
+  [4.375, 14.18, [19.44,13.16,18.72], [20.35,12.81,20.42], [21.89,13.31,22.12]],
 ];
 const floor = .028, tau = Math.PI*2;
 const {sin,cos,atan2} = Math;
@@ -13,7 +22,7 @@ function smooth(a,b,t) {
   return u*u*(3-2*u);
 }
 
-// All ten articulated birds share one skin, including the eyes and toes.
+// All colonies share one skin, including the eyes and toes.
 // Sections are drawn in their joint's local space; +Z is the bird's nose.
 function makeFlock(T, scene) {
   const points=[], colors=[], indices=[], joints=[], weights=[], bones=[], hackles=[];
@@ -122,7 +131,9 @@ function makeFlock(T, scene) {
     geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geo.setAttribute('hackle',new T.Uint8BufferAttribute(hackles,1));
-    geo.setAttribute('skinIndex',new T.Uint8BufferAttribute(joints,4));
+    // Nine joints per bird: a 29th bird would overflow an 8-bit index.
+    const SkinIndex=bones.length>256 ? T.Uint16BufferAttribute : T.Uint8BufferAttribute;
+    geo.setAttribute('skinIndex',new SkinIndex(joints,4));
     geo.setAttribute('skinWeight',new T.Uint8BufferAttribute(weights,4));
     geo.setIndex(indices);
     geo.computeVertexNormals();
@@ -142,7 +153,15 @@ function makeFlock(T, scene) {
     mesh.name='District 07 / rock doves';
     mesh.add(...birds.map(b=>b.root));
     mesh.bind(new T.Skeleton(bones));
-    mesh.boundingSphere=new T.Sphere(new T.Vector3(1,2.4,8),13);
+    // The bind pose is at the origin. Bound both ends of every flight once,
+    // allowing for outstretched wings, the arc above the ledge and idle steps.
+    const bounds=new T.Box3(), point=new T.Vector3();
+    for(const b of birds) {
+      bounds.expandByPoint(point.set(b.x,floor,b.z));
+      bounds.expandByPoint(point.set(b.ledge,b.height,b.depth));
+    }
+    mesh.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+    mesh.boundingSphere.radius+=1.1;
     scene.add(mesh);
 
     // The moon's shadow map is baked once, so animate a soft contact patch.
@@ -192,7 +211,8 @@ export function buildPigeons(T,scene,{obstacles=[]}={}) {
 
     // A steep first beat clears the pedestrians before the birds cross their
     // path. Reversing u also lets a returning bird abort a landing in place.
-    const across=smooth(.20,.96,u);
+    // Far-side homes sit close to the canopy: clear its lip before moving in.
+    const across=smooth(b.depth>z ? .54 : .20,.96,u);
     const launch=b.depth<z ? z+(5.85-z)*smooth(0,.072,u) : z;
     const lift=u*(2.15-u*(.46+.69*u));
     const y=floor+(b.height-floor)*lift;

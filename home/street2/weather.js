@@ -1,4 +1,4 @@
-import { tunnelMouth } from './tunnels.js';
+import { tunnelMouth } from './tunnels.js?v=through';
 
 // World-space rainfall is depth tested by WebGL so it stays outside the buildings.
 // On WebGPU devices we add a fast, distinct close layer of windblown droplets.
