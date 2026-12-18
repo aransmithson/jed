@@ -1,14 +1,17 @@
-import { paintLaunchSign } from './flight-art.js';
+import { buildLaunchPad } from './flight-art.js?v=physical';
+import { buildWheel } from './roulette-table.js?v=physical';
+import { buildCardTable } from './card-table.js';
+import { tableKit, cyan as ice, text } from './table-art.js?v=physical';
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { makePerson } from './people.js?v=signal';
+import { makePerson } from './people.js?v=physical';
 import { front, back, halfWidth, door, stations } from './casino-floor.js?v=signal';
-import { paintWheel, marquee, plaque, suitPanel, carpet, felt } from './casino-art.js?v=signal';
+import { marquee, plaque, suitPanel, carpet } from './casino-art.js?v=physical';
 import { chipsPerNote } from './casino-rules.js?v=signal';
 
 const pi=Math.PI, sides=[-1,1];
 export function buildCasino(T,scene,kit) {
-  // Batch this room separately from the rest of the district. Only the
-  // staff and roulette rotor need transforms after the static pass.
+  // The shell batches separately. Playable surfaces, dealer rigs and the
+  // flight model need independent transforms in this same scene.
   const hall=new T.Group();
   hall.name='Lucky Seven Casino';
   const {sprite,solid,lit,bulb,glow,obstacles}=kit;
@@ -17,7 +20,7 @@ export function buildCasino(T,scene,kit) {
   const alloy='#3c5975', casing='#152039', velvet='#381b4c', dark='#101529', trim='#070d19';
   const cyan=lit('#38e7ff'), iris=lit('#8eaaff'), neon=lit('#ff1776'), mint=lit('#86ffe6');
   const drum=new T.CylinderGeometry(1,1,1,48);
-  const circle=new T.CircleGeometry(1,72);
+
   function round(x,y,z,rx,h,rz,m) {
     const mesh=new T.Mesh(drum,typeof m==='string'?solid(m):m);
     mesh.scale.set(rx,h,rz);mesh.position.set(x,y,z);fixture.add(mesh);
@@ -34,12 +37,11 @@ export function buildCasino(T,scene,kit) {
     mesh.rotation.y=rotation;mesh.material.toneMapped=false;
     return mesh;
   }
-  function top(x,y,z,w,d,map,oval=false) {
+  function top(x,y,z,w,d,map) {
     const mesh=panel(x,y,z,w,d,map,0);
     mesh.rotation.x=-pi/2;
     // The cloth reads from the street side of the table.
     mesh.rotateZ(pi);
-    if(oval){mesh.geometry=circle;mesh.scale.set(w/2,d/2,1);}
     return mesh;
   }
   function sign(x,y,z,w,h,text,both=false) {
@@ -132,9 +134,7 @@ export function buildCasino(T,scene,kit) {
     }
   }
   // A launch gantry marks the new machine at the back of the casino.
-  const screen=artwork(1280,560,paintLaunchSign);
   box(0,2.13,back-.28,6.12,2.74,.15,trim);
-  panel(0,2.13,back-.37,5.98,2.62,screen);
   for(const s of sides) {
     box(s*3.1,2.13,back-.38,.06,2.85,.15,neon);
     box(s*3.22,2.13,back-.37,.034,2.55,.08,cyan);
@@ -186,7 +186,7 @@ export function buildCasino(T,scene,kit) {
   bulb('#92c9ff',39,0,3.15,23.2,10.3);
   for(const s of sides) bulb('#ec77cc',31,s*5.95,3.14,22.06,9.65);
 
-  const staff=[];
+  const gameKit=tableKit(T), seats=new Map();
   const chipColours=['#f54853','#165ab6','#fbe3a7','#229d77'];
   function chips(x,y,z,rows) {
     box(x,y+.027,z,rows*.119+.06,.055,.22,trim);
@@ -221,11 +221,10 @@ export function buildCasino(T,scene,kit) {
     box(x,2.81,z+.46,width+.09,.21,1.86,casing);
     sign(x,2.5,z-.426,width,.55,'Cashier');
     sign(x,.61,z-.50,2.9,.46,'1 note  =  '+chipsPerNote+' chips');
-    box(x,1.114,z-.3,.56,.016,.34,'#207487');
+    box(x,1.114,z-.046,1.83,.016,.864,'#10414a');
   }
 
-  let wheel;
-  function table(station) {
+  function tableBase(station) {
     const {id,x,z,width:w,depth:d,title}=station;
     const roulette=id==='roulette', rocket=id==='rocket';
     const slab=(y,h,inset,m)=>roulette || rocket ? box(x,y,z,w-inset,h,d-inset,m)
@@ -234,29 +233,12 @@ export function buildCasino(T,scene,kit) {
     slab(.55,.67,.64,casing);slab(.81,.041,.61,cyan);slab(.26,.022,.60,neon);
     slab(.927,.167,.045,alloy);slab(1.005,.15,0,dark);
     slab(1.064,.045,.17,alloy);slab(1.088,.025,.205,'#095568');
-    if (rocket) {
-      top(x,1.108,z,w-.22,d-.22,screen);
-      box(x,1.13,z-.74,2.95,.048,.06,neon);
-      for (const side of sides)round(x+side*1.18,1.17,z-.45,.13,.12,.13,cyan);
-      return;
-    }
-    if (roulette) {
-      top(x-.647,1.103,z-.046,1.76,.83,artwork(960,384,c=>felt(c,id)));
-      const wx=x+.902;
-      round(wx,1.157,z,.635,.116,.635,casing);
-      round(wx,1.215,z,.61,.023,.61,alloy);
-      wheel=top(wx,1.23,z,1.17,1.17,artwork(768,768,paintWheel),true);
-      round(wx,1.311,z,.055,.16,.055,alloy);
-      round(wx,1.395,z,.078,.037,.078,iris);
-      chips(x-.51,1.106,z+.527,7);
-    } else {
-      top(x,1.106,z,w-.21,d-.21,artwork(896,512,c=>felt(c,id)),true);
-      chips(x,1.11,z+.46,6);
-      for (let i=0;i<(id==='bus'?4:id==='poker'?3:2);i++) {
-        const cx=id==='bus' ? x+(.375-.25*i) : x+.45+i*.124;
-        box(cx,1.117,z-.03,.115,.018,.177,'#ffefdc').rotation.y=.11*i;
-        box(cx,1.128,z-.03,.097,.007,.151,velvet).rotation.y=.11*i;
-      }
+    if (rocket) return;
+    // The padded rail sits just proud of the illuminated felt.
+    if(!roulette) {
+      const rim=new T.Mesh(new T.TorusGeometry(1,.039,10,96),solid('#12162c'));
+      rim.scale.set(w/2-.052,d/2-.039,1);rim.rotation.x=-pi/2;
+      rim.position.set(x,1.093,z);hall.add(rim);
     }
     const length=id==='poker' ? 3.19 : 2.56;
     for (const s of sides) round(x+s*length*.37,3.35,z+1.13,.018,1.2,.018,alloy);
@@ -274,14 +256,47 @@ export function buildCasino(T,scene,kit) {
       fixture.rotation.y=station.rotation;
       counter({...station,x:0,z:0});
       fixture=hall;
-    } else table(station);
+    } else tableBase(station);
+    const root=new T.Group(),rotation=station.rotation??0;
+    root.name='Table · '+station.title;root.userData.id=station.id;
+    root.rotation.y=pi+rotation;root.position.set(station.x,cashier?1.124:1.103,station.z);
+    scene.add(root);root.updateMatrixWorld();
+    const table=station.id==='rocket'?buildLaunchPad(T,root,gameKit):
+      station.id==='roulette'?buildWheel(T,root,gameKit):cashier?buildCounter(root):buildCardTable(T,root,station,gameKit);
+    const seat={root,table,station};
+    seats.set(station.id,seat);
     if(station.staff==null)continue;
     const rig=makePerson(T,station.staff,{dealer:true});
     rig.root.name='Lucky Seven · '+station.title;
-    const rotation=station.rotation ?? 0, offset=cashier ? .65 : 1.115;
+    const offset=cashier ? .65 : 1.06;
     rig.root.rotation.y=pi+rotation;
     rig.root.position.set(station.x+offset*Math.sin(rotation),.063,station.z+offset*Math.cos(rotation));
-    staff.push(rig);
+    seat.rig=rig;scene.add(rig.root);
+  }
+
+  function buildCounter(root) {
+    const note=gameKit.art('banknote',512,224,c=>{
+      c.fillStyle='#14423f';c.fillRect(0,0,512,224);
+      for(let i=0;i<24;i++){c.strokeStyle='#60ac91';c.beginPath();c.ellipse(256,112,152,55,i*.14,0,2*pi);c.stroke();}
+      c.lineWidth=5;c.strokeStyle=ice;c.strokeRect(6,6,500,212);
+      text(c,'JEDIN',256,105,98,'#bcffe2');text(c,'1',43,50,66,ice);text(c,'1',465,168,66,ice);
+    });
+    const stack=gameKit.token(root,1,10);
+    const bill=gameKit.flat(root,-.23,.01,0,.329,.154,note);
+    const rate=gameKit.readout(root,.58,.09);
+    rate.obj.position.set(0,.007,-.245);rate.write('1 NOTE   /   10 CHIPS',ice,null);
+    let effect=null;
+    return {enter(){},exit(){effect=null;},exchange(action,time){effect={action,time};},
+      update(now,compact,reduced){
+        const s=compact?.745:1.19,t=effect?Math.min(1,(now-effect.time)/.85):1;
+        const u=reduced?1:t;
+        const slide=Math.sin(u*pi),give=effect?.action==='buy';
+        stack.scale.setScalar(s*1.23);
+        stack.position.set(.236*s,.003+.041*slide,(give?1:-1)*slide*.17-.026);
+        bill.position.set(-.196*s,.014+.035*slide,(give?-1:1)*slide*.14-.002);
+        bill.scale.set(.307*s,.143*s,1);bill.rotation.z=.125+.21*slide;
+        if(u<1)return {kind:give?'pay':'collect',progress:u};
+      }};
   }
   // Brass lights mark the entrances to the two side aisles.
   for(const s of sides) {
@@ -293,18 +308,28 @@ export function buildCasino(T,scene,kit) {
   }
 
   batchStaticScenery(T,hall);
-  scene.add(hall,...staff.map(rig=>rig.root));
+  scene.add(hall);
+  // A small key light follows the seated player. No extra shadow pass.
+  const fill=bulb('#f3dfff',0,0,1.95,0,3.65);
   return {
-    update(time,dt,player,reduced) {
-      if(!reduced) wheel.rotation.z=pi+time*.27;
-      for(const rig of staff) {
-        const p=rig.root.position, dx=player.x-p.x, dz=p.z-player.z;
+    seats,gameKit,
+    update(time,dt,player,reduced,active=null,now=performance.now()/1000,compact=false) {
+      fill.intensity=active ? (active.station.id==='rocket'?2.3:1.45):0;
+      if(active) fill.position.set(-.34,1.06,.39).applyMatrix4(active.root.matrixWorld);
+      for(const seat of seats.values()) {
+        const {rig,table}=seat;
+        const current=active===seat;
+        const service=table.update(now,current&&compact,reduced);
+        if(!rig)continue;
+        const p=rig.root.position,dx=player.x-p.x,dz=p.z-player.z;
         const yaw=Math.atan2(-dx,dz)-(rig.root.rotation.y-pi);
         const near=Math.hypot(dx,dz)<5.4 && Math.abs(yaw)<1.55;
         rig.root.visible=player.z>-.8 && Math.abs(player.x)<22;
-        if(rig.root.visible) rig.animate(dt,{
-          mode:'play',phase:reduced ? 0 : time*.41,
-          look:near ? yaw*.74 : 0, pitch:near ? .03 : -.19
+        if(rig.root.visible)rig.animate(dt,{
+          mode:'deal',phase:reduced?0:time*.81,
+          service:reduced?null:service || (current && now-seat.entered<1.1 ? {kind:'welcome',progress:(now-seat.entered)/1.1}:null),
+          look:near ? yaw*.63 : .15*Math.sin(time*.47+seat.station.staff),
+          pitch:current?(service?-.05:-.035):near?.03:-.19
         });
       }
     }

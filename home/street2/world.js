@@ -1,6 +1,6 @@
 import { buildQuietRoom, shopCenterX, threshold } from '../street/quiet-room.js?v=cinema';
 import { buildCity } from './city.js?v=signal';
-import { buildCasino } from './casino.js?v=signal';
+import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=signal';

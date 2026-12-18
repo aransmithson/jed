@@ -1,3 +1,4 @@
+import { dealerMotion } from './dealer.js';
 // Street 2 regulars. All dimensions are metres, +Z faces the cabinet.
 // The mesh is drawn once per person. Each garment is built directly in the
 // space of its bone, then the bones are posed in the character's local space.
@@ -505,7 +506,8 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
   const ik=solver(T), start=new T.Vector3(), goal=new T.Vector3(), target=new T.Vector3();
   const {sin,cos,abs,max,min}=Math;
   let play=0,walk=0,agree=0,refuse=0,turn=0,nod=0,initial=true;
-  function animate(dt,{mode='idle',phase=0,look=0,pitch=0,move=1,gesture='',progress=0}={}) {
+  function animate(dt,{mode='idle',phase=0,look=0,pitch=0,move=1,gesture='',progress=0,service}={}) {
+    const dealing=dealer && mode==='deal' ? dealerMotion(service,phase) : null;
     const k=initial?1:-Math.expm1(-max(0,dt)*13);
     initial=false;
     play+=((mode==='play'?1:0)-play)*k;
@@ -527,8 +529,8 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
     const weight=.085*dance*beat+.016*sway*(1-walk)+.021*cos(step)*walk;
     const bob=-.09*dance*bounce-.045*cheer*bounce-.026*laugh*bounce+.003*breath-.019*stride*stride*walk;
     const shrug=agree*(.5+.5*sin(phase*9));
-    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse;
-    const twist=.47*dance*beat+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t);
+    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse+(dealing?.lean??0);
+    const twist=.47*dance*beat+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t)+(dealing?.turn??0);
     hips.position.set(weight,.932+bob,-.035*play);
     hips.rotation.set(0,-.076*stride*walk,-weight*.85);
     torso.position.copy(hips.position);
@@ -539,6 +541,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
     head.rotation.set(-nod*(1-amount*.75)+.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
       turn+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
       .033*sway+.106*agree-.06*refuse,'YXZ');
+    if(dealing) {head.rotation.x+=dealing.nod;head.rotation.y+=dealing.look;}
     eyes.position.copy(head.position);
     eyes.quaternion.copy(head.quaternion);
     const blink=((t%4.1)+4.1)%4.1;
@@ -602,6 +605,12 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
             handPitch=1.43; raised=amount;
         }
       }
+      const wrist=dealing && (s<0 ? dealing.right:dealing.left);
+      if(wrist){
+        goal.set(wrist.x,wrist.y,wrist.z).divideScalar(size);
+        target.subVectors(goal,start).clampLength(.07,.582);
+        goal.copy(start).add(target);
+      }
       ik(upper,fore,start,goal,.322,.264,s*.63,-.84,-.56);
       hand.position.copy(goal);
       const wave=s<0?agree:0, stop=s<0?refuse:0, idle=1-play-agree-refuse;
@@ -611,6 +620,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
         -.055*s*idle-(s>0?1.04:.06)*play+.33*wave*sin(phase*15)+.23*stop*sin(phase*8)
           +(s>0?2.34*agree+1.33*refuse:0),'YXZ'
       );
+      if(wrist)hand.rotation.set(wrist.tilt,-s*.18,wrist.roll,'YXZ');
       if (raised) {
         hand.rotation.x+=(handPitch-hand.rotation.x)*raised;
         hand.rotation.y*=1-raised;
@@ -623,7 +633,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
         const digit=fingers[j];
         digit.position.set((1.5-j)*.023,0,.079).applyQuaternion(hand.quaternion).add(hand.position);
         digit.quaternion.copy(hand.quaternion);
-        digit.rotateX(j===1 ? 0 : 2.16*up);
+        digit.rotateX((j===1 ? 0 : 2.16*up)+(dealing?.curl??0)*(1+j*.055));
         digit.scale.z=1+(j===1 ? .47 : -.26)*up;
       }
     }

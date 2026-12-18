@@ -2,14 +2,14 @@ import { createCinema } from '../street/cinema.js';
 import { createLens } from './rainway.js?v=casino';
 import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js?v=signal';
 import { readBalance } from './casino-rules.js?v=signal';
-import { casinoTables } from './casino-ui.js?v=signal';
+import { casinoTables } from './casino-ui.js?v=physical';
 import { trackLook } from './head-look.js';
 import { buildPopcorn } from './popcorn.js';
 import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=signal';
+import { buildStreet } from './world.js?v=physical';
 import { createTogether } from './together.js?v=signal';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -649,7 +649,7 @@ document.addEventListener('keydown', event => {
     if(event.key==='Escape') {event.preventDefault();closeDestinations();navToggle.focus();}
     return;
   }
-  if (together?.open || event.isComposing) return;
+  if (tables.active || together?.open || event.isComposing) return;
   if (state==='watch' && !event.repeat) {
     if(event.code==='KeyE'||event.code==='Escape')leaveMonitor();
     else if (event.key==='ArrowLeft'||event.key==='ArrowRight')showFeed(runtime.security.selected+(event.key==='ArrowLeft'?-1:1));
@@ -729,7 +729,7 @@ async function init() {
   runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons,popcorn, shot:makeCoinShot(T,camera) };
   const lens = createLens(T,renderer,scene,camera);
   together=createTogether(T,scene,crowd,cabinets,theatre,player,{
-    canOpen:()=>!handoff && ['intro','walk','machine'].includes(state),
+    canOpen:()=>!handoff && !tables.active && ['intro','walk','machine'].includes(state),
     arrive, resetInput, requestLook, finish:returnToCabinet
   });
   let time=0,quality=1,frameCount=0,sampleStart=0;
@@ -755,6 +755,7 @@ async function init() {
   }
   window.addEventListener('resize', resize);
   resize();
+  tables.bind(T,casino,camera,canvas);
 
   function turn(dx, dy) {
     player.yaw -= dx * .0034;
@@ -821,7 +822,8 @@ async function init() {
     walking(false);
     watchPanel.hidden=true;$('.topbar').hidden=false;
     runtime = undefined; $('.jump').hidden=$('.jump-casino').hidden=true;
-    // The table is ordinary DOM, so a hand can still finish without WebGL.
+    // The wager and shoe are already saved for a reload.
+    tables.stop();
     if (play) {
       play.flat = true; flatInsert.hidden = false;
       $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
@@ -837,7 +839,7 @@ async function init() {
 
   const playerEye = new T.Vector3();
   let last;
-  let idle = 0, wideView = state === 'intro';
+  let idle = 0, wideView = state === 'intro', wasSeated=false;
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
@@ -845,16 +847,15 @@ async function init() {
       sampleStart=0;frameCount=0;return;
     }
     if (tables.active) {
-      const seat=tables.station,rot=seat.rotation??0;
-      if(seat.id==='rocket')return;
-      const distance=seat.id==='cashier'?1.65:1.43;
-      camera.position.set(seat.x-Math.sin(rot)*distance,1.65,seat.z-Math.cos(rot)*distance);
-      camera.rotation.copy(rotation.set(-.355,Math.PI+rot,0));
-      if(camera.fov!==52){camera.fov=52;camera.updateProjectionMatrix();}
-      time+=dt;casino.update(time,dt,camera.position,reduceMotion.matches);
-      together.update(dt,reduceMotion.matches);render();return;
+      wasSeated=true;time+=dt;
+      tables.frame(now,dt);
+      casino.update(time,dt,camera.position,reduceMotion.matches,tables.seat,now/1000,camera.aspect<1.15);
+      together.update(dt,reduceMotion.matches);
+      // A restored hand can be the very first frame. Bind the street
+      // reflection matrix before rendering it from the table camera.
+      lens(rainway.update(renderer,camera,time,reduceMotion.matches));return;
     }
-    if (camera.fov===52)resize();
+    if (wasSeated){resize();wasSeated=false;sampleStart=frameCount=0;}
     if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
     time+=dt;
     if(!sampleStart)sampleStart=now;
@@ -909,9 +910,7 @@ async function init() {
 }
 
 start.addEventListener('click', () => { if (!runtime) openMenu(); });
-// A reload can resume a hand without joining the public lobby automatically.
-tables.restore();
-if (location.hash === '#cinema' && !tables.active) enterCinema();
+if (location.hash === '#cinema' && !wallet.hand && !wallet.flight) enterCinema();
 init().catch(error => {
   console.warn('Street 2 fallback:',error);
   $('.jump').hidden=$('.jump-casino').hidden=true;

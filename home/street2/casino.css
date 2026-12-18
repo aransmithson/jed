@@ -5,23 +5,33 @@
     repeating-conic-gradient(#ffe6ba 0deg 14deg,#c53847 14deg 45deg);
 }
 
-/* The physical table is painted as a foreground layer of the district.
-   Native hit targets carry focus and accessible labels, not separate UI. */
-.casino-table {
-  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
-  margin:0; padding:0; border:none; overflow:hidden; background:transparent;
-  touch-action:none; user-select:none; -webkit-touch-callout:none;
+/* Gameplay lives in the world; just the HUD and keyboard focus live here. */
+.casino-table {position:fixed;inset:0;pointer-events:none;color:#f1ffff;outline:none;z-index:6}
+.experience:has(.casino-table:not([hidden])) :is(.intro,.topbar,.wallet,.my-emote,.radio-toast,.popcorn-action) {visibility:hidden}
+.table-id,.table-camera {position:absolute;top:max(15px,env(safe-area-inset-top));}
+.table-id {left:max(18px,env(safe-area-inset-left));display:grid;gap:6px;text-shadow:0 2px 4px #020516,0 0 10px #020516;}
+.table-id strong {font:italic 800 clamp(23px,3vw,43px)/1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+.table-wallet {color:var(--ice);font-size:1.03rem;font-weight:600}
+.table-camera {display:flex;gap:8px;right:max(18px,env(safe-area-inset-right));pointer-events:auto}
+.table-camera button {border:1px solid #b2e1f766;background:#041327dc;min-height:44px;padding:0 16px;font-weight:600}
+.table-camera button:hover,.table-camera button[aria-pressed=true] {border-color:var(--ice);color:var(--ice)}
+.table-hit {position:absolute;top:0;left:0;width:10px;height:10px;padding:0;border:0;background:none;pointer-events:auto;touch-action:none}
+.table-hit:focus-visible {outline:2px solid white;outline-offset:5px}
+.table-hit[data-value] {cursor:grab}
+.table-hit:disabled {pointer-events:none}
+.table-result {position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;font-weight:600;font-size:clamp(.9rem,1.4vw,1.22rem);line-height:1.25;text-align:center;text-wrap:balance;padding:7px 14px;background:#030c1ce0;color:#f0fcff;text-shadow:0 2px 3px #000; }
+.table-result[data-tone=win]{color:#8dffc4}
+.table-result[data-tone=loss]{color:#ff9fb5}
+.table-reader{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+@media(max-width:700px),(max-height:480px) {
+  .table-id {left:max(9px,env(safe-area-inset-left));gap:3px}
+  .table-id,.table-camera {top:max(8px,env(safe-area-inset-top))}
+  .table-camera {right:max(8px,env(safe-area-inset-right));gap:5px}
+  .table-camera button {padding:0 10px;font-size:.88rem}
+  .table-id strong {font-size:clamp(18px,5vw,25px);max-width:44vw}
+  .table-wallet {font-size:.85rem}
+  .table-result {font-size:.87rem;bottom:max(6px,env(safe-area-inset-bottom));padding:4px 8px}
 }
-.casino-table::backdrop {background:transparent}
-.experience:has(.casino-table[open]) :is(.intro,.topbar,.wallet,.my-emote,.radio-toast,.popcorn-action) { visibility:hidden; }
-.table-art,.table-controls { position:absolute;inset:0;width:100%;height:100%; }
-.table-hit { position:absolute; padding:0; margin:0; border:0; background:transparent; color:transparent; touch-action:none; -webkit-tap-highlight-color:transparent; }
-.table-hit:disabled {cursor:default}
-.table-hit[data-value]:enabled {cursor:grab}
-.table-hit[data-value]:active {cursor:grabbing}
-.table-hit:hover:enabled {background:#b0ffff12}
-.table-hit:focus-visible {outline:2px solid #fff;outline-offset:-2px}
-.table-result {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 .cinema { --midnight:#050c19; --gold:#84f8ff; --ivory:#f1f6ff; --muted:#aabbd4; }
 .cinema-bar,.cinema-player header { background:#061021f7; border-bottom:1px solid #6757c8; }
 .cinema-brand { color:#b3a1ff; font:italic 800 clamp(1.4rem,2.5vw,2.5rem)/1 var(--title); letter-spacing:.015em; text-transform:uppercase; }

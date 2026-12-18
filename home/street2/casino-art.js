@@ -1,4 +1,4 @@
-import { busStops, pocketColour, wheelOrder } from './casino-rules.js?v=signal';
+import { pocketColour, wheelOrder } from './casino-rules.js?v=signal';
 
 const tau=Math.PI*2;
 const ice='#65f6ff', pink='#ff3987', ink='#071123';
@@ -19,7 +19,7 @@ function rule(c,x,y,w,h,colour=pink,width=2) {
   c.strokeStyle=colour; c.lineWidth=width; c.strokeRect(x,y,w,h);
 }
 
-// Both the 3D wheel and the playable table use the same physical pocket order.
+// Printed annulus for the rotor. The ball and metal frets are separate meshes.
 // The centre of 0 sits at twelve o'clock, clockwise around the rim.
 export function paintWheel(c) {
   c.save();c.scale(c.canvas.width/960,c.canvas.height/960);c.translate(480,480);
@@ -114,43 +114,5 @@ export function carpet(c) {
     c.beginPath();c.moveTo(x+12,y);c.lineTo(x+107,y);c.lineTo(x+128,y+21);c.lineTo(x+128,y+116);c.stroke();
     c.fillStyle=(i+j)%2?'#2e6780':'#80315b';
     c.fillRect(x+27,y+10,39,3);c.fillRect(x+116,y+70,3,19);
-  }
-}
-
-export function felt(c,game) {
-  const w=c.canvas.width,h=c.canvas.height;
-  c.fillStyle='#094455';c.fillRect(0,0,w,h);
-  if(game==='roulette'){
-    const x=85,y=35,sw=72,sh=81;
-    c.fillStyle=colours.green;c.fillRect(9,y,76,sh*3);rule(c,9,y,76,sh*3,ice);
-    label(c,'0',47,y+122,'bold 40px Arial',ice,50);
-    for(let n=1;n<=36;n++){
-      const u=x+Math.floor((n-1)/3)*sw,v=y+(2-(n-1)%3)*sh;
-      c.fillStyle=colours[pocketColour(n)];c.fillRect(u,v,sw,sh);rule(c,u,v,sw,sh,ice);
-      label(c,String(n),u+sw/2,v+sh/2,'bold 36px Arial','#f4ffff',59);
-    }
-    ['1–18','EVEN','RED','BLACK','ODD','19–36'].forEach((word,i)=>{
-      rule(c,x+sw*2*i,278,sw*2,70,ice);label(c,word,x+sw*(i*2+1),315,'bold 24px Arial',ice,129);
-    });
-    return;
-  }
-  c.translate(w/2,h/2);
-  c.beginPath();c.ellipse(0,0,w*.455,h*.438,0,0,tau);c.strokeStyle=pink;c.lineWidth=5;c.stroke();
-  if(game==='bus') {
-    label(c,'RIDE THE BUS',0,-118,'bold 48px Arial',ice,570);
-    c.fillStyle=pink;c.fillRect(-220,98,440,6);
-    busStops.forEach(({multiplier},i)=>{
-      c.save();c.translate((i-1.5)*144,101);disk(c,38,ink,ice,4);
-      label(c,multiplier+'×',0,0,'bold 29px Arial',ice,65);c.restore();
-    });
-    return;
-  }
-  label(c,'L U C K Y   S E V E N',0,-76,'bold 21px Arial',ice,510);
-  label(c,game==='blackjack'?'BLACKJACK PAYS 3 TO 2':'THREE CARD POKER',0,-25,'bold 38px Arial',ice,654);
-  for (let i=-2;i<=2;i++){
-    c.save();c.translate(i*139,124-i*i*16);c.rotate(-i*.21);
-    if(game==='poker'){disk(c,32,null,ice,3);c.translate(0,-68);disk(c,30,null,pink,3);}
-    else rule(c,-42,-45,84,90,ice,3);
-    c.restore();
   }
 }

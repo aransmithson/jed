@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="./street/cinema.css">
   <link rel="stylesheet" href="./street2/district.css?v=signal">
   <link rel="stylesheet" href="./street2/together.css?v=signal">
-  <link rel="stylesheet" href="./street2/casino.css?v=signal">
+  <link rel="stylesheet" href="./street2/casino.css?v=physical">
   <link rel="stylesheet" href="./street2/lobby.css?v=signal">
-  <script type="module" src="./street2/main.js?v=signal"></script>
+  <script type="module" src="./street2/main.js?v=physical"></script>
 </head>
 <body>
   <main class="experience">
@@ -49,11 +49,16 @@
       </div>
     </header>
     <div class="wallet" aria-label="District wallet" aria-live="polite" hidden><span class="note-count"></span><span class="coin-count"></span><span class="chip-count"></span></div>
-    <dialog class="casino-table" aria-label="Casino table">
-      <canvas class="table-art" aria-hidden="true"></canvas>
+    <section class="casino-table" aria-label="Casino table" tabindex="-1" hidden>
+      <div class="table-id"><strong class="table-name"></strong><span class="table-wallet"></span></div>
+      <div class="table-camera">
+        <button class="table-view" type="button" aria-pressed="false">Top view</button>
+        <button class="leave-table" type="button" aria-label="Leave table" data-action="exit">Leave ×</button>
+      </div>
       <div class="table-controls"></div>
-      <div class="table-result" role="status"></div>
-    </dialog>
+      <div class="table-result" aria-hidden="true"></div>
+      <div class="table-reader" role="status"></div>
+    </section>
     <div class="flat-insert" hidden><div class="flat-track"><i></i><b>J</b></div><p>Inserting coin</p></div>
     <div class="crosshair" aria-hidden="true" hidden></div>
     <button type="button" class="popcorn-action" hidden><kbd>F</kbd> Throw <span></span></button>
