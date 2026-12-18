@@ -1,6 +1,6 @@
 import { makePerson } from './people.js';
-import { createFloor } from './floor.js';
-import { makeDemos } from './demos.js?v=loop';
+import { createFloor } from './floor.js?v=link';
+import { makeDemos } from './demos.js?v=link';
 import { deltaX, loopLength, tunnelSeam, wrapX } from './tunnels.js?v=through';
 
 export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
@@ -18,14 +18,17 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     }
     image.visible=false;
     scene.add(image);
-    return () => {
+    function sync() {
       const x=root.position.x;
       image.visible=root.visible && Math.abs(x)>tunnelSeam-reach;
       if(!image.visible)return;
       image.position.copy(root.position);
       image.position.x-=Math.sign(x)*loopLength;
       image.quaternion.copy(root.quaternion);
-    };
+      for (let i=0;i<root.children.length;i++) if (root.children[i].isSprite) image.children[i].scale.copy(root.children[i].scale);
+    }
+    sync.dispose=()=>scene.remove(image);
+    return sync;
   }
 
   const floor = createFloor(cabinets);
@@ -158,5 +161,5 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
       car.syncImage();
     }
   }
-  return {floor,update,cars,passerAt,askPasser,canAsk:p=>p.passer ? p.cooldown<=now : floor.canAsk(p)};
+  return {floor,update,cars,seamImage,passerAt,askPasser,canAsk:p=>p.passer ? p.cooldown<=now : floor.canAsk(p)};
 }

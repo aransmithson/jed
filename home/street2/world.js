@@ -4,7 +4,7 @@ import { makePassage } from './passage.js';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=through';
 import { buildTheatre } from './theatre.js';
-import { populate } from './district.js?v=through';
+import { populate } from './district.js?v=link';
 import { buildRainway } from './rainway.js?v=through';
 import { weather } from './weather.js?v=through';
 import { buildCashMachine } from '../street/cash-machine.js';

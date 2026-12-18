@@ -27,7 +27,7 @@ export function createFloor(cabinets, random = Math.random) {
   }
 
   function route(p, player) {
-    const free = cabinets.filter(b => side(b) === p.side && !b.occupant && !(b.hold > now)
+    const free = cabinets.filter(b => side(b) === p.side && !b.visitor && !b.occupant && !(b.hold > now)
       && !people.some(other => other.next === b) && dist(spot(b), player) > 1.25);
     p.next = pick(free.filter(b => Math.abs(b.game.z - p.z) > 1.5)) || pick(free);
     const lane = p.side * (2.38 + (p.id % 2) * .23);
@@ -113,7 +113,7 @@ export function createFloor(cabinets, random = Math.random) {
   function walk(p, dt, player) {
     const waypoint = p.path[0];
     if (!waypoint) {
-      if (p.next && !p.next.occupant && !(p.next.hold > now) && dist(spot(p.next),player) > .72) sit(p,p.next);
+      if (p.next && !p.next.visitor && !p.next.occupant && !(p.next.hold > now) && dist(spot(p.next),player) > .72) sit(p,p.next);
       else { p.next = null; p.mode = 'idle'; p.until = now+1.3; }
       return;
     }
@@ -166,7 +166,7 @@ export function createFloor(cabinets, random = Math.random) {
     for (const p of people) {
       if (p.cabinet !== b && p.next !== b) continue;
       release(p,25);
-      const spare = cabinets.find(c => side(c)===p.side && !c.occupant && c!==b && !people.some(other=>other.next===c) && !(c.hold>now));
+      const spare = cabinets.find(c => side(c)===p.side && !c.visitor && !c.occupant && c!==b && !people.some(other=>other.next===c) && !(c.hold>now));
       if (spare) sit(p,spare);
       else route(p,spot(b));
     }

@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="./street/street.css?v=regatta">
   <link rel="stylesheet" href="./street/cinema.css">
   <link rel="stylesheet" href="./street2/district.css?v=loop">
-  <script type="module" src="./street2/main.js?v=through"></script>
+  <link rel="stylesheet" href="./street2/together.css?v=link">
+  <script type="module" src="./street2/main.js?v=link"></script>
 </head>
 <body>
   <main class="experience">
@@ -17,6 +18,10 @@
     <header class="topbar">
       <a href="/home" class="wordmark">JEDIN<span>.</span></a>
       <div class="top-actions">
+        <button type="button" class="together" aria-haspopup="dialog" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20v-2c0-5.5 14-5.5 14 0v2M16 4a3.5 3.5 0 0 1 0 7m2 3c2.6.6 4 2 4 4v2"/></svg>
+          <span>Play together</span><kbd hidden>T</kbd>
+        </button>
         <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false">Sound off</button>
         <button type="button" class="cinema-link" aria-label="Sleepy Cinema"><span>Sleepy </span>Cinema</button>
         <button type="button" class="browse">Game library</button>
@@ -50,6 +55,55 @@
       <p class="key-guide"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move <span>·</span> Mouse to look <span>·</span> <kbd>E</kbd> Interact</p>
       <p class="touch-guide">Move with the left stick. Drag to look. Tap Interact to use what’s in front of you.</p>
     </section>
+    <div class="radio-toast" aria-live="polite" hidden></div>
+    <dialog class="linked-game" aria-label="Playing an arcade game">
+      <header>
+        <button class="end-game" type="button">← Back to street</button>
+        <strong></strong>
+        <button type="button" class="game-radio">Room chat</button>
+        <a class="pop-game" target="_blank" rel="noopener">Open separately ↗</a>
+      </header>
+      <div class="game-screen"></div>
+    </dialog>
+    <dialog class="radio" aria-labelledby="radio-title">
+      <header>
+        <div><div class="radio-label"><i></i> NEON QUAY <span>/</span> PRIVATE ROOM</div>
+        <h2 id="radio-title">Play together</h2></div>
+        <button type="button" class="radio-close" aria-label="Close panel">×</button>
+      </header>
+      <form class="radio-lobby" autocomplete="off">
+        <label for="radio-name">Your nickname</label>
+        <input id="radio-name" placeholder="Choose a nickname" maxlength="16" required autocapitalize="words" spellcheck="false">
+        <div class="radio-create">
+          <button type="submit" class="radio-primary" value="new">Create private room <span>→</span></button>
+          <p>Invite up to five friends. Only share the link or code with people you trust.</p>
+          <div class="radio-divider">or join a room</div>
+        </div>
+        <label for="radio-code">Room code</label>
+        <div class="radio-row">
+          <input id="radio-code" placeholder="XXXX-XXXX-XXXX" maxlength="20" autocapitalize="characters" spellcheck="false">
+          <button type="submit" class="radio-join" value="join">Join room</button>
+        </div>
+        <button class="other-room" type="button" hidden>Create a room instead</button>
+      </form>
+      <section class="radio-live" hidden>
+        <div class="radio-invite">
+          <div><span>ROOM CODE</span><strong></strong></div>
+          <button type="button" class="radio-copy">Copy invite link</button>
+        </div>
+        <ul class="radio-roster" aria-label="Players in this room"></ul>
+        <div class="radio-log" role="log" aria-label="Room chat" aria-live="polite"></div>
+        <form class="radio-row radio-compose" autocomplete="off">
+          <input id="radio-text" placeholder="Message the room…" aria-label="Message the room" maxlength="180" enterkeyhint="send" required>
+          <button class="radio-primary" type="submit">Send</button>
+        </form>
+        <footer>
+          <button type="button" class="radio-leave">Leave room</button>
+          <button type="button" class="radio-resume">Back to street →</button>
+        </footer>
+      </section>
+      <div class="radio-error" role="status" hidden></div>
+    </dialog>
     <dialog class="cabinet" aria-labelledby="library-title">
       <div class="crt">
         <header class="crt-header">

@@ -124,14 +124,15 @@ export function makeDemos(T,cabinets) {
     last=time;
     for(const [b,video] of players) {
       const material=b.screen.material;
-      if(!b.occupant) {material.map=video.idle;continue;}
+      const occupant=b.visitor || b.occupant;
+      if(!occupant) {material.map=video.idle;continue;}
       const {asset,x,z,color}=b.game;
       if(!monitoring && Math.hypot(player.x-x,player.z-z)>10) continue;
-      const c=video.ctx,t=time+b.occupant.id*.91;
+      const c=video.ctx,t=time+occupant.id*.91;
       const draw=({'off-road-racer':race, 'jed-in-space':space, 'forest-forage':grove, 'zen-pond':pond,clawmania:claw})[asset] || sail;
       draw(c,t,asset);
       rect(c,0,0,192,13,'#090a20cc');
-      c.font='bold 9px monospace'; c.fillStyle=color;c.fillText('1P  '+b.occupant.name.toUpperCase(),6,10);
+      c.font='bold 9px monospace'; c.fillStyle=color;c.fillText('1P  '+occupant.name.toUpperCase(),6,10,137);
       c.fillStyle='#fff';c.fillText(String(Math.floor(t*9)*10%1000000).padStart(6,'0'),151,10);
       for(let y=1;y<108;y+=3)rect(c,0,y,192,1,'#08062232');
       video.texture.needsUpdate=true;

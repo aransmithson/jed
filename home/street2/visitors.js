@@ -1,0 +1,142 @@
+import { makePerson } from './people.js';
+import { wrapX, deltaX } from './tunnels.js?v=through';
+
+export const tints=['#7ff7e9','#ffb763','#91c9ff','#ff91c5','#c0ff83','#caa7ff'];
+
+// The tag lives in the scene, so it can't reveal someone behind a wall.
+// It shares the same depth, camera, portal and reflection passes as the rig.
+function nameTag(T, peer) {
+  const board=document.createElement('canvas');
+  board.width=768; board.height=240;
+  const pen=board.getContext('2d');
+  const map=new T.CanvasTexture(board);
+  map.colorSpace=T.SRGBColorSpace;
+  map.minFilter=T.LinearFilter;
+  map.generateMipmaps=false;
+  const material=new T.SpriteMaterial({map,depthWrite:false,toneMapped:false});
+  const tag=new T.Sprite(material);
+  tag.center.set(.5,0);
+  tag.position.y=1.89;
+  const tint=tints[peer.id];
+
+  function paint(text='') {
+    pen.clearRect(0,0,768,240);
+    pen.textBaseline='middle';
+    pen.textAlign='center';
+    pen.font='bold 46px Barlow, sans-serif';
+    const w=Math.min(360,pen.measureText(peer.name).width/2+43);
+    pen.fillStyle='#02111efa';
+    pen.fillRect(384-w,147,w*2,71);
+    pen.fillStyle=tint;
+    pen.fillRect(384-w,147,w*2,5);
+    pen.beginPath(); pen.moveTo(368,218);pen.lineTo(400,218);pen.lineTo(384,237);pen.fill();
+    pen.fillText(peer.name,384,184,655);
+    if (text) {
+      pen.font='600 39px Barlow, sans-serif';
+      const chars=Array.from(text), lines=[''];
+      for (const char of chars) {
+        const i=lines.length-1;
+        if (pen.measureText(lines[i]+char).width<=678) lines[i]+=char;
+        else if (i===0) lines.push(char);
+        else { lines[i]+='…';break; }
+      }
+      const width=Math.min(762,Math.max(...lines.map(l=>pen.measureText(l).width))+56);
+      pen.fillStyle='#031120f7';
+      pen.fillRect(384-width/2,117-lines.length*48,width,22+lines.length*48);
+      pen.fillStyle='#edf9ff';
+      lines.forEach((line,i)=>pen.fillText(line,384,128-(lines.length-i-.5)*48,714));
+    }
+    map.needsUpdate=true;
+  }
+  paint();
+  return {tag,paint,dispose(){map.dispose();material.dispose();}};
+}
+
+export function visitors(T, scene, crowd, cabinets, theatre) {
+  const rigs=new Map();
+
+  function assignMachines() {
+    for (const b of cabinets) b.visitor=null;
+    for (const rig of rigs.values()) {
+      const b=rig.machine;
+      if (b && !b.visitor) b.visitor=rig.peer;
+    }
+    for (const b of cabinets) if (b.visitor && b.occupant) crowd.floor.clearFor(b.game);
+  }
+
+  function pose(peer) {
+    if (!peer.pose) return;
+    let rig=rigs.get(peer.id);
+    if (!rig) {
+      const body=makePerson(T,[4,0,5,1,9,3][peer.id],{pedestrian:true});
+      const label=nameTag(T,peer);
+      body.root.name='Player · '+peer.name;
+      body.root.add(label.tag);
+      scene.add(body.root);
+      rig={peer,body,label,sync:crowd.seamImage(body.root),phase:0,until:0,snap:true};
+      rigs.set(peer.id,rig);
+    }
+    const machine=cabinets[peer.pose.cabinet];
+    if (machine!==rig.machine) {
+      rig.machine=machine;
+      rig.snap=true;
+      assignMachines();
+    }
+    const game=machine?.game;
+    const offset=machine && machine.visitor!==peer ? .62 : 0;
+    rig.goal=game ? {x:game.x+Math.sin(game.rot)*1.045,z:game.z+offset,yaw:game.rot} : peer.pose;
+  }
+
+  function remove(id) {
+    const rig=rigs.get(id);
+    if (!rig) return;
+    scene.remove(rig.body.root);
+    rig.sync.dispose();
+    rig.label.dispose();
+    // The clothing material and contact shadow belong to the entire crowd.
+    const skin=rig.body.root.children.find(obj=>obj.isSkinnedMesh);
+    skin.geometry.dispose();skin.skeleton.dispose();
+    rigs.delete(id);
+    if (rig.machine) assignMachines();
+  }
+
+  function chat(id,text) {
+    const rig=rigs.get(id);
+    if (!rig) return;
+    rig.label.paint(text);
+    rig.until=performance.now()+6200;
+  }
+
+  function update(dt,player,reduced) {
+    const k=-Math.expm1(-dt*15);
+    for (const rig of rigs.values()) {
+      const {body,goal,label}=rig, root=body.root, p=root.position;
+      const dx=deltaX(goal.x,p.x), dz=goal.z-p.z;
+      const distance=Math.hypot(dx,dz);
+      const snap=rig.snap || distance>3.6;
+      const step=snap ? 1 : k;
+      p.x=wrapX(p.x+dx*step);
+      p.z+=dz*step;
+      p.y=(p.z<1.98 ? .064 : .032)+theatre.floor(p.x,p.z);
+      const turn=goal.yaw+Math.PI-root.rotation.y;
+      root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*step;
+      rig.snap=false;
+      const speed=snap ? 0 : distance*k/Math.max(.001,dt);
+      const range=Math.hypot(deltaX(player.x,p.x),player.z-p.z);
+      root.visible=range>.38;
+      const walking=speed>.16;
+      rig.phase+=dt*(walking ? Math.min(2.15,.85+speed*.41) : 1);
+      body.animate(dt,{
+        mode:rig.machine ? 'play' : walking ? 'walk' : 'idle',
+        phase:reduced ? 0 : rig.phase, move:Math.min(1,speed/1.4)
+      });
+      // Match the perspective camera's vertical field on narrow touch screens.
+      const size=Math.max(.115,96/(innerHeight*.755),96*.98/innerWidth);
+      const h=Math.min(1.85, Math.max(.25,range*size));
+      label.tag.scale.set(h*3.2,h,1);
+      if (rig.until && performance.now()>rig.until) { label.paint(); rig.until=0; }
+      rig.sync();
+    }
+  }
+  return {pose,remove,chat,update,clear(){for (const id of rigs.keys()) remove(id);}};
+}

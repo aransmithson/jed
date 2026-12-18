@@ -1,0 +1,17 @@
+{
+  "name": "jedin-neon-rooms",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "jedin.space/api/neon-room", "zone_name": "jedin.space" }],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "QuayRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuayRoom"] }],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.01,
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}

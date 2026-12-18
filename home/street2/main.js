@@ -4,7 +4,8 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=through';
+import { buildStreet } from './world.js?v=link';
+import { createTogether } from './together.js?v=link';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
 import { makeAmbience } from './ambience.js?v=through';
@@ -156,7 +157,7 @@ function changeNote() {
 }
 updateWallet();
 exchange.addEventListener('click', changeNote);
-let runtime;
+let runtime, together;
 let drag;
 const keys = new Set();
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
@@ -253,9 +254,12 @@ function guide() {
   const onStreet = watching || player.z >= 1.67 || Math.abs(player.x)>5.05;
   for (const cabinet of onStreet ? [] : runtime.cabinets) {
     const { x, z, rot } = cabinet.game;
-    const dx = player.x - x, dz = player.z - z;
+    // Aim at a friend standing at the controls, not the display a metre
+    // behind them. Otherwise the next NPC can win the interaction prompt.
+    const offset = cabinet.visitor ? 1.045 : 0;
+    const dx = player.x - x - offset*Math.sin(rot), dz = player.z - z - offset*Math.cos(rot);
     const distance = Math.hypot(dx, dz);
-    if (distance > 2.76 || dx * Math.sin(rot) + dz * Math.cos(rot) < .55) continue;
+    if (distance < .01 || distance > 2.76 || dx * Math.sin(rot) + dz * Math.cos(rot) + offset < .55) continue;
     const facing = (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / distance;
     if (facing < .44) continue;
     const score = distance + (1 - facing) * 2.5;
@@ -266,7 +270,7 @@ function guide() {
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
   const retreatTarget=runtime.quietRoom.target(player);
   const atATM = runtime.atm.inReach(player);
-  target = soda ? passage : watching ? security : retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : guest || best?.occupant || best);
+  target = soda ? passage : watching ? security : retreatTarget || (movieAction ? runtime.theatre : atATM ? runtime.atm : atTill ? cashier : best?.visitor ? best : guest || best?.occupant || best);
   let action = '';
   if (soda) { if(!passage.moving) action=passage.open ? 'Reset soda can' : 'Press soda can'; }
   else if (watching) {
@@ -279,14 +283,15 @@ function guide() {
   else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (!atTill && target && target.name) {
     if (runtime.crowd.canAsk(target)) action = 'Ask ' + target.name + ' to move';
-  } else if (best && !atTill && !best.occupant) action = wallet.coins ? 'Play ' + best.game.title + ' · 1 coin' : 'How to get coins';
+  } else if (best && !atTill && !best.occupant && !best.visitor) action = wallet.coins ? 'Play ' + best.game.title + ' · 1 coin' : 'How to get coins';
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
   const byCinema = Math.abs(player.x-12.075)<1.8 && player.z>1.7 && player.z<4.68;
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
-  const hint = watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
+  const hint = best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
+    : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
     : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
     : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
-    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? 'Relax to the left · Arcade ahead · Cinema to the right'
+    : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Choose a film at the kiosk or by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap Chat to see where everyone is.' : 'Press T to see where everyone is.') : 'Relax to the left · Arcade ahead · Cinema to the right')
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;
   const waiting = target?.name && !runtime.crowd.canAsk(target);
@@ -328,13 +333,24 @@ function requestLook() {
   try { runtime.canvas.requestPointerLock()?.catch(() => {}); } catch { /* Drag is always available. */ }
 }
 
-function enterStreet(arcade) {
+function enterStreet(arcade, grabMouse=true) {
   if(!runtime)return;
   if(arcade) Object.assign(player, {x:-2.30,z:.31,yaw:-.44,pitch:-.085});
   else player.pitch=.05;
   state='walk'; money.hidden=false; intro.hidden=true;
   walking(true);
-  requestLook();
+  if (grabMouse) requestLook();
+}
+
+function meetUp(slot) {
+  const atStart=player.x===streetStart.x && player.z===streetStart.z;
+  if (state!=='intro' && !(state==='walk' && atStart)) return;
+  // The first pair arrive facing one another on the promenade, not stacked
+  // inside the same first-person camera. Players already walking stay put.
+  const x=[-1.55,1.55,-3,3,-4.45,4.45][slot];
+  Object.assign(player,{x,z:12.94,yaw:Math.sign(x)*1.49});
+  enterStreet(false,false);
+  player.pitch=-.17;
 }
 start.addEventListener('click',()=>enterStreet(false));
 $('.jump').addEventListener('click',()=>enterStreet(true));
@@ -389,7 +405,7 @@ function interactHere() {
     runtime.quietRoom.enter(seatedPod,runtime.camera);return;
   }
   if (target === cashier) changeNote();
-  else if (target && !target.occupant) {
+  else if (target && !target.occupant && !target.visitor) {
     if (!wallet.coins) { notify('Swap a note for coins at the change desk or in Game library.'); return; }
     startPlay(target.game, false);
   }
@@ -430,7 +446,7 @@ function startPlay(game, fromLibrary) {
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
   const cabinet = runtime?.cabinets.find(item => item.game.cabinetId === game.cabinetId);
-  const flat = !cabinet || !!cabinet.occupant || reduceMotion.matches;
+  const flat = !cabinet || !!cabinet.occupant || !!cabinet.visitor || reduceMotion.matches;
   play = { game, fromLibrary, flat, elapsed: 0, last: performance.now(), paid: false };
   money.hidden = false;
   intro.hidden = true;
@@ -452,6 +468,14 @@ function insertFrame(now) {
     if (play.flat) flatInsert.lastElementChild.textContent = '1 coin inserted · ' + wallet.coins + ' left';
   }
   if (play.elapsed >= (quick ? .72 : 2.38)) {
+    if (together?.active) {
+      state='machine';
+      runtime.shot.stop();
+      ambience.podAudio(true);
+      flatInsert.hidden=true;
+      together.play(play.game);
+      return;
+    }
     history.replaceState({ ...history.state, cabinet: play.game.cabinetId }, '');
     const url = new URL('./play.html', import.meta.url);
     url.searchParams.set('game', play.game.asset);
@@ -460,11 +484,12 @@ function insertFrame(now) {
   } else requestAnimationFrame(insertFrame);
 }
 
-function returnToCabinet() {
+function returnToCabinet(played) {
   const id = location.hash.startsWith('#cabinet=') ? location.hash.slice(9) : history.state?.cabinet;
-  const game = machines.find(item => item.cabinetId === id);
+  if (played) ambience.podAudio(false);
+  const game = played || machines.find(item => item.cabinetId === id);
   if (!game) return;
-  history.replaceState({ ...history.state, cabinet: id }, '', location.pathname + location.search);
+  if (!played) history.replaceState({ ...history.state, cabinet: id }, '', location.pathname + location.search);
   runtime?.shot.stop();
   play = null; flatInsert.hidden = true; resetInput();
   restoreCabinetSound();
@@ -482,7 +507,7 @@ function returnToCabinet() {
 
 window.addEventListener('pageshow', event => {
   if (event.persisted) { readWallet(); updateWallet(); }
-  if (event.persisted && play?.paid) returnToCabinet();
+  if (event.persisted && play?.paid && state!=='machine') returnToCabinet();
 });
 
 function closeMenu() {
@@ -524,6 +549,7 @@ menu.addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
+  if (together?.open || event.isComposing) return;
   if (state==='watch' && !event.repeat) {
     if(event.code==='KeyE'||event.code==='Escape')leaveMonitor();
     else if (event.key==='ArrowLeft'||event.key==='ArrowRight')showFeed(runtime.security.selected+(event.key==='ArrowLeft'?-1:1));
@@ -531,6 +557,9 @@ document.addEventListener('keydown', event => {
     event.preventDefault();return;
   }
   if (handoff || state !== 'walk' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.code==='KeyT' && !event.repeat && together) {
+    event.preventDefault(); together.show(); return;
+  }
   if (event.code === 'KeyE' && !event.repeat && !interact.hidden) interactHere();
   if (!movement.has(event.code)) return;
   event.preventDefault();
@@ -593,6 +622,10 @@ async function init() {
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
   runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons, shot:makeCoinShot(T,camera) };
   const lens = createLens(T,renderer,scene,camera);
+  together=createTogether(T,scene,crowd,cabinets,theatre,player,{
+    canOpen:()=>!handoff && ['intro','walk','machine'].includes(state),
+    enter:meetUp, resetInput, requestLook, finish:returnToCabinet
+  });
   let time=0,quality=1,frameCount=0,sampleStart=0;
   function render() {
     security.record(renderer,time,reduceMotion.matches);
@@ -632,7 +665,7 @@ async function init() {
     if (drag?.pointer === event.pointerId) drag = undefined;
   });
   document.addEventListener('pointermove', event => {
-    if (state !== 'walk') return;
+    if (state !== 'walk' || together?.open) return;
     if (document.pointerLockElement === canvas && event.pointerType === 'mouse') turn(event.movementX, event.movementY);
     else if (drag?.pointer === event.pointerId) {
       turn(event.clientX - drag.x, event.clientY - drag.y);
@@ -669,6 +702,7 @@ async function init() {
     walking(false);
     if (document.pointerLockElement) document.exitPointerLock();
     renderer.setAnimationLoop(null);
+    together?.disable();
     if(seatedPod){state='intro';seatedPod=null;quietRoom.exit();podLibrary.close();}
     flatRetreat.hidden=false;ambience.setQuiet(false);
     if (handoff) settleChange();
@@ -694,7 +728,7 @@ async function init() {
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
-    if (document.hidden || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
+    if (document.hidden || state === 'machine' || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') {
       sampleStart=0;frameCount=0;return;
     }
     if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
@@ -722,12 +756,14 @@ async function init() {
       return;
     }
     if (state === 'walk' && !handoff?.atCounter) {
-      move(dt); guide(); const retreat=insideRetreat(player.x,player.z);
+      if (!together.open) move(dt);
+      guide(); const retreat=insideRetreat(player.x,player.z);
       const cinemaRoom=theatre.inside(player.x,player.z);
       money.hidden=retreat || cinemaRoom || security.inside(player);
       ambience.setQuiet(retreat);
       ambience.position(player.x, player.z, player.yaw, cinemaRoom, crowd.cars);
     }
+    together.update(dt,reduceMotion.matches);
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
     if (handoff?.atCounter) { render(); return; }
     changeScene.idle(dt,reduceMotion.matches,playerEye);
