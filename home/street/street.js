@@ -1,11 +1,13 @@
+import { createCinema } from './cinema.js';
+import { cinemaDoor } from './cinema-building.js';
 import { createPodLibrary } from './pod-library.js?v=calm-fit';
-import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=exit-sign';
+import { insideRetreat, threshold, streetStart } from './quiet-room.js?v=cinema';
 import { exchangeDuration, firstCoin, coinInterval } from './change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=stepped-deck';
+import { buildStreet } from './world.js?v=sleepy-cinema';
 import { cover } from './neon-art.js?v=regatta';
 import { withdrawal } from './cash-machine.js';
-import { makeAmbience } from './ambience.js?v=arcade-bed';
-import { lineup } from './arcade-lineup.js?v=regatta';
+import { makeAmbience } from './ambience.js?v=cinema-mix';
+import { lineup, machines } from './arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeCoinShot } from './coin-shot.js';
 
@@ -174,6 +176,32 @@ flatRetreat.addEventListener('click',()=>{
   state='pod-flat';ambience.setQuiet(true);podLibrary.open('Meditate',true);
 });
 
+const cinemaButton = $('.cinema-link');
+let beforeCinema;
+const cinema = createCinema($('.cinema'), () => {
+  if (location.hash === '#cinema') history.replaceState(history.state, '', location.pathname + location.search);
+  ambience.podAudio(false);
+  state = runtime ? beforeCinema : 'intro';
+  walking(state === 'walk');
+  if (state === 'walk' && target === cinemaDoor) interact.focus({preventScroll:true});
+  else cinemaButton.focus({preventScroll:true});
+});
+
+function enterCinema() {
+  if (handoff || (state !== 'walk' && state !== 'intro')) return;
+  beforeCinema = state;
+  state = 'cinema';
+  walking(false);
+  resetInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  ambience.podAudio(true);
+  cinema.open();
+}
+cinemaButton.addEventListener('click', enterCinema);
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#cinema') enterCinema();
+});
+
 const soundKey = 'jedin.street.sound.v1';
 function soundStatus(active) {
   sound.textContent = active ? 'Sound on' : 'Sound off';
@@ -229,15 +257,19 @@ function guide() {
     && (dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)) / Math.hypot(dx,dz) > .45;
   const retreatTarget=runtime.quietRoom.target(player);
   const atATM = runtime.atm.inReach(player);
-  target = retreatTarget || (atATM ? runtime.atm : atTill ? cashier : best);
+  const doorX = player.x - cinemaDoor.x, doorZ = player.z - cinemaDoor.z;
+  const atCinema = doorZ > 0 && doorZ < 2.65 && Math.abs(doorX) < 1.95
+    && doorX * Math.sin(player.yaw) + doorZ * Math.cos(player.yaw) > 0;
+  target = retreatTarget || (atCinema ? cinemaDoor : atATM ? runtime.atm : atTill ? cashier : best);
   let action = '';
-  if (atATM) action='Withdraw ' + withdrawal + ' notes';
+  if (atCinema) action = 'Enter Sleepy Cinema';
+  else if (atATM) action='Withdraw ' + withdrawal + ' notes';
   else if (retreatTarget?.kind==='door') action=insideRetreat(player.x,player.z)?'Open door to street':'Open Relax door';
   else if (retreatTarget?.kind==='pod') action='Enter '+retreatTarget.label+' pod';
   else if (atTill && (wallet.notes || !wallet.coins)) action = tillLabel();
   else if (best && wallet.coins && !atTill) action = 'Play ' + best.game.title + ' · 1 coin';
   const nearDoor=Math.hypot(player.x-threshold.x,player.z-threshold.z)<2.35;
-  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet along either wall.' : onStreet ? 'Relax on the left. Arcade on the right.'
+  const hint = nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? 'Relax on the left. Arcade ahead. Sleepy Cinema on the right.'
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.';
   const message = performance.now() < noticeUntil ? notice : action ? (coarse.matches ? action : '') : hint;
   if (objective.textContent !== message) objective.textContent = message;
@@ -286,6 +318,7 @@ function openMenu() {
 
 function interactHere() {
   if (state !== 'walk' || interact.disabled || interact.hidden) return;
+  if (target === cinemaDoor) { enterCinema(); return; }
   if (target?.kind === 'atm') {
     wallet.notes += withdrawal;
     updateWallet();
@@ -315,7 +348,7 @@ function startPlay(game, fromLibrary) {
   state = 'zoom';
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
-  const cabinet = runtime?.cabinets.find(item => item.game.asset === game.asset);
+  const cabinet = runtime?.cabinets.find(item => item.game.cabinetId === game.cabinetId);
   const flat = !cabinet || reduceMotion.matches;
   play = { game, fromLibrary, flat, elapsed: 0, last: performance.now(), paid: false };
   money.hidden = false;
@@ -338,24 +371,24 @@ function insertFrame(now) {
     if (play.flat) flatInsert.lastElementChild.textContent = '1 coin inserted · ' + wallet.coins + ' left';
   }
   if (play.elapsed >= (quick ? .72 : 2.38)) {
-    history.replaceState({ ...history.state, cabinet: play.game.asset }, '');
-    const url = new URL('./play.html?v=regatta', import.meta.url);
+    history.replaceState({ ...history.state, cabinet: play.game.cabinetId }, '');
+    const url = new URL('./play.html?v=centre', import.meta.url);
     url.searchParams.set('game', play.game.asset);
+    if (play.game.cabinetId !== play.game.asset) url.searchParams.set('cabinet', play.game.cabinetId);
     location.assign(url);
   } else requestAnimationFrame(insertFrame);
 }
 
 function returnToCabinet() {
-  const asset = location.hash.startsWith('#cabinet=') ? location.hash.slice(9) : history.state?.cabinet;
-  const index = lineup.findIndex(game => game.asset === asset);
-  if (index < 0) return;
-  const game = lineup[index];
-  history.replaceState({ ...history.state, cabinet: asset }, '', location.pathname + location.search);
+  const id = location.hash.startsWith('#cabinet=') ? location.hash.slice(9) : history.state?.cabinet;
+  const game = machines.find(item => item.cabinetId === id);
+  if (!game) return;
+  history.replaceState({ ...history.state, cabinet: id }, '', location.pathname + location.search);
   runtime?.shot.stop();
   play = null; flatInsert.hidden = true; resetInput();
   restoreCabinetSound();
   if (!runtime) {
-    state = 'intro'; openMenu(); cartridges[index].focus();
+    state = 'intro'; openMenu(); cartridges[lineup.findIndex(item => item.asset === game.asset)].focus();
     return;
   }
   player.x = game.x + 2.05 * Math.sin(game.rot);
@@ -475,8 +508,9 @@ async function init() {
 
   function resize() {
     camera.aspect = innerWidth / Math.max(innerHeight, 1);
-    // Keep both doors in view from the opposite pavement, including portrait phones.
-    camera.fov = Math.max(67, Math.min(103, T.MathUtils.radToDeg(2 * Math.atan(.49 / camera.aspect))));
+    // A wider establishing view takes in all three venues before walking.
+    const spread = state === 'intro' ? 1.62 : .49;
+    camera.fov = Math.max(67, Math.min(103, T.MathUtils.radToDeg(2 * Math.atan(spread / camera.aspect))));
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, coarse.matches ? 1.45 : 2));
     renderer.setSize(innerWidth, innerHeight, false);
@@ -554,11 +588,12 @@ async function init() {
 
   const playerEye = new T.Vector3();
   let last;
-  let idle = 0;
+  let idle = 0, wideView = state === 'intro';
   function frame(now) {
     const dt = Math.min((now - (last ?? now)) / 1000, .09);
     last = now;
-    if (document.hidden || state === 'menu' || state==='pod-view' || state==='pod-flat') return;
+    if (document.hidden || state === 'menu' || state === 'cinema' || state==='pod-view' || state==='pod-flat') return;
+    if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
     quietRoom.update(dt,player,reduceMotion.matches);
     atm.update(dt,reduceMotion.matches);
     if (state==='pod-entry') {
@@ -586,14 +621,15 @@ async function init() {
   frame(performance.now());
   start.disabled = false;
   start.textContent = 'Explore the street';
-  returnToCabinet();
+  if (state !== 'cinema') returnToCabinet();
 }
 
 start.addEventListener('click', () => { if (!runtime) openMenu(); });
+if (location.hash === '#cinema') enterCinema();
 init().catch(() => {
   flatRetreat.hidden = false;
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';
   start.disabled = false;
-  returnToCabinet();
+  if (state !== 'cinema') returnToCabinet();
   start.textContent = 'Open game library';
 });

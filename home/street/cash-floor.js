@@ -1,4 +1,4 @@
-// All dimensions are in scene metres. The open middle aisle leads straight to this counter.
+// All dimensions are in scene metres. Both aisles meet at the change counter.
 export const coinsPerNote = 10;
 export const cashier = { x: 0, z: -7.55, rot: 0 };
 

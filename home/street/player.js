@@ -1,11 +1,13 @@
-import { lineup } from './arcade-lineup.js?v=regatta';
+import { machines } from './arcade-lineup.js?v=centre';
 
-const game = lineup.find(item => item.asset === new URLSearchParams(location.search).get('game'));
+const params = new URLSearchParams(location.search);
+const asset = params.get('game'), cabinet = params.get('cabinet') || asset;
+const game = machines.find(item => item.asset === asset && item.cabinetId === cabinet);
 if (game) {
   document.title = game.title + ' · JEDIN Arcade';
   document.querySelector('.title').textContent = game.title;
   const back = document.querySelector('.return');
-  back.hash = 'cabinet=' + game.asset;
+  back.hash = 'cabinet=' + game.cabinetId;
   back.addEventListener('click', event => {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

@@ -2,7 +2,7 @@
 export const shopCenterX = -11.52;
 const entranceOffset = 3.04;
 export const threshold = { x: shopCenterX + entranceOffset, z: 1.84, halfWidth: .91 };
-export const streetStart = { x: threshold.x / 2, z: 13.12, yaw: 0, pitch: .035 };
+export const streetStart = { x: 0, z: 13.12, yaw: 0, pitch: .035 };
 export const insideRetreat = (x, z) => Math.abs(x - shopCenterX) < 6.1 && z < threshold.z && z > threshold.z - 14.9;
 const smooth = t => t*t*(3-2*t);
 

@@ -2,11 +2,11 @@
 // Night traffic: ericnorcross81 / Freesound 555734; room tone: Kinoton / https://freesound.org/s/393574/.
 // Controls: portwain / 261178; bank machine: malisz99 / 405302; coin mechanisms: ToniTobe / 233288.
 // Lounge: SoundsLikeYukon / 758708, Marsh Lake shoreline.
-import { lineup } from './arcade-lineup.js?v=regatta';
+import { machines } from './arcade-lineup.js?v=centre';
 import { cashier } from './cash-floor.js?v=relax';
 import { atmPosition } from './cash-machine.js?v=afterhours';
 
-import { streetStart } from './quiet-room.js?v=nebula';
+import { streetStart } from './quiet-room.js?v=cinema';
 
 const unit = n => Math.min(1, Math.max(0, n));
 
@@ -43,7 +43,7 @@ export function makeAmbience() {
     softWater.connect(main);
     lounge = gain(0, softWater);
     lake = gain(.58, lounge);
-    for (const game of lineup) emitter(game, effects);
+    for (const game of machines) emitter(game, effects);
     emitter(cashier, effects); emitter(atmPosition, effects);
   }
 
@@ -146,8 +146,8 @@ export function makeAmbience() {
       if (!enabled) return;
       if (changed) mix();
       if (!quiet && !document.hidden && z < 2 && context.currentTime >= nextClick) {
-        const game = lineup[nextMachine];
-        nextMachine = (nextMachine + 1 + Math.floor(Math.random() * (lineup.length - 1))) % lineup.length;
+        const game = machines[nextMachine];
+        nextMachine = (nextMachine + 1 + Math.floor(Math.random() * (machines.length - 1))) % machines.length;
         nextClick = context.currentTime + 9 + Math.random() * 8;
         play('cabinet-controls', game, .14, .7 + Math.random() * .55);
       }

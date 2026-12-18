@@ -254,6 +254,91 @@ footer .brand-mark::after { inset: 3px; }
 footer > a:last-child:hover { color: var(--ink); }
 .fallback a { text-decoration: underline; }
 
+.channel {
+  --accent: var(--gold);
+  display: grid;
+  grid-template-columns: minmax(19rem, 1fr) minmax(0, 2.1fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 80px);
+  padding: clamp(38px, 4.8vw, 86px) var(--gutter);
+  background: #101b29;
+  border-top: 1px solid #9fb7d530;
+}
+.channel .eyebrow { margin-bottom: 12px; }
+.channel h2 {
+  margin: 0;
+  font-size: clamp(2.8rem, 4.45vw, 5.6rem);
+  line-height: .95;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+.channel h2 span { color: var(--gold); }
+.channel-copy {
+  margin: 16px 0 21px;
+  max-width: 38ch;
+  color: #c5d0df;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.5;
+}
+.channel-actions { display: flex; align-items: center; gap: 6px clamp(14px, 1.6vw, 28px); flex-wrap: wrap; }
+.channel-actions a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.channel-cinema {
+  padding: 0 14px;
+  font: 800 1.05rem/1 var(--display);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  background: var(--gold);
+  color: #101b29;
+}
+.channel-cinema:is(:hover, :focus-visible) { background: var(--ink); }
+.channel-youtube { font-size: .95rem; }
+.channel-youtube:is(:hover, :focus-visible), .channel-films a:is(:hover, :focus-visible) { color: var(--gold); }
+.channel-films {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.3vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.channel-films a { display: grid; gap: 10px; }
+.channel-films h3 { margin: 0; font-size: clamp(1.2rem, 1.65vw, 1.8rem); line-height: 1.1; text-wrap: balance; }
+.channel-frame { position: relative; overflow: hidden; background: #1a2d43; }
+.channel-frame img { display: block; width: 100%; height: auto; transition: transform .55s var(--ease); }
+.channel-frame time {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: #080e18e6;
+  color: var(--ink);
+  font-size: .83rem;
+  line-height: 1;
+  padding: 4px 6px;
+}
+.channel-frame::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  bottom: 12px;
+  border: solid transparent;
+  border-width: 7px 0 7px 11px;
+  border-left-color: var(--ink);
+  filter: drop-shadow(0 1px 3px #080e18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .channel-films a:is(:hover, :focus-visible) img { transform: scale(1.045); }
+}
+@media (max-width: 960px) {
+  .channel { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .channel-copy { max-width: 52ch; }
+}
+@media (max-width: 620px) {
+  .channel-films { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .channel-films a { grid-template-columns: 44% minmax(0, 1fr); gap: 14px; align-items: center; }
+  .channel-frame time { bottom: 5px; right: 5px; font-size: .75rem; }
+  .channel-frame::after { left: 9px; bottom: 8px; }
+}
+
 @media (min-width: 1360px) {
   .shelf { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .tile h3 { font-size: min(1.6vw, 1.75rem); }
@@ -265,6 +350,7 @@ footer > a:last-child:hover { color: var(--ink); }
 
 @media (max-width: 850px) {
   .platform { display: none; }
+  .masthead nav { gap: 18px; }
   .library { padding-inline: 0; }
   .library-head { margin-inline: var(--gutter); }
   .shelf {
@@ -286,7 +372,6 @@ footer > a:last-child:hover { color: var(--ink); }
   .masthead { min-height: 64px; gap: 12px; }
   .brand { font-size: 31px; }
   .brand-mark { width: 20px; height: 20px; }
-  nav { gap: 16px; }
   nav a { font-size: .9rem; }
   .hero-inner { min-height: 580px; padding-top: 210px; }
   .hero-art img { height: 80%; object-position: 73% center; }
@@ -304,9 +389,9 @@ footer > a:last-child:hover { color: var(--ink); }
 
 @media (hover: none) { .library-head p { display: none; } }
 
-@media (max-width: 420px) {
+@media (max-width: 620px) {
   .masthead { flex-wrap: wrap; padding-top: 12px; row-gap: 0; }
-  .masthead nav { flex-basis: 100%; }
+  .masthead nav { flex-basis: 100%; justify-content: space-between; gap: 2vw; flex-wrap: wrap; }
 }
 
 @media (max-width: 375px) {
@@ -317,6 +402,10 @@ footer > a:last-child:hover { color: var(--ink); }
   .masthead { padding-inline: 14px; gap: 8px; }
   .masthead nav { gap: 8px; }
   .masthead nav a { font-size: .82rem; }
+  .channel-actions { gap: 8px; }
+  .channel-actions a { gap: 5px; }
+  .channel-cinema { padding-inline: 10px; font-size: 1rem; letter-spacing: .02em; }
+  .channel-youtube { font-size: .9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,10 @@
-import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=exit-sign';
+import { buildQuietRoom, shopCenterX, streetStart, threshold } from './quiet-room.js?v=cinema';
+import { buildCinema } from './cinema-building.js';
 import { buildCashMachine } from './cash-machine.js';
 import { furnishArcade, cashier, coinsPerNote } from './cash-floor.js?v=ten-coins';
 import { makeChangeScene } from './change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from './cabinet.js?v=stepped-deck';
-import { lineup, rowSpacing } from './arcade-lineup.js?v=regatta';
+import { lineup, machines, rowSpacing } from './arcade-lineup.js?v=centre';
 import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from './neon-art.js?v=regatta';
 import { batchStaticScenery } from './scenery-batching.js';
 
@@ -170,7 +171,6 @@ export async function buildStreet(T, mobile = false) {
   const roadMap = materials.asphalt;
   if (roadMap) roadMap.repeat.set(9, 2);
   const road = new T.MeshStandardMaterial({ color: '#494157', map: roadMap, roughness: .56 });
-  const pipe = new T.CylinderGeometry(.065, .065, 1, 9);
 
   // The street sits on a raised, model-like slab.
   box(0, -.7, 4, 38, 1.1, 31, '#383047');
@@ -204,7 +204,7 @@ export async function buildStreet(T, mobile = false) {
         .032 + random() * .07, color, .12 + random() * .20, true);
     }
   }
-  for (const x of [-12.4, 7.3]) {
+  for (const x of [-12.4, 15.9]) {
     box(x, .16, 5.04, .56, .3, .58, '#cf9fcb');
     box(x, 1.7, 5.04, .105, 3, .10, '#8a74ae');
     box(x - .21, 3.16, 5.04, .52, .13, .23, '#d69fc6');
@@ -216,37 +216,7 @@ export async function buildStreet(T, mobile = false) {
     bulb('#ffba74', 29, x - .36, 2.94, 5.04, 8);
   }
 
-  for (const [x, w, h, color] of [[8, 3.7, 5.3, '#35505b'], [13.5, 7, 7.1, '#48394f']]) {
-    wall(x, h / 2, -.66, w, h, 5.45, color);
-    box(x, h + .05, -.53, w + .28, .24, 5.7, '#58566d');
-    box(x, 1.3, 2.1, w - .4, 2.1, .10, '#373d53');
-    box(x, 2.42, 2.18, w - .2, .14, .43, '#60556a');
-    const drain = new T.Mesh(pipe, solid('#b58caf'));
-    drain.position.set(x + w / 2 - .17, h / 2, 2.23);
-    drain.scale.y = h - .4;
-    scene.add(drain);
-    if (w < 4) {
-      box(x, 1.18, 2.174, w - .6, 1.9, .087, '#414152');
-      for (let i = 0; i < 10; i++) box(x, .35 + i * .165, 2.23, w - .71, .034, .035, '#56576a');
-      box(x, .65, 2.258, .16, .042, .045, '#f3e0e1');
-    } else {
-      const glass = '#343749';
-      for (const offset of [-w * .24, w * .24]) {
-        box(x + offset, 1.31, 2.164, w * .41, 1.64, .064, glass);
-        box(x + offset, 1.56, 2.214, w * .43, .049, .061, '#6a6573');
-        box(x + offset, .45, 2.203, w * .44, .094, .17, '#f5c9ce');
-      }
-    }
-    for (let lx = x - w / 2 + .66; lx < x + w / 2 - .4; lx += .97) {
-      for (let y = 3.14; y < h - .36; y += 1.13) {
-        box(lx, y, 2.1, .51, .64, .055, '#807688');
-        box(lx, y, 2.138, .38, .51, .03, lit(random() > .49 ? '#f5c685' : '#64608a'));
-        box(lx, y - .33, 2.16, .58, .075, .16, '#786e80');
-        box(lx, y, 2.16, .025, .54, .03, '#837c86');
-        box(lx, y + .035, 2.16, .43, .024, .03, '#837c86');
-      }
-    }
-  }
+  buildCinema(T, scene, { box, wall, face, sprite, lit, bulb, glow, obstacles });
   for (let i = 0; i < 32; i++) {
     const x = (random() - .5) * 88;
     const z = -13 - random() * 24;
@@ -315,7 +285,6 @@ export async function buildStreet(T, mobile = false) {
     box(side * 3.27, .55, 2.0, 3.47, .054, .06, pink);
     box(side * 3.27, .43, 2.0, 3.47, .025, .05, mint);
   }
-  face(8,2.66,2.23,2.76,.40,sign('RECORDS','#51dcf0','#161527')).material.toneMapped=false;
 
   // Relax has its own shell, always visible from the street even with its doors shut.
   const front = threshold.z, left = shopCenterX-6.1, right = shopCenterX+6.1;
@@ -376,17 +345,22 @@ export async function buildStreet(T, mobile = false) {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
     return new T.ImageLoader().loadAsync(url.href).catch(() => null);
   }));
-  const cabinets = lineup.map((game,index) => {
+  const prints = new Map();
+  lineup.forEach((game,index) => {
     const side = Math.sign(game.x), pz = game.z - rowSpacing / 2;
     box(side*4.93,1.81,pz,.055,1.02,.72,'#211c30');
     // Advertise a different game on the opposite wall.
     const poster = (index + 3) % lineup.length;
     const ad=face(side*4.89,1.81,pz,.67,.94,gamePoster(sprite,lineup[poster],artwork[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
-    const prints = cabinetPrints(sprite, game, artwork[index]);
-    const { screen, slot } = arcadeCabinet(game, prints);
+    prints.set(game.asset, cabinetPrints(sprite, game, artwork[index]));
+  });
+  const cabinets = machines.map(game => {
+    const { screen, slot } = arcadeCabinet(game, prints.get(game.asset));
     const { x, z, rot, color } = game;
-    obstacles.push([x - .79, x + .79, z - .79, z + .79]);
+    // The control shelf projects further into the aisle than the back panel.
+    const center = x + .14 * Math.sin(rot);
+    obstacles.push([center - .65, center + .65, z - .79, z + .79]);
     glow(x + Math.sin(rot) * .56, .069, z + Math.cos(rot) * .56, 2.65, 2.18, color, .25, true);
     return { game, screen, slot };
   });
