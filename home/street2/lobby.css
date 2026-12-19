@@ -1,11 +1,12 @@
 /* Street II only. The character rig moves into the editor after joining. */
 @media (any-pointer:coarse) {
   /* Keep lists scrollable in either direction without turning taps into zoom. */
-  .experience { touch-action:pan-x pan-y; }
+  html, body, .experience, .experience dialog { touch-action:pan-x pan-y; }
+  .experience :is(button,a,input,label) { touch-action:manipulation; }
   .experience :is(.world,.touch,.hud,.top-actions,.watch-panel,.tv-controls,.casino-table),
   .experience :is(.interact,.club-action,.popcorn-action) { touch-action:none; }
   /* Avoid Safari enlarging text fields when the keyboard opens. */
-  .experience :is(.radio,.cinema-search) input { font-size:max(16px,1rem); }
+  .experience :is(.radio,.cinema-search,.wardrobe) input { font-size:max(16px,1rem); }
 }
 .topbar { z-index:5; align-items:center; }
 .top-actions, #destinations, .top-actions button { display:flex; align-items:center; gap:8px; }
