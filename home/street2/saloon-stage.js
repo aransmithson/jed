@@ -39,14 +39,14 @@ function sixString(T,cast) {
     guitar.oval(cream,.747+Math.floor(i/2)*.036,(i%2?1:-1)*.05,0,.011,.015,.008);
   }
   const mesh=guitar.finish('Copperbound six-string');
-  mesh.position.set(-.112,.157,.285);mesh.rotation.z=.22;
+  mesh.position.set(-.112,.102,.249);mesh.rotation.z=.22;
   return mesh;
 }
 
-function buildSinger(T) {
+function buildGuitarist(T) {
   const cast=workshop(T), body=cast(), face=cast(), trousers=cast();
-  const skin='#bd7452', hair='#401e29', jacket='#bc284f', denim='#212340', turquoise='#2de7ce';
-  const root=new T.Group();root.name='Copper Spur · house singer';
+  const skin='#bd7452', hair='#3c241e', jacket='#16747b', denim='#212340', turquoise='#2de7ce';
+  const root=new T.Group();root.name='Copper Spur · house guitarist';
   let tappingBoot;
   for(const s of [-1,1]){
     const x=s*.122;
@@ -65,84 +65,106 @@ function buildSinger(T) {
   }
   trousers.oval(denim,0,.87,0,.214,.15,.131);
   root.add(trousers.finish('Boots and indigo denim'));
-  body.rings(jacket,[[-.05,.207,.137],[.10,.156,.115],[.26,.18,.13],[.39,.206,.127],[.447,.216,.104],[.495,.082,.069]]);
-  body.rings(dark,[[-.029,.211,.138],[.031,.192,.133]]);
-  body.rings(skin,[[.43,.067,.066],[.61,.060,.063]]);
-  body.block(cream,0,.292,.126,.068,.278,.015);
-  body.oval(turquoise,0,.423,.132,.026,.039,.011);
+  body.rings(jacket,[[-.05,.209,.134],[.12,.20,.132],[.30,.232,.145],[.405,.262,.14],[.452,.245,.117],[.503,.092,.076]]);
+  body.rings(dark,[[-.029,.214,.138],[.031,.21,.137]]);
+  body.rings(skin,[[.45,.078,.074],[.63,.074,.075]]);
+  body.block('#16343b',0,.323,.144,.034,.24,.012);
+  body.oval(turquoise,0,.435,.146,.024,.033,.012);
   for(const s of [-1,1]){
-    body.cord(gold,[[s*.2,.424,.057],[s*.139,.389,.111],[s*.095,.4,.123],[s*.033,.35,.137]],.009);
-    body.cord(cream,[[s*.178,.456,.06],[s*.114,.431,.103],[s*.045,.467,.09]],.007);
-    for(let j=0;j<6;j++)body.block(gold,s*(.076+j*.021),.345,.12-j*.005,.006,.069+.026*(j%2),.008);
-    body.oval(hair,s*.12,.5,-.069,.063,.184,.084,s*.22);
+    body.cord(gold,[[s*.24,.425,.058],[s*.17,.371,.111],[s*.114,.393,.129],[s*.044,.348,.147]],.008);
+    body.cord(cream,[[s*.215,.449,.064],[s*.164,.419,.108],[s*.13,.426,.117]],.005);
+    body.cord('#0c3946',[[s*.081,.491,.065],[s*.108,.44,.113],[s*.05,.372,.145],[s*.022,.453,.125]],.014);
+    body.cord(gold,[[s*.008,.42,.154],[s*.014,.36,.156],[s*.021,.29,.154]],.003);
+    body.oval(gold,s*.021,.286,.154,.005,.017,.005);
+    body.block('#10505d',s*.129,.31,.121,.104,.048,.02,s*.075);
+    body.oval(cream,s*.129,.305,.134,.007,.007,.005);
   }
-  body.cord('#71321e',[[.174,.442,-.048],[.161,.451,.07],[.071,.31,.182],[-.202,.176,.23]],.025);
-  const torso=body.finish('Rose fringe and bolo tie');
+  body.cord('#703b22',[[.191,.445,-.048],[.179,.469,.08],[.095,.313,.163],[-.202,.135,.20]],.023);
+  const torso=body.finish('Teal western shirt and bolo tie');
   torso.position.y=.935;root.add(torso);
   const guitar=sixString(T,cast);torso.add(guitar);
-  face.oval(hair,0,.014,-.037,.143,.181,.129);
-  face.oval(skin,0,-.003,.024,.112,.143,.109);
-  face.oval('#d78c68',0,-.017,.128,.019,.022,.017);
+  face.oval(hair,0,.046,-.033,.139,.134,.122);
+  face.rings(skin,[[-.132,.073,.065,.036],[-.083,.111,.088,.029],[-.024,.126,.113,.021],
+    [.049,.125,.118,.015],[.12,.111,.102,.012],[.15,.028,.03]]);
+  face.oval('#ce865d',0,-.012,.13,.023,.031,.024);
+  face.rings(hair,[[-.168,.003,.003,.047],[-.153,.069,.064,.05],[-.117,.105,.09,.04],
+    [-.071,.117,.103,.027],[-.047,.119,.105,.021],[-.041,.11,.084,.016]]);
+  face.cord('#21131a',[[-.038,-.074,.13],[0,-.077,.134],[.038,-.074,.13]],.004);
   const eyes=cast();
   for(const s of [-1,1]){
-    face.oval(hair,s*.1,.049,.021,.029,.125,.088,s*.21);
-    face.oval(gold,s*.126,-.058,.057,.016,.038,.013);
-    face.oval(turquoise,s*.126,-.079,.064,.012,.022,.014);
-    face.oval(hair,s*.045,.045,.123,.031,.006,.006,s*.11);
-    eyes.oval(cream,s*.046,0,.123,.024,.012,.008);
-    eyes.oval('#2d1525',s*.046,0,.13,.012,.012,.005);
-    eyes.oval('#fffaf1',s*.042,.004,.135,.003,.003,.002);
-    eyes.oval(dark,s*.048,.011,.125,.027,.004,.005,s*.08);
+    face.oval(skin,s*.122,.001,.016,.022,.041,.025);
+    face.oval(hair,s*.111,.017,.056,.013,.092,.019,-s*.045);
+    face.cord(hair,[[s*.111,-.019,.061],[s*.095,-.054,.086],[s*.053,-.067,.121]],.016);
+    face.oval('#291a18',s*.03,-.051,.134,.037,.014,.012,-s*.28);
+    face.oval(hair,s*.048,.043,.124,.035,.009,.008,s*.14);
+    eyes.oval(cream,s*.046,0,.124,.022,.009,.008);
+    eyes.oval('#281713',s*.046,0,.131,.010,.010,.005);
+    eyes.oval('#fffaf1',s*.042,.004,.136,.003,.003,.002);
   }
   const brim=(y,rx,rz,cz,a)=>[rx*Math.sin(a),y+.076*Math.sin(a)**6-.014*Math.cos(a)**4,rz*Math.cos(a)+cz];
-  face.rings(cream,[[.10,.098,.117],[.087,.229,.219],[.094,.251,.224],[.108,.247,.22],[.12,.108,.116]],brim,60);
-  face.rings('#de9854',[[.098,.132,.142],[.183,.129,.126],[.238,.106,.112],[.255,.093,.093],[.228,.001,.001]]);
+  face.rings('#442b27',[[.10,.098,.117],[.087,.229,.219],[.094,.251,.224],[.108,.247,.22],[.12,.108,.116]],brim,60);
+  face.rings(gold,[[.094,.252,.225],[.101,.252,.225]],brim,60);
+  face.rings('#57362b',[[.098,.132,.142],[.183,.129,.126],[.238,.106,.112],[.255,.093,.093],[.228,.001,.001]]);
   face.rings(dark,[[.122,.134,.145],[.154,.134,.14]]);
   face.rings(turquoise,[[.127,.135,.146],[.137,.135,.144]]);
   face.oval(gold,0,.137,.146,.029,.022,.006);
-  const head=face.finish('Ivory Stetson and turquoise earrings');
-  head.position.set(0,.635,.046);torso.add(head);
-  const gaze=eyes.finish('Lashes');head.add(gaze);gaze.position.y=.014;
-  const lips=cast();lips.oval('#931936',0,0,0,.037,.017,.006);
-  lips.oval('#321328',0,-.001,.004,.029,.011,.005);
-  lips.oval(cream,0,.007,.008,.022,.003,.002);
-  const mouth=lips.finish('Vocals');head.add(mouth);mouth.position.set(0,-.059,.126);
+  const head=face.finish('Bearded guitarist in a cattleman hat');
+  head.position.set(0,.675,.039);torso.add(head);
+  const gaze=eyes.finish('Eyes');head.add(gaze);gaze.position.y=.014;
 
-  // Solve elbows against the two points on the instrument, not against
-  // the stage: both wrists stay planted while the singer rocks and sways.
+  // The fretting elbow hangs below the neck. The picking elbow rests
+  // over the rim, keeping the entire forearm in front of the soundboard.
   function arm(side) {
     const sleeve=cast(),forearm=cast(),hand=cast();
     sleeve.rings(jacket,[[-.307,.059,.063],[-.23,.067,.068],[-.043,.081,.083],[.018,.078,.08],[.061,.04,.04]]);
     sleeve.rings(gold,[[-.30,.062,.066],[-.276,.065,.068]]);
     forearm.rings(skin,[[-.27,.036,.039],[-.119,.049,.051],[0,.059,.061],[.037,.047,.046]]);
+    forearm.oval(skin,0,.003,0,.059,.052,.060);
     forearm.rings('#232137',[[-.234,.041,.045],[-.189,.046,.048]]);
     forearm.rings(turquoise,[[-.217,.046,.047],[-.209,.046,.048]]);
     hand.oval(skin,0,0,0,.046,.047,.029);
     for(let j=0;j<4;j++)hand.oval('#d18964',(j-1.5)*.019,side===1?.033:-.031,.013,.011,.036,.014,-.2);
     hand.oval(skin,-side*.037,.003,.011,.014,.035,.016,.56);
+    if(side<0){
+      // The pick reaches the string plane while the knuckles stay above it.
+      const pick=new T.ConeGeometry(.019,.047,3);
+      hand.add(pick,cream,.048,-.020,-.026,1,1,1,-1.07,0,-.36);
+    }
     const upper=sleeve.finish('Embroidered sleeve'),lower=forearm.finish('Wrist cuff'),palm=hand.finish(side===1?'Fret hand':'Strum hand');
     torso.add(upper,lower,palm);
-    const shoulder=new T.Vector3(side*.21,.417,0),wrist=new T.Vector3(),elbow=new T.Vector3();
+    const shoulder=new T.Vector3(side*.242,.425,.035),wrist=new T.Vector3(),elbow=new T.Vector3();
     const down=new T.Vector3(0,-1,0),axis=new T.Vector3(),delta=new T.Vector3();
     function span(mesh,a,b,length) {
       mesh.position.copy(a);delta.subVectors(b,a);mesh.scale.y=delta.length()/length;
       mesh.quaternion.setFromUnitVectors(down,delta.normalize());
     }
-    return (x,y,z,tilt)=>{
-      wrist.set(x,y,z).applyQuaternion(guitar.quaternion).add(guitar.position);
-      axis.subVectors(wrist,shoulder);
-      const d=axis.length();axis.normalize();
-      const along=(.307**2-.27**2+d*d)/(2*d);
-      elbow.set(side*.92,-1,-.23);
-      elbow.addScaledVector(axis,-elbow.dot(axis)).normalize()
-        .multiplyScalar(Math.sqrt(Math.max(0,.307**2-along**2))).add(shoulder).addScaledVector(axis,along);
+    return value=>{
+      if (side<0) {
+        // Swing from the elbow in guitar-local space. Depth includes room
+        // for the wrist cuff above the strings, even on the downstroke.
+        const angle=.71+.31*value;
+        elbow.set(-.211,.253,.087);
+        wrist.set(elbow.x+.324*Math.cos(angle),elbow.y-.324*Math.sin(angle),.075);
+        elbow.applyQuaternion(guitar.quaternion).add(guitar.position);
+        wrist.applyQuaternion(guitar.quaternion).add(guitar.position);
+        palm.rotation.z=.81-angle*.45;
+      } else {
+        wrist.set(value,-.037,.035).applyQuaternion(guitar.quaternion).add(guitar.position);
+        axis.subVectors(wrist,shoulder);
+        const d=axis.length();axis.normalize();
+        const along=(.307**2-.27**2+d*d)/(2*d);
+        elbow.set(.92,-1,-.23);
+        elbow.addScaledVector(axis,-elbow.dot(axis)).normalize()
+          .multiplyScalar(Math.sqrt(Math.max(0,.307**2-along**2))).add(shoulder).addScaledVector(axis,along);
+        palm.rotation.z=.19;
+      }
       span(upper,shoulder,elbow,.307);span(lower,elbow,wrist,.27);
-      palm.position.copy(wrist);palm.rotation.z=tilt;
+      palm.position.copy(wrist);
     };
   }
   const strum=arm(-1),fret=arm(1);
   const chords=[.529,.46,.576,.493,.525,.574,.436,.495];
-  function sing(seconds,reduced){
+  function play(seconds,reduced){
     const beat=seconds*96/60,phase=beat*tau,amount=reduced ? .18 : 1;
     const index=Math.floor(beat/4)%chords.length;
     const change=Math.min(1,(beat%4)*4);
@@ -154,13 +176,12 @@ function buildSinger(T) {
     tappingBoot.rotation.x=-.21*amount*Math.max(0,-Math.cos(phase));
     head.rotation.set(.063*Math.sin(phase+.3)*amount,.19*Math.sin(phase/8)*amount,-torso.rotation.z*.7);
     gaze.scale.y=(beat%7.5)<.21 ? .1 : 1;
-    mouth.scale.y=.24+(beat%8<6.95?Math.abs(Math.sin(phase*.83)+.38*Math.sin(phase*1.32)):0);
     guitar.rotation.z=.225+.027*Math.sin(phase/2)*amount;
     const stroke=Math.sin(phase-.45)+.23*Math.sin(phase*2);
-    strum(.03+stroke*.022,.02-stroke*.088,.058,-.68+.23*stroke);
-    fret(finger,-.037,.035,.19);
+    strum(stroke);
+    fret(finger);
   }
-  return {root,sing};
+  return {root,play};
 }
 
 export function buildStage(T,hall,kit,obstacle) {
@@ -222,16 +243,8 @@ export function buildStage(T,hall,kit,obstacle) {
     tube(j*.58,3.15,.79,.109,.186,dark);
     tube(j*.58,3.05,.79,.091,.021,j%2?litGold:cyan);
   }
-  // Vintage pill microphone, weighted stand and a cable to the side cabinet.
-  const hardware=workshop(T)();
-  hardware.cord('#282236',[[.29,.39,1.50],[.29,1.54,1.5],[.21,1.68,1.45],[.078,1.815,1.32]],.014);
-  hardware.cord('#171424',[[.3,.38,1.5],[.59,.38,1.68],[1.11,.38,1.56],[1.35,.39,1.17]],.012);
-  hardware.oval('#ded1ae',.078,1.832,1.32,.039,.057,.038);
-  for(let i=-2;i<=2;i++)hardware.block(dark,.078,1.832+i*.014,1.353,.058,.006,.013);
-  stage.add(hardware.finish('Stage microphone'));
-  tube(.29,.378,1.5,.146,.025,dark);
-  const singer=buildSinger(T);
-  singer.root.position.set(0,.365,1.058);live.add(singer.root);
+  const guitarist=buildGuitarist(T);
+  guitarist.root.position.set(0,.365,1.058);live.add(guitarist.root);
   const spot=new T.PointLight('#ffb47a',3.3,3.9,2);
   spot.position.set(-.45,2.82,2.16);live.add(spot);
   const rim=new T.PointLight('#fa267d',2.8,3.5,2);
@@ -242,7 +255,7 @@ export function buildStage(T,hall,kit,obstacle) {
   function update(dt,reduced,songTime) {
     if(!live.parent)stage.add(live);
     elapsed=songTime ?? elapsed+dt;
-    singer.sing(elapsed,reduced);
+    guitarist.play(elapsed,reduced);
     const pulse=reduced ? 0 : Math.sin(elapsed*tau*1.6);
     rim.intensity=2.8+.55*pulse;
     for(const meter of meters)meter.scale.x=.31+.13*pulse;

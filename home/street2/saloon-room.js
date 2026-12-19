@@ -1,7 +1,7 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { furnishCellar, throne } from './saloon-cellar.js';
 import { backbarGlass, bootNeon, copperSign, plankFloor, longhorn } from './saloon-art.js?v=radio';
-import { buildStage } from './saloon-stage.js';
+import { buildStage } from './saloon-stage.js?v=picking';
 
 const halfPi = Math.PI / 2, tau = Math.PI * 2;
 const ink = '#241e28', iron = '#3b3841', copper = '#b67551', brass = '#bc925c';

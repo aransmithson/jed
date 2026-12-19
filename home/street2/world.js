@@ -2,7 +2,7 @@ import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street
 import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
 import { buildClub } from './club.js?v=rip';
-import { buildSaloon } from './saloon.js?v=radio';
+import { buildSaloon } from './saloon.js?v=picking';
 import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';

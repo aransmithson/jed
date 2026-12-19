@@ -1,4 +1,4 @@
-import { buildSaloonRoom } from './saloon-room.js?v=radio';
+import { buildSaloonRoom } from './saloon-room.js?v=picking';
 import { buildSaloonGames } from './saloon-games.js';
 import { buildSaloonService } from './saloon-service.js?v=radio';
 import { insideSaloon, saloonBounds, makeCellarPad, ampKnob, turnSaloonSwitch } from './saloon-floor.js?v=radio';
