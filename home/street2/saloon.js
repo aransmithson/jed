@@ -1,4 +1,4 @@
-import { buildSaloonRoom } from './saloon-room.js';
+import { buildSaloonRoom } from './saloon-room.js?v=velvet';
 import { buildSaloonGames } from './saloon-games.js';
 import { buildSaloonService } from './saloon-service.js';
 import { insideSaloon, saloonBounds, makeCellarPad } from './saloon-floor.js';
@@ -24,7 +24,6 @@ export function buildSaloon(T,scene,kit) {
   function target(p,w) {
     if (!insideSaloon(p.x,p.z)) return null;
     if (seated) return action('stand','Stand up');
-    if (p.z>30) return null;
     if (p.z<counter.z && facing(p,counter,2.5)) {
       if (w.spurGlass==='counter') return pour>0 ? null : action('collect','Pick up your drink');
       if (!w.spurGlass) return action('order','Order a Copper Mule · 1 coin');
@@ -34,7 +33,7 @@ export function buildSaloon(T,scene,kit) {
     if (game) return game;
     const seat=room.seats.filter(s=>facing(p,s,1.55)).sort((a,b)=>
       Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
-    return seat ? action('sit','Take a seat',seat) : null;
+    return seat ? action('sit',seat.label || 'Take a seat',seat) : null;
   }
   function interact(selected,p,w,save,notify) {
     const current=target(p,w);
@@ -63,7 +62,7 @@ export function buildSaloon(T,scene,kit) {
     get seated(){return !!seated;},
     bounds(x,z) {
       const allowed=saloonBounds(x,z,room.doorTravel);
-      if (allowed!==true || z<15.92 || z>=30) return allowed;
+      if (allowed!==true || z<15.92) return allowed;
       return !room.blocks(x,z) && !games.blocks(x,z);
     },
     drink(w,save,notify) {
@@ -74,7 +73,7 @@ export function buildSaloon(T,scene,kit) {
       if (pad(p,w)) {save();notify('You hear timber sliding.');}
     },
     update(dt,p,w,reduced) {
-      room.update(dt,w.spurLatch===3,p);
+      room.update(dt,w.spurLatch===3,p,reduced);
       const nearby=p.x>8 && p.z>11 && p.z<32;
       service.update(dt,nearby,reduced,w.spurGlass);
       if (nearby) games.update(dt);

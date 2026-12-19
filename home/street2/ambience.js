@@ -154,7 +154,7 @@ export function makeAmbience() {
     main.gain.setTargetAtTime(playing ? .86 : 0, now, playing ? .2 : .07);
     mixClub();
     honkyTonk.gain.setTargetAtTime(playing ? .52*saloon : 0,now,.32);
-    if (playing && saloon) loop('copper-spur',honkyTonk);
+    if (playing && saloon) loop('western-breeze',honkyTonk);
     rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91)*(1-shelter*.94),now,.4);
     street.gain.setTargetAtTime(quiet || inTheatre ? 0 : .68 * (1 - .95 * hallway), now, .25);
     arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : inControl ? .13 : .035 + .55 * hallway, now, .45);

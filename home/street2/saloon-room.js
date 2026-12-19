@@ -1,4 +1,5 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
+import { furnishCellar, throne } from './saloon-cellar.js';
 import { backbarGlass, bootNeon, copperSign, plankFloor, rangeMural } from './saloon-art.js';
 
 const halfPi = Math.PI / 2, tau = Math.PI * 2;
@@ -307,8 +308,7 @@ export function buildSaloonRoom(T, scene, kit) {
   const barLamp=new T.PointLight('#ffc27a',11,9,2);
   barLamp.position.set(17.5,2.81,26.1);hall.add(barLamp);
 
-  // The basement is intentionally empty. The stair roof, rails and wall
-  // lights follow the slope rather than leaving a player looking into sky.
+  // The stair roof, rails and wall lights follow the slope.
   const run=6,rise=3.365,steps=18,stepDepth=run/steps,stepHeight=rise/steps;
   for(let i=0;i<steps;i++) {
     const z=30+(i+.5)*stepDepth, top=.065-stepHeight*(i+.5);
@@ -323,21 +323,23 @@ export function buildSaloonRoom(T, scene, kit) {
   box(24.5,2.945-rise*.5,33,2.15,.16,length+.06,iron,cellar).rotation.x=slope;
   for(const s of [-1,1])
     box(24.5+s*.876,.975-rise*.5,33,.055,.068,length,copper,cellar).rotation.x=slope;
-  box(21.25,-3.375,39,8.64,.15,6.13,'#58606a',cellar);
-  box(21.25,-.34,39,8.64,.15,6.13,'#333b43',cellar);
-  box(16.94,-1.83,39,.13,3.04,6.13,'#495159',cellar);
-  box(25.56,-1.83,39,.13,3.04,6.13,'#495159',cellar);
-  box(21.25,-1.83,42.06,8.64,3.04,.13,'#495159',cellar);
-  box(20.25,-1.83,35.97,6.50,3.04,.13,'#495159',cellar);
-  box(21.25,-.442,39.93,1.52,.049,.16,iron,cellar);
-  box(21.25,-.47,39.93,1.35,.013,.09,lit('#a9d0bc'),cellar);
+  const plum='#291424';
+  box(21.25,-3.375,39,8.64,.15,6.13,'#150f1e',cellar);
+  box(21.25,-.34,39,8.64,.15,6.13,'#1f101f',cellar);
+  box(16.94,-1.83,39,.13,3.04,6.13,plum,cellar);
+  box(25.56,-1.83,39,.13,3.04,6.13,plum,cellar);
+  box(21.25,-1.83,42.06,8.64,3.04,.13,plum,cellar);
+  box(20.25,-1.83,35.97,6.50,3.04,.13,plum,cellar);
+  seats.push(throne);
 
   // Batch the moving wall at its closed transform; all four roots otherwise
   // use world coordinates. Never merge the panel into the fixed rear wall.
   for(const root of [facade,hall,panel,cellar])batchStaticScenery(T,root);
   cellar.visible=false;
   let doorTravel=0;
-  function update(dt,open,player) {
+  let lanterns;
+  function update(dt,open,player,reduced) {
+    if (open && !lanterns) lanterns=furnishCellar(T,cellar,kit,obstacle);
     const target=open?1:0;
     if(doorTravel!==target) {
       const delta=Math.max(0,dt)/1.08;
@@ -349,6 +351,7 @@ export function buildSaloonRoom(T, scene, kit) {
     const near=!player || (player.x>-9 && player.x<42 && player.z>0 && player.z<40);
     hall.visible=near;panel.visible=near;
     cellar.visible=doorTravel>0 && (!player || (player.z>19 && player.x>10));
+    if (cellar.visible && lanterns) lanterns(dt,reduced);
   }
   function blocks(x,z) {
     return supports.some(([left,right,front,back])=>x>left && x<right && z>front && z<back);
