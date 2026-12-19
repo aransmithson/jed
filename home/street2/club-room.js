@@ -127,7 +127,7 @@ export function furnishClub(T,scene,kit,artwork){
     }
     for(let i=0;i<15;i++)meters.push(box(x-.51+.072*i,3.13,-4.47,.053,.072,.038,i<10?sea:i<13?amber:pink,root));
   }
-  plaque('DUB   /   72 BPM',-5.12,3.42,-4.43,1.84,'#ffbe64');
+  plaque('HIGH SMOKE',-5.12,3.42,-4.43,1.84,'#ffbe64');
   // Grow lights, reflectors, ballasts and a bed of individual plants.
   box(5.03,.32,-4.93,3.16,.64,1.23,'#192a36');
   for(let i=0;i<3;i++)box(5.02,.24+i*.108,-4.30,3.17,.044,.064,i===1?sea:brass);

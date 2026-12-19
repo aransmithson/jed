@@ -1,10 +1,10 @@
 import { canEnter,entrance,clubTarget,clubSpace,clubPoint,origin,depth,underground,useItem,stair } from './club-floor.js';
-import { furnishClub } from './club-room.js';
+import { furnishClub } from './club-room.js?v=high-smoke';
 import { clubEffects } from './club-fx.js';
 
 const labels={buy:'Buy flower · 1 coin',take:'Pick up bong',return:'Return bong',grind:'Grind flower',
   pack:'Pack bong',smoke:'Smoke bong',sofa:'Sit on sofa',stand:'Stand up',beanbag:'Meditate on beanbag',
-  hookah:'Use hookah',console:'Choose arcade game',plant:'Inspect planter',stereo:'Play dub'};
+  hookah:'Use hookah',console:'Choose arcade game',plant:'Inspect planter',stereo:'Play High Smoke'};
 export function buildClub(T,scene,kit,artwork,secret){
   let room,fx,standing,seat,clock=0;
   function load(){
@@ -45,7 +45,7 @@ export function buildClub(T,scene,kit,artwork,secret){
     if(!underground(p.x,p.z))return '';
     if(!active(p))return 'Low Tide   /   Relax upstairs';
     if(seat)return 'Look around · Move to stand';
-    if(!audible && p.x>stair.end-2.24)return 'Low Tide   /   Turn on sound for the dub mix';
+    if(!audible && p.x>stair.end-2.24)return 'Low Tide   /   Turn on sound for High Smoke';
     if(w.bud==='whole')return w.bong?'Grinder on the right of the counter.':'Glass on the left · Grinder on the right.';
     if(w.bud==='ground' && !w.bong)return 'Borrow a bong at the glass end of the counter.';
     return 'Low Tide   /   Hookahs · Free play · Meditation';
