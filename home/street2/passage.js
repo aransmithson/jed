@@ -1,7 +1,6 @@
 import { furnishArcade } from '../street/cash-floor.js?v=ten-coins';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { twoStep,streetPad } from './club-floor.js';
-import { pressure } from './pressure.js';
 
 const left = 2.54, right = 4.64, top = 2.99, rear = -9.13;
 const xCan = 2.16, zCan = .99;
@@ -116,7 +115,7 @@ export function makePassage(T,scene,kit,mural) {
 
   let restored=false;
   try {restored=sessionStorage.getItem(saveKey)==='open';} catch {}
-  const lock=twoStep(streetPad,restored),pad=pressure(T,kit,streetPad,.072,'#7bffdf');
+  const lock=twoStep(streetPad,restored);
   let travel=lock.open?1:0, press=0;
   function step(p){
     if(!lock.step(p))return false;
@@ -124,7 +123,6 @@ export function makePassage(T,scene,kit,mural) {
     return true;
   }
   function update(dt,reduced){
-    pad.update(lock,dt,reduced);
     press=Math.max(0,press-dt);
     const tap=Math.sin(press/.48*Math.PI);
     can.rotation.z=reduced?0:.20*tap;
@@ -136,7 +134,7 @@ export function makePassage(T,scene,kit,mural) {
   }
   update(0,false);
   return {
-    panel,can,tracks,update,step,seam:pad.seam,
+    panel,can,tracks,update,step,
     reset(){
       lock.reset();press=.48;
       try{sessionStorage.removeItem(saveKey);}catch{}

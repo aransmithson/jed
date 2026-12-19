@@ -1,7 +1,6 @@
 import { threshold,shopCenterX } from '../street/quiet-room.js?v=lowtide';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { entrance,origin,stair,relaxPad,twoStep,pots,underground } from './club-floor.js';
-import { pressure } from './pressure.js';
 import { garden } from './club-garden.js';
 
 const saveKey='jedin.street2.low-tide';
@@ -12,10 +11,9 @@ export function buildEntrance(T,scene,kit) {
   const mid=z-threshold.z;
   const a=mid-half,b=mid+half;
   const {plant}=garden(T,kit);
-  const switchPad=pressure(T,kit,relaxPad,.078,'#f4ca83');
   const panel=new T.Group(),passage=new T.Group(),foliage=new T.Group();
   panel.name='Relax · concealed landscape panel';passage.name='Low Tide · stairwell';
-  scene.add(passage,foliage,switchPad.seam);
+  scene.add(passage,foliage);
   let saved=false;
   try{saved=sessionStorage.getItem(saveKey)==='open';}catch{}
   const lock=twoStep(relaxPad,saved);
@@ -88,7 +86,6 @@ export function buildEntrance(T,scene,kit) {
     tap=Math.max(0,tap-dt);
     pots3D[0].rotation.y=(lock.open||lock.armed?-.57:0)+(reduced?0:.2*Math.sin(tap*9));
     pin.material=lit(lock.armed||lock.open?'#58ffb3':'#dca866');
-    switchPad.update(lock,dt,reduced);
   }
   return {westWall,plantAt,step,update,lock,get travel(){return travel;},
     press(){tap=.35;return lock.arm();}};

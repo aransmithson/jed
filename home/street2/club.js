@@ -64,7 +64,7 @@ export function buildClub(T,scene,kit,artwork,secret){
       if(t.index!==0){notify('Just a ceramic pot.');return;}
       if(secret.press()){
         sound.clubSound('switch');notify('The pot turns. Something clicks between the west pods.');
-      }else notify(secret.lock.open?'The passage is open.':'A faint light shines through the floor.');
+      }else notify(secret.lock.open?'The passage is open.':'The pot is already turned.');
       return;
     }
     if(!active(p))return;

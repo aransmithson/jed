@@ -1,10 +1,10 @@
 import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
 import { entrance,underground } from './club-floor.js';
-import { buildEntrance } from './club-entrance.js';
-import { buildClub } from './club.js';
+import { buildEntrance } from './club-entrance.js?v=concealed';
+import { buildClub } from './club.js?v=concealed';
 import { buildCity } from './city.js?v=lowtide';
 import { buildCasino } from './casino.js?v=physical';
-import { makePassage } from './passage.js?v=lowtide';
+import { makePassage } from './passage.js?v=concealed';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';
@@ -336,7 +336,7 @@ export async function buildStreet(T, mobile = false) {
   }
   batchStaticScenery(T, scene);
   const casino=buildCasino(T,scene,kit);
-  scene.add(passage.panel,passage.can,passage.tracks,passage.seam);
+  scene.add(passage.panel,passage.can,passage.tracks);
   const pigeons = buildPigeons(T,scene,kit);
   const theatre = buildTheatre(T,scene,kit);
   const crowd = populate(T,scene,cabinets,kit,mobile);
