@@ -25,7 +25,7 @@ function grain(seed) {
 }
 
 export function plankFloor(c) {
-  const r = grain(29471), colours = ['#915d43', '#a46a49', '#8b5941', '#9a644a', '#80503e', '#a37050'];
+  const r = grain(29471), colours = ['#573537', '#62403c', '#4c3336', '#623f39', '#4a3032', '#5c3936'];
   c.fillStyle = '#382d2a'; c.fillRect(0, 0, 1024, 1024);
   for (let row = 0; row < 40; row++) {
     const y = row * 25.6;
@@ -51,45 +51,51 @@ export function plankFloor(c) {
   }
 }
 
-export function copperSign(c) {
-  const w=1536,h=276;
-  const grad=c.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,'#5b312e');grad.addColorStop(.32,'#3b2229');
-  grad.addColorStop(.8,'#251e29');grad.addColorStop(1,'#483333');
-  c.fillStyle=grad;c.fillRect(0,0,w,h);
-  const r=grain(82551);
-  for(let i=0;i<1200;i++){
-    c.fillStyle=i%3?'#eaa67913':'#1c18212b';c.fillRect(r()*w,r()*h,4+r()*78,.7+r()*.9);
-  }
-  c.lineJoin='round';
-  for(const [margin,colour,weight] of [[6,'#e59a60',5],[15,'#c27c4f',2],[22,'#78604d',1]]) {
-    c.beginPath();c.moveTo(margin+29,margin);c.lineTo(w-margin-29,margin);
-    c.quadraticCurveTo(w-margin-29,margin+25,w-margin,margin+25);
-    c.lineTo(w-margin,h-margin-25);c.quadraticCurveTo(w-margin-29,h-margin-25,w-margin-29,h-margin);
-    c.lineTo(margin+29,h-margin);c.quadraticCurveTo(margin+29,h-margin-25,margin,h-margin-25);
-    c.lineTo(margin,margin+25);c.quadraticCurveTo(margin+29,margin+25,margin+29,margin);
-    c.strokeStyle=colour;c.lineWidth=weight;c.stroke();
-  }
-  for(const x of [117,1419]){
-    c.save();c.translate(x,142);
-    c.strokeStyle='#a86748';c.lineWidth=7;c.beginPath();c.arc(0,0,54,0,tau);c.stroke();
-    c.strokeStyle='#75c6b4';c.lineWidth=2;c.beginPath();c.arc(0,0,43,0,tau);c.stroke();
-    star(c,0,0,41,19,8,'#efb470');star(c,0,0,17,9,8,'#693e37');
-    for(const y of [-82,82])star(c,0,y,10,3.5,4,'#73cbbb');
+function neon(c,path,colour,width) {
+  c.save();c.lineJoin='round';c.lineCap='round';
+  c.strokeStyle=c.shadowColor=colour;c.shadowBlur=width*2.6;c.lineWidth=width;
+  c.stroke(path);c.stroke(path);
+  c.shadowBlur=0;c.strokeStyle='#fff3df';c.lineWidth=width*.27;c.stroke(path);c.restore();
+}
+
+function brand(c) {
+  for(const s of [-1,1]){
+    c.save();c.scale(s,1);
+    neon(c,new Path2D('M0 -13 L50 -9 Q171 17 245 -86 Q218 20 82 24 L49 51 L31 103 L12 121 H0 M47 24 L21 28 L35 43 Z'),'#fc8540',9);
+    neon(c,new Path2D('M0 15 L11 29 L0 55 M0 87 L17 82'),'#37e5eb',5);
     c.restore();
   }
-  c.textAlign='center';c.font='900 157px Georgia, "Times New Roman", serif';
-  c.strokeStyle='#201e26';c.lineWidth=12;c.strokeText('COPPER SPUR',769,165,1190);
-  c.fillStyle='#b96645';c.fillText('COPPER SPUR',769,166,1190);
-  const gild=c.createLinearGradient(0,38,0,157);
-  gild.addColorStop(0,'#fff2bd');gild.addColorStop(.57,'#f1c68b');gild.addColorStop(.58,'#eaba7a');gild.addColorStop(1,'#d78e61');
-  c.fillStyle=gild;c.fillText('COPPER SPUR',766,157,1190);
-  c.font='bold 31px Georgia,serif';c.fillStyle='#a0e4ce';c.fillText('S  A  L  O  O  N',768,222);
-  for(const s of [-1,1]) {
-    c.save();c.translate(768,212);c.scale(s,1);
-    ink(c,'#bf8156',()=>{c.moveTo(174,-2);c.lineTo(432,-2);c.lineTo(473,0);c.lineTo(432,2);c.lineTo(174,2);});
-    star(c,154,0,8,3,4,'#91d6c1');c.restore();
+}
+
+export function longhorn(c) {
+  c.fillStyle='#0b1022';c.fillRect(0,0,640,704);
+  neon(c,new Path2D('M52 23 H588 L616 51 V651 L588 679 H52 L24 651 V51Z'),'#ff267e',9);
+  c.save();c.translate(320,249);brand(c);c.restore();
+  c.textAlign='center';c.font='bold 156px Georgia,serif';c.fillStyle='#ffcf92';
+  c.shadowBlur=20;c.shadowColor='#f34e32';c.fillText('BAR',320,554,510);
+  neon(c,new Path2D('M123 602 H517 M155 625 H485'),'#42ebdd',6);
+}
+
+export function copperSign(c) {
+  const bg=c.createLinearGradient(0,0,0,288);
+  bg.addColorStop(0,'#111329');bg.addColorStop(.56,'#30102b');bg.addColorStop(1,'#0a101e');
+  c.fillStyle=bg;c.fillRect(0,0,2048,288);
+  for(const s of [-1,1]){
+    c.save();c.translate(1024,0);c.scale(s,1);
+    neon(c,new Path2D('M8 21 H923 L991 89 V202 L928 264 H283'),'#ff277d',6);
+    neon(c,new Path2D('M290 242 H882 L933 191 M868 220 H777'),'#22e8ed',5);
+    star(c,909,126,61,15,4,'#ffbb5e');star(c,909,126,29,8,4,'#ffefe1');
+    for(const x of [822,844,866])star(c,x,125,6,3,4,'#5affed');
+    c.restore();
   }
+  c.textAlign='center';c.font='900 185px Georgia,serif';c.letterSpacing='11px';
+  c.fillStyle='#9e2450';c.fillText('COPPER SPUR',1024,192,1570);
+  c.shadowColor='#ff602a';c.shadowBlur=26;
+  const copper=c.createLinearGradient(0,43,0,183);
+  copper.addColorStop(0,'#ffeec5');copper.addColorStop(.55,'#ffb856');copper.addColorStop(.6,'#ff9351');copper.addColorStop(1,'#ffd087');
+  c.fillStyle=copper;c.fillText('COPPER SPUR',1024,182,1570);
+  c.shadowBlur=9;c.shadowColor='#12dbff';c.fillStyle='#7affef';c.font='900 54px Arial,sans-serif';
+  c.letterSpacing='24px';c.fillText('SALOON',1034,265);
 }
 
 function horse(c, x, y, size) {
@@ -115,20 +121,22 @@ function horse(c, x, y, size) {
 export function rangeMural(c) {
   const w=1280,h=410;
   const sky=c.createLinearGradient(0,0,0,h);
-  sky.addColorStop(0,'#263749');sky.addColorStop(.47,'#795463');sky.addColorStop(.78,'#dc875d');sky.addColorStop(1,'#efb577');
+  sky.addColorStop(0,'#100c29');sky.addColorStop(.47,'#522066');sky.addColorStop(.78,'#de316e');sky.addColorStop(1,'#ff9551');
   c.fillStyle=sky;c.fillRect(0,0,w,h);
   const r=grain(3465);
   for(let n=0;n<105;n++)star(c,r()*w,r()*195,1+r()*2,.65,4,'#eedcaa');
-  const sx=465,sy=180,sr=130;
-  c.save();c.beginPath();c.arc(sx,sy,sr,0,tau);c.clip();
+  // The LED wall is taller than the source illustration. Pre-compensate so
+  // the setting sun stays circular when viewed from the audience.
+  const sx=451,sy=159,sr=161;
+  c.save();c.beginPath();c.ellipse(sx,sy,sr,sr*.596,0,0,tau);c.clip();
   c.fillStyle='#f7ce88';c.fillRect(sx-sr,sy-sr,sr*2,sr*2);
-  for(let n=0;n<11;n++){c.fillStyle='#d78667';c.fillRect(sx-sr,173+n*11,sr*2,1+n*.64);}
+  for(let n=0;n<11;n++){c.fillStyle='#f24772';c.fillRect(sx-sr,173+n*11,sr*2,1+n*.64);}
   c.restore();
   // Sandstone buttes, a dry riverbed and three horses at dusk.
   for(const [base,col,profile] of [
-    [236,'#9f6567',[0,0,54,-19,99,-19,105,-66,165,-67,180,-73,219,-76,232,-23,312,3,410,-17,445,-43,461,-46,487,-96,526,-96,538,-63,558,-61,572,-33,636,0,816,-2,900,-36,950,-32,977,-55,1038,-57,1053,-28,1102,-1,1160,-13,1196,-57,1239,-61,1267,-14,1280,-9]],
-    [286,'#624053',[0,-17,84,-36,117,-33,161,-3,235,-12,306,-42,359,-37,390,-20,475,-6,552,-14,610,-31,674,-22,735,-40,778,-104,810,-107,825,-100,851,-34,923,-22,991,-41,1026,-77,1085,-76,1099,-37,1178,-12,1280,-21]],
-    [331,'#442d40',[0,-21,80,-7,169,-12,245,2,347,-6,433,2,566,-12,674,-6,778,-13,865,-3,959,-9,1034,-24,1114,-8,1209,-29,1280,-26]]
+    [236,'#963050',[0,0,54,-19,99,-19,105,-66,165,-67,180,-73,219,-76,232,-23,312,3,410,-17,445,-43,461,-46,487,-96,526,-96,538,-63,558,-61,572,-33,636,0,816,-2,900,-36,950,-32,977,-55,1038,-57,1053,-28,1102,-1,1160,-13,1196,-57,1239,-61,1267,-14,1280,-9]],
+    [286,'#55204f',[0,-17,84,-36,117,-33,161,-3,235,-12,306,-42,359,-37,390,-20,475,-6,552,-14,610,-31,674,-22,735,-40,778,-104,810,-107,825,-100,851,-34,923,-22,991,-41,1026,-77,1085,-76,1099,-37,1178,-12,1280,-21]],
+    [331,'#291736',[0,-21,80,-7,169,-12,245,2,347,-6,433,2,566,-12,674,-6,778,-13,865,-3,959,-9,1034,-24,1114,-8,1209,-29,1280,-26]]
   ]) {
     ink(c,col,()=>{c.moveTo(0,h);for(let i=0;i<profile.length;i+=2)c.lineTo(profile[i],base+profile[i+1]);c.lineTo(w,h);});
   }
@@ -137,39 +145,19 @@ export function rangeMural(c) {
     c.fillStyle=i%4?'#c47d6048':'#68c7b261';
     c.fillRect(r()*w,335+r()*64,4+r()*62,1+r()*1.2);
   }
-  c.strokeStyle='#edc38a';c.lineWidth=2;c.strokeRect(12,12,w-24,h-24);
-  c.textAlign='left';c.font='bold 30px Georgia,serif';c.fillStyle='#f0d49a';c.fillText('THE COPPER RANGE',36,369);
-  c.font='15px monospace';c.fillStyle='#89d9c3';c.fillText('NIGHT HERD   /   PLATE III',37,390);
+  c.strokeStyle='#77fff2';c.lineWidth=2;c.strokeRect(12,12,w-24,h-24);
+  for(let y=0;y<410;y+=5){c.fillStyle='#1108212b';c.fillRect(0,y,1280,1.1);}
 }
 
 export function backbarGlass(c) {
-  const w=1024,h=436;
-  const g=c.createLinearGradient(0,0,w,h);
-  g.addColorStop(0,'#162b33');g.addColorStop(.38,'#3d5656');g.addColorStop(.62,'#283a43');g.addColorStop(1,'#163039');
-  c.fillStyle=g;c.fillRect(0,0,w,h);
-  for(const [x,a] of [[35,22],[98,62],[346,9],[639,71],[849,15]]) {
-    ink(c,'#eee0b00e',()=>{c.moveTo(x,0);c.lineTo(x+a,0);c.lineTo(x-135+a,h);c.lineTo(x-135,h);});
-  }
-  for(const [inset,col] of [[12,'#cc925e'],[21,'#65b6a7']]) {
-    c.strokeStyle=col;c.lineWidth=2;c.strokeRect(inset,inset,w-inset*2,h-inset*2);
-  }
-  c.save();c.translate(512,131);c.lineJoin='round';c.lineCap='round';
-  // Geometric longhorn brand in bent copper and pale neon enamel.
-  const outline=()=>{
-    for(const s of [-1,1]){
-      c.moveTo(s*45,4);c.bezierCurveTo(s*85,-25,s*170,19,s*228,-58);
-      c.bezierCurveTo(s*213,-1,s*146,34,s*73,24);
-      c.lineTo(s*46,34);c.lineTo(s*58,54);c.lineTo(s*39,68);
-      c.lineTo(s*22,112);c.lineTo(s*9,116);c.lineTo(0,110);
-      c.moveTo(s*45,43);c.lineTo(s*23,48);c.lineTo(s*38,58);
-    }
-    c.moveTo(-48,12);c.quadraticCurveTo(0,-15,48,12);
-  };
-  c.beginPath();outline();c.strokeStyle='#713d34';c.lineWidth=14;c.stroke();
-  c.strokeStyle='#f5ba7e';c.lineWidth=5;c.stroke();c.restore();
-  c.textAlign='center';c.fillStyle='#f7e2ac';c.font='bold 83px Georgia,serif';c.fillText('LAST LIGHT',512,328,905);
-  c.fillStyle='#85d7c5';c.font='bold 24px Georgia,serif';c.fillText('D  I  S  T  I  L  L  I  N  G      C  O.',512,376);
-  for(const x of [177,847]){star(c,x,156,27,8,4,'#d19c67');star(c,x,156,11,3,4,'#d8edc4');}
+  const g=c.createRadialGradient(512,152,20,512,152,550);
+  g.addColorStop(0,'#44213a');g.addColorStop(1,'#091728');
+  c.fillStyle=g;c.fillRect(0,0,1024,436);
+  neon(c,new Path2D('M55 20 H969 L1004 55 V381 L969 416 H55 L20 381 V55Z'),'#25d9dc',5);
+  c.save();c.translate(512,127);c.scale(1.19,.99);brand(c);c.restore();
+  c.textAlign='center';c.font='bold 83px Georgia,serif';c.shadowColor='#ff2054';c.shadowBlur=21;
+  c.fillStyle='#ffb78a';c.fillText('LAST LIGHT',512,343,907);
+  for(const x of [131,893])star(c,x,151,34,8,4,'#ffbf62');
 }
 
 // A boot fitter's bent-tube advert, in the colours of the house cocktail.

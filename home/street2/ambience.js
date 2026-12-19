@@ -18,7 +18,7 @@ export function makeAmbience() {
   let context, main, world, street, arcade, filter, effects, lounge, lake;
   let rain, noise, engines, inTheatre = false;
   let enabled = false, quiet = false, video = false;
-  let saloon = 0, honkyTonk;
+  let saloon = 0, honkyTonk, songStart;
   let club = 0, dub, loadingDub;
   const audible = () => enabled && !document.hidden && !video;
   let { x, z, yaw } = streetStart;
@@ -102,7 +102,10 @@ export function makeAmbience() {
     const buffer = await load(name);
     if (!buffer) { loops.delete(name); return; }
     const source = context.createBufferSource();
-    source.buffer = buffer; source.loop = true; source.connect(output); source.start();
+    source.buffer = buffer; source.loop = true; source.connect(output);
+    const start=context.currentTime;
+    if (output===honkyTonk) songStart=start;
+    source.start(start);
     loops.set(name, source);
   }
 
@@ -246,6 +249,10 @@ export function makeAmbience() {
       }
     },
     setQuiet(next) { if (quiet !== next) { quiet = next; loadZone(); mix(); } },
+    performanceTime() {
+      const recording=loops.get('western-breeze');
+      return recording ? (context.currentTime-songStart) % recording.buffer.duration : null;
+    },
     setSaloon(amount) {
       if (saloon===amount) return;
       saloon=amount;

@@ -10,7 +10,7 @@ const mix = (a,b,t) => a+(b-a)*t;
 
 // Rigid colored pieces are combined once per moving joint, including all of
 // the hat stitches and face detail. Nothing that animates joins the room batch.
-function workshop(T) {
+export function workshop(T) {
   const paint = new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.055});
   const sphere = new T.SphereGeometry(1,16,12);
   const box = new T.BoxGeometry(1,1,1);
@@ -63,7 +63,7 @@ function workshop(T) {
       }
       g.setIndex(indices); const mesh=new T.Mesh(g,paint);mesh.name=name; return mesh;
     }
-    return {oval,block,rings,cord,finish};
+    return {add,oval,block,rings,cord,finish};
   }
   return casting;
 }

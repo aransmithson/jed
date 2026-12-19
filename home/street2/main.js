@@ -1,9 +1,9 @@
 import { createCinema } from '../street/cinema.js';
 import { createLens } from './rainway.js?v=spur';
 import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js?v=signal';
-import { readBalance } from './casino-rules.js?v=spur';
+import { readBalance } from './casino-rules.js?v=radio';
 import { clubFloor, underground } from './club-floor.js';
-import { saloonFloor } from './saloon-floor.js';
+import { saloonFloor } from './saloon-floor.js?v=radio';
 import { casinoTables } from './casino-ui.js?v=physical';
 import { trackLook } from './head-look.js';
 import { buildPopcorn } from './popcorn.js';
@@ -11,11 +11,11 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=velvet';
+import { buildStreet } from './world.js?v=radio';
 import { createTogether } from './together.js?v=spur';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=velvet';
+import { makeAmbience } from './ambience.js?v=radio';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -357,6 +357,7 @@ function guide() {
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
   const hint = club.hint(player,wallet,audible) || (inCasino ? casinoHint(player,wallet.chips)
     : Math.abs(player.x-14.7)<2.4 && player.z>12.7 ? 'Copper Spur Saloon · Walk through the entrance.'
+    : player.x>11.2 && player.x<26.6 && player.z>6 && Math.cos(player.yaw)<-.58 ? 'Copper Spur · Live country music inside'
     : player.z>12.5 && Math.abs(player.x)<5 ? (Math.cos(player.yaw)<0 ? 'Walk through the casino entrance.' : 'Arcade ahead · Casino behind you')
     : best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
@@ -1027,7 +1028,7 @@ async function init() {
       ambience.setSaloon(saloon.inside(player) ? (player.z>30 ? .25 : 1) : 0);
       ambience.position(player.x, player.z, player.yaw, cinemaRoom, crowd.cars);
     }
-    saloon.update(dt,player,wallet,reduceMotion.matches);
+    saloon.update(dt,player,wallet,reduceMotion.matches,ambience.performanceTime());
     club.update(dt,player,wallet,reduceMotion.matches,sound.getAttribute('aria-pressed')==='true');
     together.update(dt,reduceMotion.matches);
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);

@@ -1,13 +1,13 @@
-import { buildSaloonRoom } from './saloon-room.js?v=velvet';
+import { buildSaloonRoom } from './saloon-room.js?v=radio';
 import { buildSaloonGames } from './saloon-games.js';
-import { buildSaloonService } from './saloon-service.js';
-import { insideSaloon, saloonBounds, makeCellarPad } from './saloon-floor.js';
+import { buildSaloonService } from './saloon-service.js?v=radio';
+import { insideSaloon, saloonBounds, makeCellarPad, ampKnob, turnSaloonSwitch } from './saloon-floor.js?v=radio';
 
 const counter={x:17.5,z:26.26}, horseshoe={x:11.4,z:23.9};
 const action=(kind,label,seat)=>({saloon:true,kind,label,seat});
-function facing(p,item,reach) {
+function facing(p,item,reach,alignment=.48) {
   const dx=p.x-item.x, dz=p.z-item.z, d=Math.hypot(dx,dz);
-  return d<=reach && (d<.18 || dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw)>d*.48);
+  return d<=reach && (d<.18 || dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw)>d*alignment);
 }
 
 export function buildSaloon(T,scene,kit) {
@@ -29,6 +29,7 @@ export function buildSaloon(T,scene,kit) {
       if (!w.spurGlass) return action('order','Order a Copper Mule · 1 coin');
     }
     if (facing(p,horseshoe,1.5)) return action('switch','Turn horseshoe');
+    if (facing(p,ampKnob,1.28,.9)) return action('amp','Turn amp dial');
     const game=games.target(p);
     if (game) return game;
     const seat=room.seats.filter(s=>facing(p,s,1.55)).sort((a,b)=>
@@ -48,8 +49,10 @@ export function buildSaloon(T,scene,kit) {
       case 'collect':
         w.spurGlass='held';save();notify('Copper Mule in hand.');break;
       case 'switch':
-        if (w.spurLatch===1) {w.spurLatch=2;save();notify('A soft click.');}
-        else notify('The iron shifts against the timber.');
+      case 'amp':
+        if (current.kind==='amp') room.turnDial();
+        if (turnSaloonSwitch(w,current.kind)) {save();notify('A soft click.');}
+        else notify(current.kind==='amp' ? 'The dial turns.' : 'The iron shifts against the timber.');
         break;
       case 'sit':
         returnTo={x:p.x,z:p.z}; seated=current.seat;
@@ -72,8 +75,8 @@ export function buildSaloon(T,scene,kit) {
     checkPad(p,w,save,notify) {
       if (pad(p,w)) {save();notify('You hear timber sliding.');}
     },
-    update(dt,p,w,reduced) {
-      room.update(dt,w.spurLatch===3,p,reduced);
+    update(dt,p,w,reduced,songTime) {
+      room.update(dt,w.spurLatch===3,p,reduced,songTime);
       const nearby=p.x>8 && p.z>11 && p.z<32;
       service.update(dt,nearby,reduced,w.spurGlass);
       if (nearby) games.update(dt);

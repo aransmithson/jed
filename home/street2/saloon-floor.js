@@ -1,5 +1,6 @@
 // Metres in district coordinates; the cellar is physically behind and below the bar.
 export const front = 15.65, back = 30, stairEnd = 36, stairX = 24.5;
+export const ampKnob={x:13.23,z:18.63};
 export const insideSaloon = (x,z) => x>=11.2 && x<=26.6 && z>=front && z<=42;
 export function saloonFloor(x,z) {
   if (!insideSaloon(x,z)) return 0;
@@ -16,13 +17,21 @@ export function saloonBounds(x,z,doorTravel) {
   return z<41.70 && x>17.32 && x<25.18;
 }
 
+// 1 = paid, 2 = horseshoe, 3 = already open in existing saved sessions.
+export function turnSaloonSwitch(wallet,kind) {
+  if (kind==='switch' && wallet.spurLatch===1) wallet.spurLatch=2;
+  else if (kind==='amp' && wallet.spurLatch===2) wallet.spurLatch='armed';
+  else return false;
+  return true;
+}
+
 // Persist only earned progress. Standing on the pad before the switch fires
 // doesn't count: there must be a new footfall once it is armed.
 export function makeCellarPad() {
   let over=false;
   return (player,wallet) => {
     const on=Math.abs(player.x-23)<.53 && Math.abs(player.z-28.3)<.49;
-    const clicked=on && !over && wallet.spurLatch===2;
+    const clicked=on && !over && wallet.spurLatch==='armed';
     over=on;
     if (clicked) wallet.spurLatch=3;
     return clicked;

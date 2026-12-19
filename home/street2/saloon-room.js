@@ -1,10 +1,11 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { furnishCellar, throne } from './saloon-cellar.js';
-import { backbarGlass, bootNeon, copperSign, plankFloor, rangeMural } from './saloon-art.js';
+import { backbarGlass, bootNeon, copperSign, plankFloor, longhorn } from './saloon-art.js?v=radio';
+import { buildStage } from './saloon-stage.js';
 
 const halfPi = Math.PI / 2, tau = Math.PI * 2;
 const ink = '#241e28', iron = '#3b3841', copper = '#b67551', brass = '#bc925c';
-const walnut = '#603b32', oak = '#92583b', leather = '#7d3634', jade = '#296864';
+const walnut = '#603b32', oak = '#92583b', leather = '#7d3634';
 const planks = ['#6a4235','#784736','#84523d','#754938','#84553e'];
 
 export function buildSaloonRoom(T, scene, kit) {
@@ -13,7 +14,7 @@ export function buildSaloonRoom(T, scene, kit) {
   facade.name='Copper Spur · street frontage';hall.name='Copper Spur · barroom';
   panel.name='Copper Spur · sliding timber panel';cellar.name='Copper Spur · lower level';
   scene.add(facade,hall,panel,cellar);
-  const pale=lit('#ffe3a0'), honey=lit('#ffad59'), teal=lit('#61d6be'), dim=lit('#80543f');
+  const pale=lit('#ffe3a0'), honey=lit('#ffad59'), teal=lit('#61d6be');
   const drum=new T.CylinderGeometry(1,1,1,16), shade=new T.CylinderGeometry(.43,1,1,16);
   const ball=new T.SphereGeometry(1,12,8), rim=new T.TorusGeometry(1,.055,6,36);
   const supports=[], seats=[];
@@ -47,8 +48,9 @@ export function buildSaloonRoom(T, scene, kit) {
     supports.push([x-w/2-pad,x+w/2+pad,z-d/2-pad,z+d/2+pad]);
   }
 
-  // A carpenter's stepped false front, not an applied sign on a blank box.
-  // The open fanlights reveal the room through the street-facing bay windows.
+  const cyan=lit('#35ffeb'), rose=lit('#ff297c'), amber=lit('#ffae50');
+  const gunmetal='#17182a', enamel='#1a2335', smoke='#302539';
+  // Steel portal and recessed panoramic glass under a cantilevered canopy.
   box(18.9,3.95,22.82,15.65,.2,14.58,iron,facade);
   box(18.9,-.027,22.82,15.4,.15,14.35,walnut,hall);
   const deck=sprite(1024,1024,plankFloor);
@@ -57,28 +59,31 @@ export function buildSaloonRoom(T, scene, kit) {
   floor.position.set(18.9,.063,22.82);floor.rotation.x=-halfPi;floor.receiveShadow=true;hall.add(floor);
   for(const x of [11.18,26.62])box(x,1.96,22.83,.16,3.94,14.5,walnut,facade);
   for(const [lo,hi] of [[11.2,13.55],[15.85,26.6]]) {
-    box((lo+hi)/2,.41,15.66,hi-lo,.82,.18,walnut,facade);
-    box((lo+hi)/2,2.98,15.66,hi-lo,1.9,.18,walnut,facade);
-    box((lo+hi)/2,.84,15.62,hi-lo+.02,.11,.33,copper,facade);
-    box((lo+hi)/2,2.1,15.65,hi-lo,.12,.24,copper,facade);
-    for(let x=lo+.12;x<hi-.04;x+=.31)
-      box(x,.46,15.548,.022,.65,.035,oak,facade);
+    const x=(lo+hi)/2, w=hi-lo;
+    box(x,.31,15.66,w,.62,.22,gunmetal,facade);
+    box(x,3.22,15.66,w,1.48,.21,gunmetal,facade);
+    box(x,.60,15.60,w,.092,.32,copper,facade);
+    box(x,.51,15.45,w,.032,.042,cyan,facade);
+    box(x,.13,15.53,w,.041,.054,rose,facade);
+    for(let i=lo+.10;i<hi-.09;i+=.24)
+      box(i,.307,15.52,.085,.27,.071,smoke,facade).rotation.z=.36;
+    const glass=new T.MeshBasicMaterial({color:'#277fa3',transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide});
+    box(x,1.55,15.64,w,1.88,.012,glass,facade);
   }
-  for(const [lo,hi] of [[11.2,11.48],[13.25,13.55],[15.85,16.19],[19.16,19.51],[22.53,22.88],[26.2,26.6]])
-    box((lo+hi)/2,1.41,15.64,hi-lo,1.38,.24,oak,facade);
-  for(const [lo,hi] of [[11.48,13.25],[16.19,19.16],[19.51,22.53],[22.88,26.20]]) {
-    box((lo+hi)/2,1.77,15.63,hi-lo,.044,.08,brass,facade);
-    box((lo+hi)/2,1.45,15.63,.041,1.16,.075,brass,facade);
-    for(let k=0;k<5;k++) {
-      const span=(hi-lo)/5;
-      box(lo+(k+.5)*span,1.925,15.64,span-.027,.242,.05,k%2?jade:'#956744',facade);
-      box(lo+(k+.5)*span,1.925,15.59,.075,.075,.025,k%2?teal:honey,facade).rotation.z=Math.PI/4;
+  for(const x of [11.31,13.43,15.97,19.18,22.78,26.42]){
+    box(x,1.38,15.58,.23,2.75,.39,enamel,facade);
+    for(const side of [-1,1])box(x+side*.096,1.43,15.37,.023,2.43,.034,copper,facade);
+    box(x,1.59,15.36,.042,1.89,.045,cyan,facade);
+    for(let i=0;i<3;i++)box(x,.24+i*.11,15.362,.135,.044,.045,amber,facade).rotation.z=.22;
+  }
+  box(14.7,3.26,15.66,2.30,1.36,.2,gunmetal,facade);
+  for(const s of [-1,1]){
+    box(14.7+s*1.14,1.32,15.47,.079,2.59,.23,brass,facade);
+    box(14.7+s*1.14,1.32,15.332,.044,2.59,.04,rose,facade);
+    for(let i=0;i<3;i++){
+      const x=14.7+s*(.55+i*.12);
+      box(x,.048,15.04,.042,.014,1.05,cyan,facade);
     }
-  }
-  box(14.7,3.26,15.66,2.30,1.36,.2,walnut,facade);
-  for(const x of [13.49,15.91]) {
-    box(x,1.34,15.57,.12,2.68,.29,oak,facade);
-    box(x,1.45,15.40,.038,2.26,.025,brass,facade);
   }
   // The two batwing leaves are hooked completely back against their jambs;
   // the full opening is usable, including at its edges.
@@ -93,28 +98,32 @@ export function buildSaloonRoom(T, scene, kit) {
     for(const y of [.85,1.32])box(x-s*.042,y,16.18,.04,.058,.89,walnut,facade);
     for(const y of [.82,1.39])cyl(x,y,15.75,.052,.14,brass,facade);
   }
-  box(18.9,2.67,15.41,15.61,.18,.77,walnut,facade);
-  box(18.9,2.71,15.013,15.51,.043,.045,brass,facade);
-  box(18.9,3.35,15.58,11.1,1.31,.25,ink,facade);
-  print(18.9,3.35,15.438,10.91,1.24,sprite(1536,276,copperSign),Math.PI,facade);
-  for(const [w,y] of [[15.64,3.98],[12.35,4.11],[10.12,4.24]]) {
-    box(18.9,y,15.67,w,.15,.45,oak,facade);
-    box(18.9,y+.055,15.426,w,.035,.05,brass,facade);
+  box(18.90,2.60,15.23,15.56,.19,1.30,gunmetal,facade);
+  box(18.90,2.61,14.56,15.58,.046,.054,rose,facade);
+  box(18.90,2.53,14.57,15.56,.021,.038,cyan,facade);
+  for(let i=0;i<32;i++){
+    const x=11.4+i*.483;
+    box(x,2.49,15.20,.071,.044,1.14,i%4?copper:amber,facade);
+  }
+  box(19.02,3.35,15.25,11.36,1.39,.65,gunmetal,facade);
+  print(19.02,3.35,14.912,11.22,1.34,sprite(2048,288,copperSign),Math.PI,facade);
+  for(const [y,w,m] of [[4.02,15.52,cyan],[4.12,14.86,copper],[4.21,12.05,rose]]) {
+    box(18.9,y,15.36,w,.102,.81,gunmetal,facade);
+    box(18.9,y,14.93,w,.034,.06,m,facade);
   }
   for(const s of [-1,1]) {
-    box(18.9+s*6.60,2.91,15.538,1.75,.036,.064,teal,facade);
-    box(18.9+s*6.64,2.83,15.54,1.16,.023,.044,honey,facade);
+    for(let i=0;i<5;i++){
+      const x=18.96+s*(5.88+i*.315);
+      box(x,3.34,15.28,.236,1.26,.61,enamel,facade).rotation.z=-s*.27;
+      box(x,3.34,14.949,.060,1.04-i*.115,.052,i%2?rose:cyan,facade).rotation.z=-s*.27;
+    }
   }
-  for(const x of [11.65,12.08,12.52,25.28,25.72,26.15]) {
-    box(x,3.34,15.54,.26,1.08,.17,oak,facade);
-    box(x,3.34,15.44,.034,.78,.03,dim,facade);
-  }
-  for(const x of [13.12,16.30]){
-    box(x,2.29,15.48,.24,.31,.13,ink,facade);
-    cyl(x,2.34,15.39,.11,.23,honey,facade);
-    shape(shade,x,2.49,15.39,.157,.11,.157,iron,facade);
-    cyl(x,2.19,15.39,.125,.06,brass,facade);
-  }
+  // A double-sided projecting blade makes the door visible along the street.
+  for(const y of [2.89,3.83])box(13.13,y,14.50,.135,.10,1.83,copper,facade);
+  box(13.13,3.36,13.91,.18,1.58,1.44,gunmetal,facade);
+  const brand=sprite(640,704,longhorn);
+  for(const s of [-1,1])print(13.13+s*.098,3.36,13.91,1.39,1.53,brand,s*halfPi,facade);
+  box(13.13,3.36,13.175,.09,1.55,.037,amber,facade);
 
   // Wainscot around the games, warm panelling below and painted timber above.
   // Darts mounts directly to the east wall, so its bay has no proud trim.
@@ -122,13 +131,13 @@ export function buildSaloonRoom(T, scene, kit) {
     const x=s<0?11.30:26.50;
     for(let i=0;i<8;i++){
       const z=16.55+i*1.79;
-      box(x,2.48,z,.061,2.57,1.775,i%2?'#44504e':'#414c4b');
+      box(x,2.48,z,.061,2.57,1.775,i%2?enamel:'#182438');
       box(x, .62,z,.065,1.17,1.775,i%3?oak:walnut);
       if(s<0 || Math.abs(z-26)>1)
         box(x-s*.036,2.50,z+.882,.042,2.54,.043,brass);
       for(let j=0;j<5;j++)box(x-s*.036,.63,z-.78+j*.35,.035,1.08,.027,walnut);
     }
-    for(const [y,h,mat] of [[.13,.18,walnut],[1.21,.11,copper],[3.65,.15,oak],[3.58,.033,dim]])
+    for(const [y,h,mat] of [[.13,.18,walnut],[1.21,.11,copper],[3.65,.15,gunmetal],[3.58,.033,rose],[1.125,.027,cyan],[.21,.026,amber]])
       box(x-s*.019,y,22.83,.12,h,14.29,mat);
     // Enamel raceways short out before each timber post; the warmer electric
     // lanterns below them use the same mounting straps as the bar pendants.
@@ -149,7 +158,11 @@ export function buildSaloonRoom(T, scene, kit) {
   }
   for(let i=0;i<6;i++) {
     const z=16.35+i*2.54;
-    box(18.9,3.77,z,15.25,.21,.19,oak);
+    box(18.9,3.77,z,15.25,.21,.19,gunmetal);
+    for(const s of [-1,1]){
+      box(18.9+s*5.52,3.651,z,3.94,.023,.043,i%2?rose:cyan);
+      box(18.9+s*3.28,3.64,z,.37,.032,.047,amber);
+    }
     for(const x of [11.57,26.23])
       box(x,3.52,z,.77,.125,.18,walnut).rotation.z=x<18?.80:-.80;
   }
@@ -165,8 +178,7 @@ export function buildSaloonRoom(T, scene, kit) {
   }
   box(11.36,1.47,23.90,.06,.38,1.53,walnut);
   for(let i=-1;i<=1;i++)horseshoe(11.405,1.47,23.90+i*.49,i===0?.14:.12,i===0?brass:'#8c664b');
-  box(11.378,2.47,20.27,.11,1.66,5.12,brass);
-  print(11.444,2.47,20.27,4.98,1.53,sprite(1280,410,rangeMural),halfPi);
+  const stage=buildStage(T,hall,kit,obstacle);
   box(26.443,2.38,19.19,.106,1.51,2.97,copper);
   print(26.379,2.38,19.19,2.90,1.44,sprite(704,360,bootNeon),-halfPi);
   // Felt hats turned down over two pegs in the coat bay.
@@ -203,12 +215,13 @@ export function buildSaloonRoom(T, scene, kit) {
   const labels=['#d4b780','#9bb7a5','#d4a18a'];
   for(const x of [14.66,20.34]){
     box(x,1.67,29.61,1.94,2.86,.31,walnut);
-    box(x,1.80,29.433,1.78,2.43,.061,'#28363b');
+    box(x,1.80,29.433,1.78,2.43,.061,gunmetal);
+    for(const s of [-1,1])box(x+s*.89,1.80,29.159,.024,2.51,.024,cyan);
     for(const s of [-1,1])box(x+s*.928,1.71,29.42,.105,2.91,.46,oak);
     for(let row=0;row<3;row++){
       const top=.84+row*.68;
       box(x,top-.048,29.35,1.88,.096,.46,oak);
-      box(x,top-.062,29.106,1.84,.020,.032,row===1?teal:honey);
+      box(x,top-.062,29.106,1.84,.020,.032,row===1?rose:cyan);
       for(let i=0;i<6;i++) {
         const px=x-.718+i*.282, zz=29.31+((row+i)%3)*.029;
         const k=(i*5+row+(x>17?2:0))%glassColours.length,mat=glassColours[k];
@@ -226,12 +239,20 @@ export function buildSaloonRoom(T, scene, kit) {
   for(let i=0;i<7;i++){
     const x=15.06+i*.812;
     box(x,.61,26.20,.769,.72,.111,oak);
-    box(x,.61,26.134,.64,.55,.035,i%2?'#6b4036':'#71443a');
+    box(x,.61,26.134,.64,.55,.035,enamel);
     box(x,.61,26.108,.18,.18,.028,brass).rotation.z=Math.PI/4;
-    box(x,.61,26.087,.11,.11,.021,jade).rotation.z=Math.PI/4;
+    box(x,.61,26.087,.11,.11,.021,i%2?rose:cyan).rotation.z=Math.PI/4;
   }
   box(17.50,.22,26.60,5.88,.17,.93,walnut);
-  box(17.50,.993,26.60,6,.154,1,oak);
+  box(17.50,.993,26.60,6,.154,1,'#694134');
+  box(17.50,.916,26.076,6,.041,.045,cyan);
+  box(17.50,.144,26.127,5.84,.042,.034,rose);
+  for(const s of [-1,1]){
+    box(17.5+s*3.98,1.89,29.62,.095,3.31,.16,cyan);
+    for(let i=0;i<3;i++)box(17.5+s*(1.75+i*.33),3.36,29.59,.176,.47,.12,i%2?amber:rose).rotation.z=-s*.5;
+  }
+  box(17.5,3.22,29.509,7.65,.044,.05,rose);
+  box(17.5,3.39,29.529,2.37,.032,.064,cyan);
   box(17.50,1.01,26.088,5.99,.034,.031,brass);
   rod(14.64,.26,25.96,20.36,.26,25.96,.032,brass);
   for(const x of [14.78,16.53,18.47,20.22])
@@ -288,7 +309,7 @@ export function buildSaloonRoom(T, scene, kit) {
   function wheel(x,z,r) {
     const y=2.92;
     cyl(x,3.72,z,.082,.24,brass);
-    ring(x,y,z,r,oak);ring(x,y-.058,z,r,brass);
+    ring(x,y,z,r,gunmetal);ring(x,y-.058,z,r,brass);ring(x,y-.085,z,r*.88,cyan);
     cyl(x,y,z,.1,.13,copper);
     for(let i=0;i<6;i++) {
       const a=i*tau/6,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
@@ -338,7 +359,7 @@ export function buildSaloonRoom(T, scene, kit) {
   cellar.visible=false;
   let doorTravel=0;
   let lanterns;
-  function update(dt,open,player,reduced) {
+  function update(dt,open,player,reduced,songTime) {
     if (open && !lanterns) lanterns=furnishCellar(T,cellar,kit,obstacle);
     const target=open?1:0;
     if(doorTravel!==target) {
@@ -350,11 +371,12 @@ export function buildSaloonRoom(T, scene, kit) {
     }
     const near=!player || (player.x>-9 && player.x<42 && player.z>0 && player.z<40);
     hall.visible=near;panel.visible=near;
+    if (near) stage.update(dt,reduced,songTime);
     cellar.visible=doorTravel>0 && (!player || (player.z>19 && player.x>10));
     if (cellar.visible && lanterns) lanterns(dt,reduced);
   }
   function blocks(x,z) {
     return supports.some(([left,right,front,back])=>x>left && x<right && z>front && z<back);
   }
-  return {update,blocks,seats,get doorTravel(){return doorTravel;}};
+  return {update,blocks,seats,turnDial:stage.turnDial,get doorTravel(){return doorTravel;}};
 }
