@@ -593,30 +593,32 @@ export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}
     const u=progress, amount=gesture ? min(1,u*6,(1-u)*5) : 0;
     const beat=sin(u*tau*3), bounce=.5-.5*cos(u*tau*4);
     const dance=gesture==='dance' ? amount : 0;
-    const laugh=gesture==='laugh' ? amount : 0;
-    const cheer=gesture==='cheer' ? amount : 0;
-    const bow=gesture==='bow' ? amount*sin(Math.PI*u) : 0;
+    const clap=gesture==='laugh' ? amount : 0;
+    const flex=gesture==='cheer' ? amount : 0;
+    const dismiss=gesture==='wave' ? amount : 0;
+    const hipPat=gesture==='bow' ? amount : 0;
+    const low=dance*(.5-.5*cos(u*tau));
     const serving=host ? max(0,1-play-walk-sit-refuse) : 0;
-    const weight=(.085*dance*beat+.016*sway*(1-walk)+.021*cos(step)*walk)*(1-.8*sit);
-    const bob=-.09*dance*bounce-.045*cheer*bounce-.026*laugh*bounce+.003*breath-.019*stride*stride*walk;
+    const weight=(.105*dance*beat+.074*hipPat+.016*sway*(1-walk)+.021*cos(step)*walk)*(1-.8*sit);
+    const bob=-.25*low-.026*dance*bounce+.018*flex+.003*breath-.019*stride*stride*walk;
     const shrug=agree*(.5+.5*sin(phase*9));
-    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse+(dealing?.lean??0)
+    const bend=.19*hipPat+.26*low-.08*flex+.024+.168*play+.046*walk+.028*refuse+(dealing?.lean??0)
       +.096*serving-(.108+.018*sway)*sit;
-    const twist=.47*dance*beat+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t)+(dealing?.turn??0);
+    const twist=.32*dance*beat+.82*hipPat-.22*dismiss+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t)+(dealing?.turn??0);
     hips.position.set(weight,.932+bob,-.035*play);
     // The root stays on the floor. Correct for stature so everyone sits on
     // the same .46 m cushion, even through a laugh or dance emote.
     hips.position.y+=(.54/size-hips.position.y)*sit;
     shadow.position.z=.032+.414*sit;
-    hips.rotation.set(0,-.076*stride*walk,-weight*.85);
+    hips.rotation.set(0,.72*hipPat+.22*low*beat-.076*stride*walk,-weight*.85);
     torso.position.copy(hips.position);
     torso.position.y+=.014*shrug;
     torso.rotation.set(bend,twist,.18*beat*dance-.033*walk*cos(step)+.032*sway-.055*agree,'YXZ');
     head.position.set(0,.689+.003*breath,.019).applyQuaternion(torso.quaternion).add(torso.position);
     // A camera looks down -Z; the face points along +Z, so pitch is reversed.
-    head.rotation.set(-nod*(1-amount*.75)+.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
-      turn+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
-      .033*sway+.106*agree-.06*refuse,'YXZ');
+    head.rotation.set(-nod*(1-amount*.75)-.18*flex-.10*clap+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
+      turn+.55*dismiss-.29*hipPat+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
+      .17*clap-.11*dismiss+.033*sway+.106*agree-.06*refuse,'YXZ');
     if(sit) head.rotation.x+=sit*(.035+.047*sin(4.8*t));
     if(dealing) {head.rotation.x+=dealing.nod;head.rotation.y+=dealing.look;}
     eyes.position.copy(head.position);
@@ -663,18 +665,18 @@ export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}
         const x=start.x,y=start.y,z=start.z;
         switch (gesture) {
           case 'wave':
-            if (s<0) {
-              goal.lerp(target.set(x-.18+.12*sin(u*tau*4),y+.30,z+.18),amount);
-              handPitch=-1.43; handRoll=.56*sin(u*tau*4); raised=amount;
-            }
+            if(s<0)target.set(x+.09,y+.08,z+.49);
+            else target.set(x+.023,y-.39,z+.065);
+            goal.lerp(target,amount);
+            handPitch=s<0?-1.50:1.12;handRoll=s<0?Math.PI:.36;raised=amount;
             break;
           case 'cheer':
-            goal.lerp(target.set(x+s*(.21+.07*bounce),y+.49-.13*bounce,z+.08),amount);
-            handPitch=-1.32; handRoll=-s*.36; raised=amount;
+            goal.lerp(target.set(x+s*.097,y+.257+.032*bounce,z+.12),amount);
+            handPitch=-1.15;handRoll=-s*1.1;raised=amount;
             break;
           case 'dance':
-            goal.lerp(target.set(x+s*.25+.11*beat,y+.33*s*beat,z+.24),amount);
-            handPitch=-1.32*s*beat; handRoll=-s*.66; raised=amount;
+            goal.lerp(target.set(x+s*(.21-.085*low),y-.12-.23*low+.10*s*beat,z+.20+.085*s*beat),amount);
+            handPitch=.63+.36*low;handRoll=s*.50;raised=amount;
             break;
           case 'finger':
             if(s<0) {
@@ -683,12 +685,15 @@ export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}
             }
             break;
           case 'laugh':
-            goal.lerp(target.set(s*.075,y+(s<0 ? .085 : -.19),z+(s<0 ? .185 : .135)),amount);
-            handPitch=s<0 ? -1.23 : .29; handRoll=s*.58; raised=amount;
+            // Two deliberate claps; hold the palms touching for a beat.
+            goal.lerp(target.set(s*(.042+.24*max(0,cos(u*tau*2))),y-.06,z+.32),amount);
+            handPitch=-.36;handRoll=s*1.51;raised=amount;
             break;
           case 'bow':
-            goal.lerp(target.set(s*.19,y-.48,z-.06),amount);
-            handPitch=1.43; raised=amount;
+            if(s<0)target.set(-.20-.11*bounce,-.025,-.16-.064*bounce).applyQuaternion(hips.quaternion).add(hips.position);
+            else target.set(x+.07,y-.21,z+.20);
+            goal.lerp(target,amount);
+            handPitch=s<0?1.44:.48;handRoll=s*.45;raised=amount;
         }
       }
       const wrist=dealing && (s<0 ? dealing.right:dealing.left);
@@ -697,7 +702,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}
         target.subVectors(goal,start).clampLength(.07,.582);
         goal.copy(start).add(target);
       }
-      ik(upper,fore,start,goal,.322,.264,s*.63,-.84,-.56);
+      ik(upper,fore,start,goal,.322,.264,s*(.63+.7*flex),-.84+.98*flex,-.56);
       hand.position.copy(goal);
       const wave=s<0?agree:0, stop=s<0?refuse:0, idle=1-play-agree-refuse;
       hand.rotation.set(
@@ -725,7 +730,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}
         const digit=fingers[j];
         digit.position.set((1.5-j)*.023,0,.079).applyQuaternion(hand.quaternion).add(hand.position);
         digit.quaternion.copy(hand.quaternion);
-        digit.rotateX((j===1 ? 0 : 2.16*up)+(dealing?.curl??0)*(1+j*.055));
+        digit.rotateX((j===1 ? 0 : 2.16*up)+1.76*flex+(dealing?.curl??0)*(1+j*.055));
         digit.scale.z=1+(j===1 ? .47 : -.26)*up;
       }
     }

@@ -1,10 +1,10 @@
 import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
 import { entrance,underground } from './club-floor.js';
-import { buildEntrance } from './club-entrance.js?v=concealed';
-import { buildClub } from './club.js?v=concealed';
+import { buildEntrance } from './club-entrance.js?v=sequence';
+import { buildClub } from './club.js?v=sequence';
 import { buildCity } from './city.js?v=lowtide';
 import { buildCasino } from './casino.js?v=physical';
-import { makePassage } from './passage.js?v=concealed';
+import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';

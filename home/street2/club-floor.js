@@ -12,17 +12,23 @@ export const streetPad={x:3.19,z:-8.09,rx:.48,rz:.5};
 export const relaxPad={x:-16.45,z:entrance.z,rx:.54,rz:.63};
 export const pots=[[-16.33,-1.22],[-12.78,-.13],[-6.8,-5.92],[-6.85,-11.96],[-16.53,-11.92]];
 
-export function twoStep(pad,unlocked=false) {
-  let open=unlocked,armed=false,over=false;
+export function orderedLock(pad,first,second,unlocked=false) {
+  let open=unlocked,progress=0,over=false;
   return {
-    get open(){return open;},get armed(){return armed;},
-    reset(){open=false;armed=false;},
-    arm(){if(armed||open)return false;armed=true;return true;},
+    get open(){return open;},get armed(){return progress===2;},
+    reset(){open=false;progress=0;},
+    touch(item){
+      if(open)return false;
+      if(item===first)progress=1;
+      else if(item===second && progress===1)progress=2;
+      else progress=0;
+      return progress!==0;
+    },
     step(p){
       const on=Math.abs(p.x-pad.x)<pad.rx && Math.abs(p.z-pad.z)<pad.rz;
-      const clicked=on && !over && armed;
+      const clicked=on && !over && progress===2;
       over=on;
-      if(clicked){open=true;armed=false;}
+      if(clicked){open=true;progress=0;}
       return clicked;
     }
   };

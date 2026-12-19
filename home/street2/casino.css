@@ -7,7 +7,7 @@
 
 /* Gameplay lives in the world; just the HUD and keyboard focus live here. */
 .casino-table {position:fixed;inset:0;pointer-events:none;color:#f1ffff;outline:none;z-index:6}
-.experience:has(.casino-table:not([hidden])) :is(.intro,.topbar,.wallet,.my-emote,.radio-toast,.popcorn-action) {visibility:hidden}
+.experience:has(.casino-table:not([hidden])) :is(.intro,.topbar,.wallet,.my-emote,.popcorn-action) {visibility:hidden}
 .table-id,.table-camera {position:absolute;top:max(15px,env(safe-area-inset-top));}
 .table-id {left:max(18px,env(safe-area-inset-left));display:grid;gap:6px;text-shadow:0 2px 4px #020516,0 0 10px #020516;}
 .table-id strong {font:italic 800 clamp(23px,3vw,43px)/1 var(--title);text-transform:uppercase;letter-spacing:.02em}

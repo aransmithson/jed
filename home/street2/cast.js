@@ -1,17 +1,18 @@
-import { makePerson } from './people.js?v=signal';
+import { makePerson } from './people.js?v=attitude';
 
 export const cast=[
   ['Blaze','#ff7178'],['Tide','#63ffdc'],['Dash','#ffb451'],['Vega','#e29bff'],
   ['Frost','#81e1ff'],['Fern','#91edaa'],['Jet','#ff9279'],['Orbit','#afa5ff'],
   ['Pixel','#ff97cf'],['Volt','#d7ff7b']
 ];
+// Keep the six wire IDs stable for the lobby and players on older clients.
 export const emotes=[
-  {kind:'wave',label:'Wave',icon:'👋',caption:'waves hello'},
-  {kind:'cheer',label:'Cheer',icon:'🙌',caption:'cheers'},
-  {kind:'dance',label:'Dance',icon:'🕺',caption:'dances'},
-  {kind:'laugh',label:'Laugh',icon:'😂',caption:'laughs'},
+  {kind:'wave',label:'Talk to the hand',icon:'✋',caption:'puts a palm up and looks away'},
+  {kind:'cheer',label:'Big flex',icon:'💪',caption:'flexes like the whole block is watching'},
+  {kind:'dance',label:'Drop it low',icon:'🔥',caption:'drops low and rolls their hips'},
+  {kind:'laugh',label:'Slow clap',icon:'👏',caption:'gives a painfully slow clap'},
   {kind:'finger',label:'Fuck you!',icon:'🖕',caption:'raises the middle finger'},
-  {kind:'bow',label:'Bow',icon:'🙇',caption:'takes a bow'}
+  {kind:'bow',label:'Kiss my ass!',icon:'🍑',caption:'turns a hip and pats their backside'}
 ];
 export const duration=2600;
 export const tint=peer=>cast[peer.look][1];

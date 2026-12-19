@@ -1,9 +1,9 @@
 import { threshold,shopCenterX } from '../street/quiet-room.js?v=lowtide';
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { entrance,origin,stair,relaxPad,twoStep,pots,underground } from './club-floor.js';
+import { entrance,origin,stair,relaxPad,orderedLock,pots,underground } from './club-floor.js?v=sequence';
 import { garden } from './club-garden.js';
 
-const saveKey='jedin.street2.low-tide';
+const saveKey='jedin.street2.low-tide.v2';
 const smooth=t=>t*t*(3-2*t);
 export function buildEntrance(T,scene,kit) {
   const {box,face,lit,sign,obstacles}=kit;
@@ -16,13 +16,12 @@ export function buildEntrance(T,scene,kit) {
   scene.add(passage,foliage);
   let saved=false;
   try{saved=sessionStorage.getItem(saveKey)==='open';}catch{}
-  const lock=twoStep(relaxPad,saved);
-  let travel=saved?1:0,tap=0;
+  const lock=orderedLock(relaxPad,0,1,saved);
+  let travel=saved?1:0,tap=0,lastPot;
   const pots3D=pots.map(([px,pz],i)=>{
     obstacles.push([px-.29,px+.29,pz-.29,pz+.29]);
     return plant(foliage,px,pz,i);
   });
-  const pin=box(.31,.36,0,.041,.044,.063,lit('#dca866'),pots3D[0]);
   // Keep the original panorama aligned across the door even at a grazing angle.
   function westWall(room,vista,mint){
     room.add(panel);
@@ -84,9 +83,12 @@ export function buildEntrance(T,scene,kit) {
     panel.position.z=-2.34*smooth(Math.max(0,(travel-.23)/.77));
     foliage.visible=visible;passage.visible=travel>0 && (visible || underground(p.x,p.z));
     tap=Math.max(0,tap-dt);
-    pots3D[0].rotation.y=(lock.open||lock.armed?-.57:0)+(reduced?0:.2*Math.sin(tap*9));
-    pin.material=lit(lock.armed||lock.open?'#58ffb3':'#dca866');
+    if(lastPot)lastPot.rotation.y=reduced?0:.17*Math.sin(Math.PI*tap/.35);
   }
   return {westWall,plantAt,step,update,lock,get travel(){return travel;},
-    press(){tap=.35;return lock.arm();}};
+    press(index){
+      if(lastPot)lastPot.rotation.y=0;
+      lastPot=pots3D[index];tap=.35;
+      return lock.touch(index);
+    }};
 }

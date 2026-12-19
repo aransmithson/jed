@@ -1,6 +1,6 @@
-import { makePerson } from './people.js?v=lowtide';
+import { makePerson } from './people.js?v=attitude';
 import { clubFloor,seatAt,underground } from './club-floor.js';
-import { tint, duration } from './cast.js?v=signal';
+import { tint, duration } from './cast.js?v=attitude';
 import { insideCasino } from './casino-floor.js?v=signal';
 import { wrapX, deltaX } from './tunnels.js?v=through';
 

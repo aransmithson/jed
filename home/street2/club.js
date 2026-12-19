@@ -19,10 +19,10 @@ export function buildClub(T,scene,kit,artwork,secret){
   function checkPads(p,passage,sound,security,notify){
     if(passage.step(p)){
       sound.latch();security.preview();
-      notify('The floor clicks. The prize board slides away.');
+      notify('A latch releases.');
     }
     if(secret.step(p)){
-      load();sound.clubSound('switch');notify('The mountain wall slides back.');
+      load();sound.clubSound('switch');notify('A latch releases.');
     }
   }
   function active(p){return underground(p.x,p.z) && p.x<stair.end+.1;}
@@ -42,11 +42,7 @@ export function buildClub(T,scene,kit,artwork,secret){
     return kind?{club:true,kind,station,label:kind==='stereo' && audible?'Mute sound':labels[kind]}:null;
   }
   function hint(p,w,audible){
-    if(!underground(p.x,p.z)){
-      if(secret.lock.open && Math.hypot(p.x-entrance.x,p.z-entrance.z)<2.72)return 'Stairs to Low Tide';
-      if(secret.lock.armed && p.x< -5.5 && p.z<1.7)return 'A faint click came from between the west pods.';
-      return '';
-    }
+    if(!underground(p.x,p.z))return '';
     if(!active(p))return 'Low Tide   /   Relax upstairs';
     if(seat)return 'Look around · Move to stand';
     if(!audible && p.x>stair.end-2.24)return 'Low Tide   /   Turn on sound for the dub mix';
@@ -61,10 +57,9 @@ export function buildClub(T,scene,kit,artwork,secret){
   function interact(t,p,w,sound,save,notify){
     const {kind,station}=t;
     if(kind==='plant'){
-      if(t.index!==0){notify('Just a ceramic pot.');return;}
-      if(secret.press()){
-        sound.clubSound('switch');notify('The pot turns. Something clicks between the west pods.');
-      }else notify(secret.lock.open?'The passage is open.':'The pot is already turned.');
+      if(secret.press(t.index)){
+        sound.clubSound('switch');notify('A soft click.');
+      }else notify('The leaves rustle.');
       return;
     }
     if(!active(p))return;

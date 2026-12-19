@@ -10,8 +10,8 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=concealed';
-import { createTogether } from './together.js?v=lowtide';
+import { buildStreet } from './world.js?v=sequence';
+import { createTogether } from './together.js?v=chat-feed';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
 import { makeAmbience } from './ambience.js?v=lowtide';
@@ -317,7 +317,7 @@ function guide() {
   if (lounge) action=lounge.label;
   else if (cup) action='Inspect soda cup';
   else if (station) action=station.id==='cashier' ? 'Exchange notes and chips' : 'Play '+station.title;
-  else if (soda) { if(!passage.moving) action=passage.open?'Reset soda can':'Press soda can'; }
+  else if (soda) { if(!passage.moving) action='Inspect soda can'; }
   else if (watching) {
     if (feed!==null) action='View camera '+security.feeds[feed].number+' · '+security.feeds[feed].label;
   }
@@ -336,8 +336,6 @@ function guide() {
     : player.z>12.5 && Math.abs(player.x)<5 ? (Math.cos(player.yaw)<0 ? 'Walk through the casino entrance.' : 'Arcade ahead · Casino behind you')
     : best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
-    : passage.open && player.z < -5.5 && player.x > 1.5 && player.x < 5 ? 'The passage behind the prize board is open.'
-    : passage.armed && !onStreet && player.z< -4 ? 'Something under the prize board is humming.'
     : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
     : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Pick up popcorn at the counter or choose a film by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap the smiley to send an emote.' : 'T to chat · G for emotes · E to interact') : 'Relax to the left · Arcade ahead · Cinema to the right')
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.');
@@ -468,7 +466,12 @@ function openMenu() {
 function interactHere() {
   if (state !== 'walk' || interact.disabled || interact.hidden) return;
   if(target?.club){clubInteract(target);return;}
-  if(Array.isArray(target)){notify('An ordinary soda cup. Nothing underneath.');guide();return;}
+  if(target?.kind==='cup'){
+    if(runtime.passage.pressCup(target)){
+      ambience.clubSound('switch');notify('A soft click.');
+    }else notify('Ice rattles in the cup.');
+    guide();return;
+  }
   if (stations.includes(target)) {
     if (target!==casinoTarget(player)) {guide();return;}
     state='table'; walking(false); resetInput();
@@ -479,10 +482,10 @@ function interactHere() {
   if (target===runtime.passage) {
     if(runtime.passage.open){
       runtime.passage.reset();ambience.latch();runtime.security.preview();
-      notify('The prize board slides shut.');guide();return;
+      notify('A latch clicks shut.');guide();return;
     }
-    if(runtime.passage.arm())ambience.clubSound('switch');
-    notify('Click. Something hums beneath the prizes.');
+    runtime.passage.pressCan();ambience.clubSound('switch');
+    notify('A soft click.');
     guide();
     return;
   }

@@ -1,22 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readBalance } from '../home/street2/casino-rules.js';
-import { twoStep, streetPad, relaxPad, entrance, clubFloor, clubSpace, clubPoint, canEnter, clubTarget, useItem, seatAt } from '../home/street2/club-floor.js';
+import { orderedLock, streetPad, relaxPad, entrance, clubFloor, clubSpace, clubPoint, canEnter, clubTarget, useItem, seatAt } from '../home/street2/club-floor.js';
 
-test('each door needs its own latch followed by a fresh footfall',()=>{
-  for(const pad of [streetPad,relaxPad]){
-    const lock=twoStep(pad),away={x:pad.x+1.5,z:pad.z};
+test('each lock requires its own two inputs in order and a fresh footfall',()=>{
+  for(const [pad,first,second] of [[streetPad,'can',0],[relaxPad,0,1]]){
+    const lock=orderedLock(pad,first,second),away={x:pad.x+1.5,z:pad.z};
+    const stepOn=()=>{lock.step(away);return lock.step(pad);};
+    assert.equal(lock.touch(second),false);
+    assert.equal(lock.touch(first),true);
+    assert.equal(stepOn(),false);
+    assert.equal(lock.touch('decoy'),false);
+    assert.equal(lock.touch(second),false);
+    assert.equal(stepOn(),false);
+    lock.touch(first);lock.touch(second);lock.touch('decoy');
+    assert.equal(stepOn(),false);
+    lock.touch(first);assert.equal(lock.touch(second),true);
+    assert.equal(lock.armed,true);
     assert.equal(lock.step(pad),false);
-    assert.equal(lock.arm(),true);
-    assert.equal(lock.step(pad),false);
-    assert.equal(lock.step(away),false);
-    assert.equal(lock.step(pad),true);
+    assert.equal(stepOn(),true);
     assert.equal(lock.open,true);
     assert.equal(lock.step(pad),false);
-    assert.equal(lock.arm(),false);
+    assert.equal(lock.touch(first),false);
     lock.reset();
-    assert.equal(lock.step(pad),false);
+    assert.equal(stepOn(),false);
     assert.equal(lock.open,false);
+    assert.equal(orderedLock(pad,first,second,true).open,true);
   }
 });
 test('club coordinates round-trip and walking the stairs never clips or skips a step',()=>{

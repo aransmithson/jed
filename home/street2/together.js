@@ -1,7 +1,7 @@
 import { roomLink } from './room-link.js?v=casino';
-import { visitors } from './visitors.js?v=lowtide';
+import { visitors } from './visitors.js?v=attitude';
 import { underground } from './club-floor.js';
-import { cast, emotes, tint, portraitStage } from './cast.js?v=signal';
+import { cast, emotes, tint, portraitStage } from './cast.js?v=attitude';
 import { insideCasino } from './casino-floor.js?v=signal';
 import { machines } from '../street/arcade-lineup.js?v=centre';
 import { insideRetreat } from '../street/quiet-room.js?v=cinema';
@@ -15,14 +15,14 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   const button=$('.together'),dialog=$('.radio'),live=$('.radio-live');
   const wardrobe=$('.wardrobe'),grid=$('.gesture-grid'),pick=$('.pick-look'),quick=$('.gesture-key');
   const nickname=$('#radio-name'),text=$('#radio-text'),title=$('#radio-title');
-  const toast=$('.radio-toast'),log=$('.radio-log'),error=$('.radio-error');
+  const feed=$('.chat-feed'),log=$('.radio-log'),error=$('.radio-error');
   const gameView=$('.linked-game'),gameChat=$('.game-radio'),self=$('.my-emote');
   const avatars=visitors(T,scene,crowd,cabinets,theatre),stage=portraitStage(T);
   const mirror=$('.head-preview');
   const places=new Map(),muted=new Set();
   const look=Math.floor(Math.random()*cast.length);
   const profile={look,name:cast[look][0]+' '+(100+Math.floor(Math.random()*900))};
-  let me,joined=false,cabinet=-1,toastTimer,locked=false,selected=look,silent=false;
+  let me,joined=false,cabinet=-1,feedTimer,locked=false,selected=look,silent=false;
   let panel='',lastEmote=-Infinity,returning=false;
   try {
     const saved=JSON.parse(localStorage.getItem(profileKey));
@@ -59,7 +59,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
       controls.resetInput();
     }
     stage.stop();
-    self.hidden=toast.hidden=true;
+    self.hidden=true;
     report();
     panel=which;
     wardrobe.hidden=which!=='look';
@@ -68,6 +68,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     mirror.hidden=grid.hidden;
     title.textContent=which==='look' ? 'Character' : which==='emotes' ? 'Emotes' : 'Lobby chat';
     if (!dialog.open) dialog.showModal();
+    refreshFeed();
     dialog.scrollTop=0;
     if (which==='look') {
       nickname.setCustomValidity('');
@@ -95,6 +96,21 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     else document.activeElement?.blur();
     locked=false;
   }
+  // A modal or an embedded cabinet lives above the street's normal HUD.
+  // Keep the same non-interactive feed in the active layer without moving focus.
+  const dialogs=[...document.querySelectorAll('dialog')];
+  const feedLayers=new MutationObserver(refreshFeed);
+  for(const layer of dialogs)feedLayers.observe(layer,{attributes:true,attributeFilter:['open']});
+  function refreshFeed(){
+    clearTimeout(feedTimer);
+    const now=performance.now();
+    while(feed.firstElementChild && Number(feed.firstElementChild.dataset.until)<=now)feed.firstElementChild.remove();
+    const host=dialogs.find(layer=>layer.open && layer.contains(document.activeElement))
+      || dialogs.findLast(layer=>layer.open) || $('.experience');
+    if(feed.parentElement!==host)host.append(feed);
+    feed.hidden=!feed.childElementCount || (dialog.open && panel==='chat');
+    if(feed.firstElementChild)feedTimer=setTimeout(refreshFeed,Math.ceil(Number(feed.firstElementChild.dataset.until)-now));
+  }
   function line(peer,message,notify=true) {
     const row=document.createElement('p');
     if (peer) {
@@ -108,13 +124,13 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     log.append(row);
     while (log.childElementCount>60) log.firstElementChild.remove();
     log.scrollTop=log.scrollHeight;
-    if (!notify || dialog.open) return;
-    toast.replaceChildren(row.cloneNode(true));
-    toast.style.setProperty('--tint',peer ? tint(peer) : '#7ff7e9');
-    toast.hidden=false;
-    clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>toast.hidden=true,6800);
-    if (peer) {
+    if (!notify) return;
+    const overlayRow=row.cloneNode(true);
+    overlayRow.dataset.until=String(performance.now()+18000);
+    while(feed.childElementCount>=4)feed.firstElementChild.remove();
+    feed.append(overlayRow);
+    refreshFeed();
+    if (peer && peer.id!==me.id && !(dialog.open && panel==='chat')) {
       button.classList.add('new-post');
       gameChat.classList.add('new-post');
     }
@@ -134,8 +150,8 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
 
   function silence(peer) {
     avatars.emote(peer.id,null);
-    if (toast.firstChild?.dataset.sender===String(peer.id)) toast.hidden=true;
-    for (const row of [...log.children]) if (row.dataset.sender===String(peer.id)) row.remove();
+    for (const row of [...log.children,...feed.children]) if (row.dataset.sender===String(peer.id)) row.remove();
+    refreshFeed();
   }
 
   function roster() {
@@ -197,7 +213,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     },
     arrive(peer) {
       avatars.pose(peer);roster();
-      if (!silent && link.peers.size<12) line(null,peer.name+' joined the lobby.',link.peers.size<=3);
+      if (!silent && link.peers.size<12) line(null,peer.name+' joined the lobby.',false);
     },
     depart(peer) {
       avatars.remove(peer.id);
@@ -217,7 +233,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     chat(id,message) {
       const peer=id===me.id ? me : link.peers.get(id);
       if (!peer || (id!==me.id && (silent || muted.has(id)))) return;
-      line(peer,message,id!==me.id);
+      line(peer,message);
       avatars.chat(id,message);
     },
     emote(id,kind) {
@@ -384,7 +400,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     frame.allowFullscreen=true;
     frame.src=game.url;
     $('.game-screen').replaceChildren(frame);
-    gameView.append(toast,self);
+    gameView.append(self);
     gameView.showModal();
     frame.focus();
   }
@@ -395,7 +411,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     cabinet=-1;
     gameView.close();
     $('.game-screen').replaceChildren();
-    $('.experience').append(toast,self);
+    $('.experience').append(self);
     $('.radio-resume').textContent='Back to street →';
     controls.finish(game);
     showMirror();
@@ -407,7 +423,10 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     get active(){return joined;},
     get open(){return dialog.open;},
     show,join,play,emote,
-    disable() {link.stop();avatars.clear();stage.stop();dialog.close();wardrobe.hidden=pick.hidden=button.hidden=quick.hidden=true;},
+    disable() {
+      feedLayers.disconnect();clearTimeout(feedTimer);feed.replaceChildren();feed.hidden=true;
+      link.stop();avatars.clear();stage.stop();dialog.close();wardrobe.hidden=pick.hidden=button.hidden=quick.hidden=true;
+    },
     update(dt,reduced) {
       if (!me || !link.connected) return;
       link.position(player,cabinet);
