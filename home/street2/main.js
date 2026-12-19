@@ -55,6 +55,14 @@ const back = $('.back');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
+// Safari can recognise a pinch spanning two different controls (stick + look).
+// Cancel only the browser gesture, not the pointer events the game needs.
+if (matchMedia('(any-pointer: coarse)').matches) {
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, event => event.preventDefault(), { passive: false });
+  }
+}
+
 const cartridges = lineup.map(game => {
   const { title, asset } = game;
   const link = document.createElement('button');
