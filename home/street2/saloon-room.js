@@ -276,7 +276,18 @@ export function buildSaloonRoom(T, scene, kit) {
     box(0,1.095,.238,.49,.087,.09,oak,rig).rotation.x=.12;
     seats.push({x,z,yaw});obstacle(x,z,.5,.47);
   }
-  function table(x,z,offsets) {
+  // One hollow, uncapped longneck mould for the empties. Turn the profile
+  // back inside the lip so a seated guest can see down the neck.
+  const bottleShape=new T.LatheGeometry([
+    [.001,0],[.033,0],[.039,.008],[.039,.139],[.037,.153],[.020,.184],
+    [.014,.195],[.014,.241],[.018,.244],[.018,.252],[.011,.252],
+    [.011,.195],[.016,.184],[.033,.150],[.035,.137],[.035,.012],[.001,.012]
+  ].map(([radius,height])=>new T.Vector2(radius,height)),20);
+  const bottleGlass=['#a35727','#39796d'].map(color=>new T.MeshStandardMaterial({
+    color,roughness:.17,transparent:true,opacity:.57,depthWrite:false
+  }));
+  const bottleLabel=new T.CylinderGeometry(.0396,.0396,.070,20,1,true,0,1.6*Math.PI);
+  function table(x,z,offsets,bottles) {
     cyl(x,.902,z,.596,.107,oak);
     cyl(x,.851,z,.566,.04,brass);
     cyl(x,.52,z,.094,.66,walnut);
@@ -291,12 +302,21 @@ export function buildSaloonRoom(T, scene, kit) {
       const a=i*halfPi; cyl(x+Math.sin(a)*.071,1.07,z+Math.cos(a)*.071,.009,.18,iron);
     }
     shape(shade,x,1.17,z,.099,.059,.099,brass);
+    for(const [dx,dz,tint,angle] of bottles) {
+      const base=.902+.107/2;
+      const empty=shape(bottleShape,x+dx,base,z+dz,1,1,1,bottleGlass[tint]);
+      empty.name='Empty longneck';
+      const label=shape(bottleLabel,x+dx,base+.085,z+dz,1,1,1,tint?'#ccd8b3':'#d7aa73');
+      label.rotation.y=angle;
+      const band=shape(bottleLabel,x+dx,base+.069,z+dz,1.008,.13,1.008,tint?'#195751':'#763728');
+      band.rotation.y=angle;
+    }
     obstacle(x,z,1.10,1.10);
     for(const [dx,dz] of offsets)chair(x,z,x+dx,z+dz);
   }
-  table(20.30,17.64,[[-.95,0],[.95,0],[0,.94]]);
-  table(24.66,17.33,[[-.94,.13],[.93,.12]]);
-  table(12.87,27.78,[[0,-.96],[0,.96],[-.94,0]]);
+  table(20.30,17.64,[[-.95,0],[.95,0],[0,.94]],[[.28,.15,0,.4],[-.31,-.12,1,2.2]]);
+  table(24.66,17.33,[[-.94,.13],[.93,.12]],[[-.26,.20,0,1.5]]);
+  table(12.87,27.78,[[0,-.96],[0,.96],[-.94,0]],[[.22,-.20,1,-.3],[.32,-.09,0,1.2],[-.21,.24,0,2.6]]);
   for(const x of [15.05,16.10,18.90,19.95]) {
     const z=25.35;
     cyl(x,.12,z,.224,.093,iron);
