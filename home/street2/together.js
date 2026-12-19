@@ -1,5 +1,6 @@
 import { roomLink } from './room-link.js?v=casino';
-import { visitors } from './visitors.js?v=signal';
+import { visitors } from './visitors.js?v=lowtide';
+import { underground } from './club-floor.js';
 import { cast, emotes, tint, portraitStage } from './cast.js?v=signal';
 import { insideCasino } from './casino-floor.js?v=signal';
 import { machines } from '../street/arcade-lineup.js?v=centre';
@@ -121,6 +122,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   function locationOf(p) {
     if (!p) return '';
     if (p.cabinet>=0) return machines[p.cabinet].title;
+    if (underground(p.x,p.z)) return 'Low Tide';
     if (insideRetreat(p.x,p.z)) return 'Relax';
     if (theatre.inside(p.x,p.z)) return 'Cinema';
     if (insideCasino(p.x,p.z)) return 'Casino';
@@ -366,9 +368,12 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   select(profile.look);
 
   // The game stays in an iframe, keeping the lobby and chat connected.
-  function play(game) {
+  let playing=null;
+  function play(game,atTV=false) {
     stage.stop();self.hidden=true;
-    cabinet=machines.indexOf(game);
+    playing=game;
+    cabinet=atTV ? -1 : machines.indexOf(game);
+    $('.end-game').textContent=atTV?'← Back to club':'← Back to street';
     link.position(player,cabinet,true);
     gameView.querySelector('strong').textContent=game.title;
     $('.pop-game').href=game.url;
@@ -384,8 +389,9 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     frame.focus();
   }
   function back() {
-    if (cabinet<0) return;
-    const game=machines[cabinet];
+    if (!playing) return;
+    const game=playing;
+    playing=null;
     cabinet=-1;
     gameView.close();
     $('.game-screen').replaceChildren();

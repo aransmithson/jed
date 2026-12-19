@@ -1,10 +1,12 @@
 import { furnishArcade } from '../street/cash-floor.js?v=ten-coins';
 import { batchStaticScenery } from '../street/scenery-batching.js';
+import { twoStep,streetPad } from './club-floor.js';
+import { pressure } from './pressure.js';
 
 const left = 2.54, right = 4.64, top = 2.99, rear = -9.13;
 const xCan = 2.16, zCan = .99;
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3-2*x); };
-const saveKey = 'jedin.street2.prize-lock';
+const saveKey = 'jedin.street2.prize-lock.v2';
 
 function soda(T, kit, mount) {
   const {sprite,lit,solid}=kit;
@@ -62,6 +64,17 @@ export function makePassage(T,scene,kit,mural) {
     }
   }
   soda(T,kit,can);
+  // The other VOLT drinks are ordinary takeaway cups. Same print, different
+  // lids, and no wire beneath them. All sit on existing horizontal surfaces.
+  const cups=[[-3.77,.499,1.00],[-1.32,1.17,-7.39],[2.05,1.915,-8.50],[3.83,.499,1.01]];
+  const label=can.children.find(m=>m.material.map).material;
+  const paper=new T.CylinderGeometry(.079,.057,.203,24),lid=new T.CylinderGeometry(.084,.085,.019,24);
+  for(const [x,y,z] of cups){
+    const drink=new T.Group();drink.position.set(x,y,z);scene.add(drink);
+    const cup=new T.Mesh(paper,label),cap=new T.Mesh(lid,kit.solid('#ffe8bc'));
+    cup.position.y=.103;cup.rotation.y=x>0?.49:2.68;cap.position.y=.215;drink.add(cup,cap);
+    box(.016,.267,0,.012,.112,.012,lit('#ff5284'),drink).rotation.z=-.28;
+  }
   panel.name='Prize board · sliding bulkhead';
   can.name='VOLT soda · hidden latch';
   // Cut the panorama at the door edges, preserving the UVs across every seam.
@@ -101,31 +114,46 @@ export function makePassage(T,scene,kit,mural) {
   obstacles.push([pocketLeft,left,-10.02,-9.25]);
   batchStaticScenery(T,panel);
 
-  let open=false;
-  try {open=sessionStorage.getItem(saveKey)==='open';} catch {}
-  let travel=open?1:0, press=0;
-  function toggle(){
-    if(press>0 || (travel>0&&travel<1))return false;
-    open=!open;press=.48;
-    try{sessionStorage.setItem(saveKey,open?'open':'closed');}catch{}
+  let restored=false;
+  try {restored=sessionStorage.getItem(saveKey)==='open';} catch {}
+  const lock=twoStep(streetPad,restored),pad=pressure(T,kit,streetPad,.072,'#7bffdf');
+  let travel=lock.open?1:0, press=0;
+  function step(p){
+    if(!lock.step(p))return false;
+    try{sessionStorage.setItem(saveKey,'open');}catch{}
     return true;
   }
   function update(dt,reduced){
+    pad.update(lock,dt,reduced);
     press=Math.max(0,press-dt);
     const tap=Math.sin(press/.48*Math.PI);
     can.rotation.z=reduced?0:.20*tap;
-    can.rotation.y=(open?-.65:0)+(reduced?0:tap*.44);
-    travel=Math.max(0,Math.min(1,travel+(open?1:-1)*(reduced?1:dt/1.8)));
+    can.rotation.y=(lock.armed || lock.open?-.65:0)+(reduced?0:tap*.44);
+    travel=Math.max(0,Math.min(1,travel+(lock.open?1:-1)*(reduced?1:dt/1.8)));
     panel.position.z=-.625*smooth(travel/.27);
     panel.position.x=-(right-left+.16)*smooth((travel-.27)/.73);
     tracks.visible=travel>.1;
   }
   update(0,false);
   return {
-    panel,can,tracks,update,toggle,
-    get open(){return open;},
+    panel,can,tracks,update,step,seam:pad.seam,
+    reset(){
+      lock.reset();press=.48;
+      try{sessionStorage.removeItem(saveKey);}catch{}
+    },
+    arm(){press=.48;return lock.arm();},
+    get open(){return lock.open;},
+    get armed(){return lock.armed;},
     get showing(){return travel>0;},
     get moving(){return press>0 || (travel>0 && travel<1);},
+    cupAt(p){
+      if(p.z>1.65 || p.z< -8.8 || Math.abs(p.x)>5)return null;
+      return cups.find(([x,y,z])=>{
+        const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
+        return d<1.6 && dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw)>d*.88 &&
+          Math.abs(p.pitch-Math.atan2(y+.12-1.63,d))<.48;
+      });
+    },
     inReach(p){
       const dx=p.x-xCan,dz=p.z-zCan,d=Math.hypot(dx,dz);
       if(p.z>1.66||p.z<-.63||d>1.76||p.pitch>.26)return false;

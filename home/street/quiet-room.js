@@ -6,7 +6,7 @@ export const streetStart = { x: 0, z: 13.12, yaw: 0, pitch: .035 };
 export const insideRetreat = (x, z) => Math.abs(x - shopCenterX) < 6.1 && z < threshold.z && z > threshold.z - 14.9;
 const smooth = t => t*t*(3-2*t);
 
-export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
+export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall}) {
   const door = {x: entranceOffset, z: 0}, room = new T.Group(), entry = new T.Group();
   room.position.set(shopCenterX, 0, threshold.z);
   entry.position.copy(room.position);
@@ -114,9 +114,12 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
   rect(0,2.21,-14.83,12.2,4.5,.16,'#405165');
   const back=face(0,2.27,-14.72,12.18,4.43,vista,room);back.material.toneMapped=false;
   for(const s of [-1,1]){
-    rect(s*6.09,2.21,-7.37,.18,4.5,14.9,'#445369');
-    const window=face(s*5.985,2.25,-7.37,14.8,4.4,vista,room);window.rotation.y=-s*Math.PI/2;window.material.toneMapped=false;
-    rect(s*5.98,.20,-7.37,.1,.07,14.7,mint);
+    if(s<0 && westWall)westWall(room,vista,mint);
+    else {
+      rect(s*6.09,2.21,-7.37,.18,4.5,14.9,'#445369');
+      const window=face(s*5.985,2.25,-7.37,14.8,4.4,vista,room);window.rotation.y=-s*Math.PI/2;window.material.toneMapped=false;
+      rect(s*5.98,.20,-7.37,.1,.07,14.7,mint);
+    }
     rect(s*5.94,2.25,-14.62,.17,4.38,.18,'#788e99');
     for(let i=0;i<3;i++){
       const pz=-2.37-i*4.65;
@@ -157,6 +160,7 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit}) {
   const stems=[], seeds=[];
   for(const side of [-1,1])for(let bed=0;bed<4;bed++)for(let j=0;j<15;j++){
     const n=bed*15+j, x=side*(5.44+.26*Math.sin(n*1.86)),z=-1.82-bed*3.49+.62*Math.cos(n*2.2);
+    if(side<0 && westWall && westWall.clear(z))continue;
     const height=.28+.54*(.5+.5*Math.sin(n*4.18));
     const leaf=new T.Object3D();leaf.position.set(x,.10+height*.5,z);leaf.scale.set(.046,height*.5,.023);
     leaf.rotation.set(.32*Math.cos(n),n*.73,side*.28*Math.sin(n*1.6));leaf.updateMatrix();stems.push(leaf.matrix);

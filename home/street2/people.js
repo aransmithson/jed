@@ -15,6 +15,8 @@ const looks = [
   ['#e3a27a','#43253c','#ff75b9','#97355f','#f16c88','#56fcfa','#30293e','tail','crop',.956,.925],
   ['#6e4130','#cdaf7d','#fff0bf','#a2b740','#344641','#f4ff8a','#2b3348','fade','cargo',1.035,1.075],
 ];
+// The counter host has a fixed wardrobe, independent of the player picker.
+const hostLook=['#9e6045','#231b25','#493134','#156554','#172636','#ffc157','#232333','tam','racer',1.02,1.06];
 
 const ink = '#181925', rubber = '#28293b', nickel = '#aab9c5', white = '#f9f2dc';
 const tau = Math.PI * 2;
@@ -131,10 +133,10 @@ function tailor(T) {
       stitch(start,4,path.length,true);
     }
     return {bone,form,oval,block,trim,
-      grid(c,n,rows,fn) {
+      grid(c,n,rows,fn,closed=true) {
         const start=vertices.length/3;
         for(let row=0;row<rows;row++) for(let j=0;j<n;j++) point(c,...fn(j*tau/n,row/(rows-1)));
-        stitch(start,n,rows,true);
+        stitch(start,n,rows,closed);
       },
     };
   }
@@ -156,6 +158,50 @@ function tailor(T) {
     return mesh;
   }
   return { part,finish };
+}
+
+function knitTam({grid,trim,form},{hair,streak,accent}) {
+  // The crown slouches towards the nape. Adjacent bands share their edge
+  // profile; raised ribs continue through the changes of yarn colour.
+  const rows=[
+    // height, radius, rearward offset, shade
+    [.031,.107,.013,.61],[.039,.115,.014,.95],[.067,.118,.016,1],
+    [.074,.126,.019,.77],[.097,.141,.026,1],[.122,.148,.036,1],
+    [.147,.145,.044,1],[.164,.136,.050,.88],[.187,.103,.056,1],
+    [.202,.060,.061,1],[.207,.002,.064,.8],
+  ];
+  for(const [yarn,lo,hi] of [[ink,0,3],['#d93b40',3,4],[accent,4,5],['#25ad69',5,6],[ink,6,10]]) {
+    grid(yarn,72,hi-lo+1,(a,u)=>{
+      const i=lo+Math.round(u*(hi-lo)), [y,r,back,shade]=rows[i];
+      const ridge=Math.cos(36*a), f=r*(1+ridge*(i<3 ? .021:.009));
+      return [Math.sin(a)*f,y+r*(.133*Math.cos(a)+.056*Math.sin(a)),
+        Math.cos(a)*f*1.13-back,shade*(.91+.09*ridge)];
+    },false);
+  }
+  const seam=[];
+  for(let j=0;j<=72;j++) {
+    const a=j*tau/72;
+    seam.push([.12*Math.sin(a),.051+.004*(j%2)+.016*Math.cos(a)+.007*Math.sin(a),
+      .136*Math.cos(a)-.015]);
+  }
+  trim('#c08a4f',seam,.0018);
+  // Locs part at the temples and fall behind the gold ear hoops. Vary
+  // their lengths and tips, keeping the face clear as the head turns.
+  for(let i=0;i<17;i++) {
+    const a=.86+(tau-1.72)*i/16, x=.108*Math.sin(a), z=.125*Math.cos(a)-.014;
+    const end=-.18+.039*Math.cos(i*2.6)+.018*Math.sin(i*3.1);
+    const tip=x*1.17+.008*Math.sin(i*1.9), forward=z*1.25-.024;
+    form(i%4===1?streak:hair,[[end,.007,.007,forward+.008,tip*.96,.68],
+      [end+.011,.015,.015,forward+.006,tip*.98],[end+.038,.016,.016,forward,tip],
+      [-.051,.018,.018,z*1.08,x*1.12],[.015,.019,.019,z,x],[.068,.021,.021,z,x*.9,.6]],8,1);
+    if(i%5===0) form(accent,[[end+.03,.017,.017,forward+.001,tip],[end+.046,.018,.018,forward,tip]],8,1);
+  }
+  for(const s of [-1,1]) {
+    const hoop=[];
+    for(let j=0;j<=10;j++) hoop.push([s*(.107+.009*Math.sin(j*tau/10)),
+      -.061+.015*Math.cos(j*tau/10),.016+.012*Math.sin(j*tau/10)]);
+    trim(accent,hoop,.003);
+  }
 }
 
 function styleHead(part, style) {
@@ -183,7 +229,9 @@ function styleHead(part, style) {
       eyes.oval(id%2?'#235658':'#583e37',x,-.001,.104,.008,.0085,.003);
       eyes.oval(ink,x,-.001,.106,.0047,.006,.002);
       eyes.oval('!#ffefe0',x-.002,.002,.108,.002,.002,.001);
-      trim(brow,[[s*.015,.023,.103,.004],[s*.048,.030,.094,.006],[s*.071,.023,.078,.002]]);
+      if(cut==='tam') trim(brow,[[s*.015,.029,.103,.0035],[s*.039,.032,.098,.005],
+        [s*.054,.03,.091,.004],[s*.071,.022,.078,.0015]]);
+      else trim(brow,[[s*.015,.023,.103,.004],[s*.048,.030,.094,.006],[s*.071,.023,.078,.002]]);
     }
   } else {
     // Wraparound smoked visor, mirrored lower rim and a scanning reticle.
@@ -199,8 +247,12 @@ function styleHead(part, style) {
     block('!#f1fffc',-.054,.007,.124,.007,.022,.004,-.28);
   }
   form(skin,[[-.047,.014,.012,.105],[-.041,.017,.017,.109],[-.03,.012,.017,.107],[.006,.008,.009,.098]],8);
-  trim(lips,[[-.029,-.073,.099,.0015],[-.008,-.076,.104,.0035],[.009,-.076,.104,.003],[.027,-.071,.099,.0015]]);
-  if(cut==='coils'||cut==='fade') {
+  if(cut==='tam') {
+    trim('#512731',[[-.032,-.066,.097,.002],[-.020,-.073,.102,.004],[0,-.075,.104,.005],
+      [.020,-.073,.102,.004],[.032,-.066,.097,.002]]);
+    trim(white,[[-.021,-.070,.104,.001],[0,-.073,.108,.002],[.021,-.070,.104,.001]]);
+  } else trim(lips,[[-.029,-.073,.099,.0015],[-.008,-.076,.104,.0035],[.009,-.076,.104,.003],[.027,-.071,.099,.0015]]);
+  if(cut==='coils'||cut==='fade'||cut==='tam') {
     form(hair,[[-.139,.028,.04,.044],[-.126,.057,.06,.038],[-.104,.072,.081,.017],[-.091,.078,.087,.011]],12);
     for(const s of [-1,1]) trim(hair,[[s*.067,-.101,.053,.015],[s*.081,-.067,.04,.011],[s*.09,-.023,.03,.006]]);
   }
@@ -208,7 +260,7 @@ function styleHead(part, style) {
     oval(skin,s*.093,-.022,.002,.017,.032,.016);
     oval(lips,s*.104,-.021,.012,.006,.018,.006);
     if(!headset) {
-      oval(nickel,s*.103,-.046,.008,.007,.008,.008);
+      oval(cut==='tam'?accent:nickel,s*.103,-.046,.008,.007,.008,.008);
       if (s===1 && slim) block(light,.103,-.065,.011,.006,.032,.006);
     }
   }
@@ -229,7 +281,9 @@ function styleHead(part, style) {
     return [(.101+(bob ? .012:0))*Math.sin(a)*f,y,
       -.011+.118*Math.cos(a)*f, .64+.38*k];
   });
-  if(swept) {
+  if(cut==='tam') {
+    knitTam(face,style);
+  } else if(swept) {
     for(let j=0;j<6;j++) {
       const x=(j-2.5)*.027;
       const high=(cut==='crest' ? .198:.172)-Math.abs(x)*.45;
@@ -342,10 +396,24 @@ function jacket(part,style) {
     }
   }
   trim(ink,[[0,hem+.02,.136+thick],[0,.23,.135+thick],[0,.36,.155+thick],[0,.44,.15+thick],[0,.531,.116]],.009);
-  block(nickel,0,.389,.162+thick,.013,.036,.008);
-  block(ink,.105,.346,.14+thick,.088,.041,.011,0,.22);
-  block(light,.115,.35,.145+thick,.044,.007,.007,0,.22);
-  block(nickel,.094,.337,.151+thick,.034,.004,.006,0,.22);
+  if(style.cut==='tam') {
+    // Gold record pendant and an embroidered level meter on the breast.
+    for(const s of [-1,1]) {
+      trim(accent,[[s*.107,.526,.056],[s*.074,.467,.139],[s*.045,.422,.156],[0,.378,.171]],.004);
+      trim('#da4046',[[s*.192,.458,.081],[s*.144,.44,.126],[s*.105,.414,.138],[s*.023,.414,.15]],.005);
+    }
+    oval(accent,0,.356,.17,.029,.029,.008,0,12);
+    oval(ink,0,.356,.177,.015,.015,.004);
+    oval(light,0,.356,.182,.005,.005,.002);
+    block(ink,.114,.339,.134,.087,.051,.012,0,.22);
+    for(let i=-2;i<=2;i++) block(i===2?'#ec5056':i===1?accent:light,
+      .116+i*.013,.339,.142-i*.003,.007,[.012,.024,.036,.018,.029][i+2],.005,0,.22);
+  } else {
+    block(nickel,0,.389,.162+thick,.013,.036,.008);
+    block(ink,.105,.346,.14+thick,.088,.041,.011,0,.22);
+    block(light,.115,.35,.145+thick,.044,.007,.007,0,.22);
+    block(nickel,.094,.337,.151+thick,.034,.004,.006,0,.22);
+  }
   if(cargo || id===1 || id===4) {
     trim(ink,[[-.15,.515,.096,.029],[-.079,.4,.155,.027],[.041,.266,.147,.029],[.173,.087,.088,.028]]);
     block(panel,-.007,.304,.168,.181,.095,.062,-.65);
@@ -480,16 +548,17 @@ function solver(T) {
   };
 }
 
-export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
-  const id=((index%looks.length)+looks.length)%looks.length;
-  const [skin,hair,streak,,,,,cut,,size,width]=looks[id];
+export function makePerson(T,index,{pedestrian=false,dealer=false,host=false}={}) {
+  const id=host?looks.length:((index%looks.length)+looks.length)%looks.length;
+  const appearance=host?hostLook:looks[id];
+  const [skin,hair,streak,,,,,cut,,size,width]=appearance;
   // Mix the street crowd's wardrobes separately, so passers-by aren't
   // identical to the regulars visible through the arcade windows.
-  const [,,,coat,panel,accent,pants,,fit]=looks[pedestrian?(id+4)%looks.length:id];
-  const style={id,skin,hair,streak,coat,panel,accent,pants,cut,fit,width,light:'!'+accent};
+  const [,,,coat,panel,accent,pants,,fit]=pedestrian&&!host?looks[(id+4)%looks.length]:appearance;
+  const style={id,skin,hair,streak,coat,panel,accent,pants,cut,fit,width,light:host?'!#4cefc1':'!'+accent};
   if(dealer) Object.assign(style,{coat:'#252851',panel:'#701c60',accent:'#40fcff',pants:'#151628',fit:'racer',light:'!#ff327d'});
   const root=new T.Group();
-  root.name=(pedestrian?'Pedestrian ':'Customer ')+index;
+  root.name=(host?'Lounge Host ':pedestrian?'Pedestrian ':'Customer ')+index;
   const {part,finish}=tailor(T);
   const {head,eyes}=styleHead(part,style);
   const {torso,hips}=jacket(part,style);
@@ -505,13 +574,14 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
 
   const ik=solver(T), start=new T.Vector3(), goal=new T.Vector3(), target=new T.Vector3();
   const {sin,cos,abs,max,min}=Math;
-  let play=0,walk=0,agree=0,refuse=0,turn=0,nod=0,initial=true;
+  let play=0,walk=0,sit=0,agree=0,refuse=0,turn=0,nod=0,initial=true;
   function animate(dt,{mode='idle',phase=0,look=0,pitch=0,move=1,gesture='',progress=0,service}={}) {
     const dealing=dealer && mode==='deal' ? dealerMotion(service,phase) : null;
     const k=initial?1:-Math.expm1(-max(0,dt)*13);
     initial=false;
     play+=((mode==='play'?1:0)-play)*k;
     walk+=((mode==='walk'?min(1,max(0,move)):0)-walk)*k;
+    sit+=((mode==='sit'?1:0)-sit)*k;
     agree+=((mode==='agree'?1:0)-agree)*k;
     refuse+=((mode==='refuse'?1:0)-refuse)*k;
     turn+=(max(-1.36,min(1.36,look))-turn)*k;
@@ -526,12 +596,18 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
     const laugh=gesture==='laugh' ? amount : 0;
     const cheer=gesture==='cheer' ? amount : 0;
     const bow=gesture==='bow' ? amount*sin(Math.PI*u) : 0;
-    const weight=.085*dance*beat+.016*sway*(1-walk)+.021*cos(step)*walk;
+    const serving=host ? max(0,1-play-walk-sit-refuse) : 0;
+    const weight=(.085*dance*beat+.016*sway*(1-walk)+.021*cos(step)*walk)*(1-.8*sit);
     const bob=-.09*dance*bounce-.045*cheer*bounce-.026*laugh*bounce+.003*breath-.019*stride*stride*walk;
     const shrug=agree*(.5+.5*sin(phase*9));
-    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse+(dealing?.lean??0);
+    const bend=.65*bow+.22*laugh*bounce+.024+.168*play+.046*walk+.028*refuse+(dealing?.lean??0)
+      +.096*serving-(.108+.018*sway)*sit;
     const twist=.47*dance*beat+.092*stride*walk+.027*sway+.25*turn+.032*play*sin(5*t)+(dealing?.turn??0);
     hips.position.set(weight,.932+bob,-.035*play);
+    // The root stays on the floor. Correct for stature so everyone sits on
+    // the same .46 m cushion, even through a laugh or dance emote.
+    hips.position.y+=(.54/size-hips.position.y)*sit;
+    shadow.position.z=.032+.414*sit;
     hips.rotation.set(0,-.076*stride*walk,-weight*.85);
     torso.position.copy(hips.position);
     torso.position.y+=.014*shrug;
@@ -541,6 +617,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
     head.rotation.set(-nod*(1-amount*.75)+.52*bow-.29*laugh*beat-.22*cheer+.022+.025*breath-.058*play+.158*sin(phase*11)*agree,
       turn+.081*sway*(1-play)+.027*sin(3.6*t)*play+.32*sin(phase*12.5)*refuse,
       .033*sway+.106*agree-.06*refuse,'YXZ');
+    if(sit) head.rotation.x+=sit*(.035+.047*sin(4.8*t));
     if(dealing) {head.rotation.x+=dealing.nod;head.rotation.y+=dealing.look;}
     eyes.position.copy(head.position);
     eyes.quaternion.copy(head.quaternion);
@@ -552,8 +629,9 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
       start.set(s*.092*width,0,0).applyQuaternion(hips.quaternion).add(hips.position);
       foot.position.set(s*(.113*width+.026*play),.098+.087*lift*lift,
         .239*swing+.055*s*play+.022*s*(1-walk));
-      foot.rotation.set(.23*lift*lift-.115*swing*lift,s*(.11-.065*walk),0);
-      ik(thigh,shin,start,foot.position,.432,.422,s*.10,0,1);
+      if(sit) foot.position.lerp(target.set(s*.19*width,.097,.455+.029*s*cos(id)),sit);
+      foot.rotation.set(.23*lift*lift-.115*swing*lift,s*(.11-.065*walk+.12*sit),0);
+      ik(thigh,shin,start,foot.position,.432,.422,s*(.10+.13*sit),0,1);
 
       start.set(s*(fit==='puff' ? .227:.211)*width,.477+.035*shrug,.004)
         .applyQuaternion(torso.quaternion).add(torso.position);
@@ -565,12 +643,20 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
       if(s>0) target.set(.321+.017*sin(5.7*t),1.144+.008*breath,.422+.013*sin(7*t));
       else target.set(-.241+.077*sin(3*t),1.075-.016*press,.402+.013*cos(3*t));
       goal.lerp(target.divideScalar(size),play);
+      // The host keeps the left hand on the 1.09 m bar while waving.
+      if(serving) goal.lerp(target.set(s*.233,1.155+.002*s,.294+.011*s).divideScalar(size),serving);
       if(s<0) {
         goal.lerp(target.set(-.37+.073*sin(phase*15),1.535+.045*cos(phase*9),.22),agree);
         goal.lerp(target.set(-.225+.105*sin(phase*8),1.307+.036*sin(phase*5),.385),refuse);
       } else {
-        goal.lerp(target.set(.416,1.101+.041*shrug,.19),agree);
+        if(!host) goal.lerp(target.set(.416,1.101+.041*shrug,.19),agree);
         goal.lerp(target.set(.199,1.04,.117),refuse);
+      }
+      if(sit) {
+        // Rest palms on the actual thigh line, not a fixed lap height.
+        target.lerpVectors(thigh.position,shin.position,.64+.045*s);
+        target.y+=.132;
+        goal.lerp(target,sit);
       }
       let handPitch=1.42, handRoll=0, raised=0;
       if (amount>0) {
@@ -592,7 +678,7 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
             break;
           case 'finger':
             if(s<0) {
-              goal.lerp(target.set(-.185,1.485+.012*beat,.369),amount);
+              goal.lerp(target.set(-.185,1.485+.012*beat-.39*sit,.369),amount);
               handPitch=-1.48; handRoll=Math.PI; raised=amount;
             }
             break;
@@ -620,6 +706,12 @@ export function makePerson(T,index,{pedestrian=false,dealer=false}={}) {
         -.055*s*idle-(s>0?1.04:.06)*play+.33*wave*sin(phase*15)+.23*stop*sin(phase*8)
           +(s>0?2.34*agree+1.33*refuse:0),'YXZ'
       );
+      const resting=sit+serving*(s>0?1:1-agree);
+      if(resting) {
+        hand.rotation.x+=(.11+.25*serving-hand.rotation.x)*resting;
+        hand.rotation.y+=(-s*(.17+.09*serving)-hand.rotation.y)*resting;
+        hand.rotation.z+=(-s*.055-hand.rotation.z)*resting;
+      }
       if(wrist)hand.rotation.set(wrist.tilt,-s*.18,wrist.roll,'YXZ');
       if (raised) {
         hand.rotation.x+=(handPitch-hand.rotation.x)*raised;

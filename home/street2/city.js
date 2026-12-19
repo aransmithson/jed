@@ -254,7 +254,9 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     for (let i = 0; i < 5; i++) {
       const x = side*(22.8 + i*8.5);
       // No bare horizon when looking down either end of the carriageway.
-      tower(x, .84 - (i%2)*1.7, 7.9, 7, 0, [20,14,29,25,18][i], i%3, i%2 ? rose : ice, false, i>1);
+      // The west tower's rear footing leaves room for the Relax staircase.
+      const depth=side<0 && i===0 ? 4.86 : 7;
+      tower(x, .84 - (i%2)*1.7, 7.9, depth, 0, [20,14,29,25,18][i], i%3, i%2 ? rose : ice, false, i>1);
       tower(x, 15.6 + i%2, 8.25, 8, 0, [17,24,20,31,14][i], (i+1)%3, i%2 ? jade : fire, true, i>1);
     }
     // The cross-street tower straddles the tunnel roof, not the roadway.

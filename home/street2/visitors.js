@@ -1,4 +1,5 @@
-import { makePerson } from './people.js?v=signal';
+import { makePerson } from './people.js?v=lowtide';
+import { clubFloor,seatAt,underground } from './club-floor.js';
 import { tint, duration } from './cast.js?v=signal';
 import { insideCasino } from './casino-floor.js?v=signal';
 import { wrapX, deltaX } from './tunnels.js?v=through';
@@ -131,7 +132,10 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       const step=snap ? 1 : k;
       p.x=wrapX(p.x+dx*step);
       p.z+=dz*step;
-      p.y=(p.z<1.98 || insideCasino(p.x,p.z) ? .064 : .032)+theatre.floor(p.x,p.z);
+      const seated=underground(goal.x,goal.z) && seatAt(goal);
+      p.y=underground(p.x,p.z) ? clubFloor(p.x,p.z)
+        : (p.z<1.98 || insideCasino(p.x,p.z) ? .064 : .032)+theatre.floor(p.x,p.z);
+      label.tag.position.y=seated?1.5:1.89;
       const turn=goal.yaw-(goal.headYaw ?? 0)+Math.PI-root.rotation.y;
       root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*step;
       rig.snap=false;
@@ -145,7 +149,7 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       body.animate(dt,{
         look:goal.headYaw,pitch:goal.pitch,
         gesture:rig.gesture || '',progress:rig.gesture ? (reduced ? .4 : progress) : 0,
-        mode:rig.machine ? 'play' : walking ? 'walk' : 'idle',
+        mode:rig.machine ? 'play' : seated ? 'sit' : walking ? 'walk' : 'idle',
         phase:reduced ? 0 : rig.phase, move:Math.min(1,speed/1.4)
       });
       // Match the perspective camera's vertical field on narrow touch screens.

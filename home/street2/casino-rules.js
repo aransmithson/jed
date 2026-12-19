@@ -5,6 +5,8 @@ const balance = n => Number.isSafeInteger(n) && n >= 0;
 export function readBalance(saved) {
   if (!balance(saved?.notes) || !balance(saved.coins)) return {notes:3,coins:3,chips:0};
   const wallet={notes:saved.notes, coins:saved.coins, chips:balance(saved.chips) ? saved.chips : 0};
+  if(saved.bong===true)wallet.bong=true;
+  if(saved.bud==='whole' || saved.bud==='ground' || (saved.bud==='packed' && wallet.bong))wallet.bud=saved.bud;
   if (pendingHand(saved.hand,wallet.chips)) wallet.hand=saved.hand;
   else if(validFlight(saved.flight)) wallet.flight=saved.flight;
   return wallet;

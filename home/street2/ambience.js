@@ -15,9 +15,11 @@ const unit = n => Math.min(1, Math.max(0, n));
 const directionality = dx => unit((tunnelSeam - Math.abs(dx)) / 4);
 
 export function makeAmbience() {
-  let context, main, street, arcade, filter, effects, lounge, lake;
+  let context, main, world, street, arcade, filter, effects, lounge, lake;
   let rain, noise, engines, inTheatre = false;
   let enabled = false, quiet = false, video = false;
+  let club = 0, dub, loadingDub;
+  const audible = () => enabled && !document.hidden && !video;
   let { x, z, yaw } = streetStart;
   let nextClick = 0, nextMachine = 0;
   const buffers = new Map(), loops = new Map(), emitters = new Map();
@@ -38,14 +40,17 @@ export function makeAmbience() {
   function initialise() {
     context = new AudioContext();
     main = gain(0, context.destination);
-    street = gain(0, main);
+    // Keep the club and its close-up Foley outside the street/Relax crossfade,
+    // but on the same master fader as every other sound.
+    world = gain(1 - club, main);
+    street = gain(0, world);
     filter = context.createBiquadFilter();
-    filter.type = 'lowpass'; filter.Q.value = .55; filter.connect(main);
+    filter.type = 'lowpass'; filter.Q.value = .55; filter.connect(world);
     arcade = gain(0, filter);
-    effects = gain(0, main);
+    effects = gain(0, world);
     const softWater = context.createBiquadFilter();
     softWater.type = 'lowpass'; softWater.frequency.value = 2600; softWater.Q.value = .5;
-    softWater.connect(main);
+    softWater.connect(world);
     lounge = gain(0, softWater);
     lake = gain(.58, lounge);
     // The same stereo field follows both traffic lanes and the open arcade door.
@@ -63,10 +68,10 @@ export function makeAmbience() {
     spray.buffer=drops; spray.loop=true;
     const awning = context.createBiquadFilter();
     awning.type='lowpass'; awning.frequency.value=4300;
-    rain=gain(0,main);
+    rain=gain(0,world);
     spray.connect(awning); awning.connect(rain); spray.start();
     engines=[0,1].map(i=>{
-      const pan=context.createStereoPanner();pan.connect(main);
+      const pan=context.createStereoPanner();pan.connect(world);
       const motor=context.createOscillator(), volume=gain(0,pan);
       motor.type='triangle';motor.frequency.value=52+18*i;motor.connect(volume);motor.start();
       return {pan,volume,motor};
@@ -119,6 +124,23 @@ export function makeAmbience() {
     } else source.start();
   }
 
+  function loadDub() {
+    if (!loadingDub) {
+      loadingDub = import('./club-dub.js?v=one-drop').then(({ makeClubDub }) => {
+        dub = makeClubDub(context, main, noise);
+        dub.setLevel(audible() ? club : 0);
+        return dub;
+      }).catch(error => { console.warn('Club audio unavailable:', error); });
+    }
+    return loadingDub;
+  }
+
+  function mixClub() {
+    const level = audible() ? club : 0;
+    if (dub) dub.setLevel(level);
+    else if (level) loadDub();
+  }
+
   function mix() {
     if (!context) return;
     const now = context.currentTime;
@@ -126,8 +148,9 @@ export function makeAmbience() {
     const hallway = Math.max(casino,unit((4.65 - z) / 4.8) * unit((7 - Math.abs(x)) / 2));
     const shelter = unit((Math.abs(x) - tunnelMouth) / 3);
     const inControl = z < -9.25 && Math.abs(x) < 5;
-    const audible = enabled && !document.hidden && !video;
-    main.gain.setTargetAtTime(audible ? .86 : 0, now, audible ? .2 : .07);
+    const playing = audible();
+    main.gain.setTargetAtTime(playing ? .86 : 0, now, playing ? .2 : .07);
+    mixClub();
     rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91)*(1-shelter*.94),now,.4);
     street.gain.setTargetAtTime(quiet || inTheatre ? 0 : .68 * (1 - .95 * hallway), now, .25);
     arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : inControl ? .13 : .035 + .55 * hallway, now, .45);
@@ -219,6 +242,18 @@ export function makeAmbience() {
       }
     },
     setQuiet(next) { if (quiet !== next) { quiet = next; loadZone(); mix(); } },
+    setClub(amount) {
+      const next = unit(amount || 0);
+      if (club === next) return;
+      club = next;
+      if (!context) return;
+      world.gain.setTargetAtTime(1 - club, context.currentTime, .15);
+      mixClub();
+    },
+    clubSound(kind) {
+      if (!audible()) return;
+      loadDub().then(track => { if (audible()) track?.sound(kind); });
+    },
     podAudio(playing) { if (video !== playing) { video = playing; mix(); } },
     change(atCounter) { play('coin-tray', atCounter ? cashier : null, .55); },
     tableSound(kind) {

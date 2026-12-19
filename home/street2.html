@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="./street2/together.css?v=signal">
   <link rel="stylesheet" href="./street2/casino.css?v=physical">
   <link rel="stylesheet" href="./street2/lobby.css?v=signal">
-  <script type="module" src="./street2/main.js?v=physical"></script>
+  <link rel="stylesheet" href="./street2/club.css">
+  <script type="module" src="./street2/main.js?v=lowtide"></script>
 </head>
 <body>
   <main class="experience">
@@ -62,6 +63,13 @@
     <div class="flat-insert" hidden><div class="flat-track"><i></i><b>J</b></div><p>Inserting coin</p></div>
     <div class="crosshair" aria-hidden="true" hidden></div>
     <button type="button" class="popcorn-action" hidden><kbd>F</kbd> Throw <span></span></button>
+    <button type="button" class="club-action" hidden><kbd>F</kbd> <span></span></button>
+    <nav class="tv-controls" aria-label="Low Tide game console" hidden>
+      <button type="button" class="tv-prev" aria-label="Previous game">‹</button>
+      <button type="button" class="tv-play" aria-live="polite"></button>
+      <button type="button" class="tv-next" aria-label="Next game">›</button>
+      <button type="button" class="tv-leave">Leave</button>
+    </nav>
     <div class="speech" aria-live="polite" hidden><strong></strong><span></span></div>
     <div class="hud" hidden>
       <p class="objective" role="status">Relax to the left · Arcade ahead · Cinema to the right</p>

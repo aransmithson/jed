@@ -1,0 +1,18 @@
+.club-action,.tv-controls button {
+  min-height:46px; background:#08191ff5; border:1px solid #58eabc; color:#f6eac4;
+  font:600 1rem Barlow,sans-serif; padding:0 14px; touch-action:manipulation;
+}
+.club-action { position:fixed;right:var(--safe);bottom:36px; }
+.club-action kbd { margin-right:5px }
+.tv-controls {
+  position:fixed; bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(480px,95vw);display:grid;gap:5px;grid-template-columns:48px 1fr 48px auto;
+}
+.tv-controls .tv-play { color:#09222a;background:#75edc4;padding:0 5px }
+.tv-controls .tv-leave {border-color:#ab8367}
+.tv-controls .tv-prev,.tv-controls .tv-next {font-size:1.75rem}
+.tv-controls button:focus-visible,.club-action:focus-visible { outline:3px solid #ffd071 }
+@media(pointer:coarse) {
+  .club-action { right:auto; left:50%; transform:translateX(-50%); bottom:calc(31px + env(safe-area-inset-bottom)); padding-inline:9px; }
+  .club-action kbd { display:none }
+}

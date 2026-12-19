@@ -1,7 +1,10 @@
-import { buildQuietRoom, shopCenterX, threshold } from '../street/quiet-room.js?v=cinema';
-import { buildCity } from './city.js?v=signal';
+import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
+import { entrance,underground } from './club-floor.js';
+import { buildEntrance } from './club-entrance.js';
+import { buildClub } from './club.js';
+import { buildCity } from './city.js?v=lowtide';
 import { buildCasino } from './casino.js?v=physical';
-import { makePassage } from './passage.js';
+import { makePassage } from './passage.js?v=lowtide';
 import { buildSecurity } from './surveillance.js?v=through';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';
@@ -236,7 +239,9 @@ export async function buildStreet(T, mobile = false) {
 
   // Relax has its own shell, always visible from the street even with its doors shut.
   const front = threshold.z, left = shopCenterX-6.1, right = shopCenterX+6.1;
-  for (const side of [-1,1]) wall(shopCenterX+side*6.1,2.23,front-7.4,.18,4.48,14.8,'#243640');
+  wall(right,2.23,front-7.4,.18,4.48,14.8,'#243640');
+  for(const [a,b] of [[front-14.8,entrance.z-entrance.half],[entrance.z+entrance.half,front]])
+    wall(left,2.23,(a+b)/2,.18,4.48,b-a,'#243640');
   wall(shopCenterX,2.23,front-15.04,12.2,4.48,.18,'#243640');
   for (const [a,b] of [[left,threshold.x-threshold.halfWidth],[threshold.x+threshold.halfWidth,right]]) {
     wall((a+b)/2,2.2,front,b-a,4.4,.22,'#283d46');
@@ -331,7 +336,7 @@ export async function buildStreet(T, mobile = false) {
   }
   batchStaticScenery(T, scene);
   const casino=buildCasino(T,scene,kit);
-  scene.add(passage.panel,passage.can,passage.tracks);
+  scene.add(passage.panel,passage.can,passage.tracks,passage.seam);
   const pigeons = buildPigeons(T,scene,kit);
   const theatre = buildTheatre(T,scene,kit);
   const crowd = populate(T,scene,cabinets,kit,mobile);
@@ -339,13 +344,21 @@ export async function buildStreet(T, mobile = false) {
   const rain = weather(T,scene,sprite,mobile);
   const security = buildSecurity(T,scene,kit,passage,mobile,rainway);
   const atm = buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles});
-  const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit});
+  const secret=buildEntrance(T,scene,kit);
+  const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall:secret.westWall});
+  const club=buildClub(T,scene,kit,artwork,secret);
   // The lounge normally culls itself and its candles behind closed doors.
   // When viewed remotely the camera is the observer, not the visitor at the console.
   const observer = {x:shopCenterX, z:-5};
   const updateLounge = quietRoom.update;
-  quietRoom.update = (dt,player,reduced) => updateLounge(dt,security.live ? observer : player,reduced);
+  quietRoom.update = (dt,player,reduced) => {
+    const below=underground(player.x,player.z);
+    updateLounge(dt,security.live || below ? observer : player,reduced);
+    const visible=security.live || below || insideRetreat(player.x,player.z) ||
+      Math.hypot(player.x-threshold.x,player.z-threshold.z)<3.55;
+    secret.update(dt,player,reduced,visible);
+  };
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club };
 }
