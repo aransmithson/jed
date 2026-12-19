@@ -10,11 +10,11 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=high-smoke';
+import { buildStreet } from './world.js?v=rip';
 import { createTogether } from './together.js?v=chat-feed';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=high-smoke';
+import { makeAmbience } from './ambience.js?v=rip';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -799,6 +799,17 @@ async function init() {
   const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club } = await buildStreet(T,coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
+  let afterglow;
+  function refreshAfterglow(){
+    const current=getComputedStyle(canvas).filter;
+    afterglow?.cancel();
+    afterglow=canvas.animate([
+      {filter:current==='none'?'saturate(1)':current},
+      {filter:'saturate(1.10)',offset:.025},
+      {filter:'saturate(1.10)',offset:.65},
+      {filter:'saturate(1)'}
+    ],180000);
+  }
   world.append(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
@@ -986,7 +997,7 @@ async function init() {
       camera.position.set(player.x,(club.seated?1.23:eyeHeight)+theatre.floor(player.x,player.z)+clubFloor(player.x,player.z),player.z);
       camera.rotation.copy(rotation.set(player.pitch, player.yaw + (state === 'intro' ? Math.sin(idle * .45) * .032 : 0), 0));
     }
-    club.particles(dt,camera,reduceMotion.matches);
+    if(club.particles(dt,camera,reduceMotion.matches))refreshAfterglow();
     render();
   }
   renderer.setAnimationLoop(frame);

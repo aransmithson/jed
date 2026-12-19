@@ -126,7 +126,7 @@ export function makeAmbience() {
 
   function loadDub() {
     if (!loadingDub) {
-      loadingDub = import('./club-dub.js?v=high-smoke').then(({ makeClubDub }) => {
+      loadingDub = import('./club-dub.js?v=rip').then(({ makeClubDub }) => {
         dub = makeClubDub(context, main, noise);
         dub.setLevel(audible() ? club : 0);
         return dub;

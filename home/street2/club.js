@@ -1,6 +1,6 @@
 import { canEnter,entrance,clubTarget,clubSpace,clubPoint,origin,depth,underground,useItem,stair } from './club-floor.js';
 import { furnishClub } from './club-room.js?v=high-smoke';
-import { clubEffects } from './club-fx.js';
+import { clubEffects,ripDuration } from './club-fx.js?v=rip';
 
 const labels={buy:'Buy flower · 1 coin',take:'Pick up bong',return:'Return bong',grind:'Grind flower',
   pack:'Pack bong',smoke:'Smoke bong',sofa:'Sit on sofa',stand:'Stand up',beanbag:'Meditate on beanbag',
@@ -26,6 +26,7 @@ export function buildClub(T,scene,kit,artwork,secret){
     }
   }
   function active(p){return underground(p.x,p.z) && p.x<stair.end+.1;}
+  function midRip(){return fx?.kind==='smoke' && fx.elapsed<ripDuration;}
   function inHand(w){
     if(!w.bong)return null;
     return w.bud==='ground'?'pack':w.bud==='packed'?'smoke':null;
@@ -36,6 +37,7 @@ export function buildClub(T,scene,kit,artwork,secret){
     if(!active(p))return null;
     const station=clubTarget(p);
     let kind=seat?'stand':station?.kind;
+    if(midRip() && kind!=='stand' && kind!=='stereo')return null;
     if(kind==='take' && w.bong)kind='return';
     if(kind==='grind' && w.bud==='ground' && w.bong)kind='pack';
     if(!kind)kind=inHand(w);
@@ -70,6 +72,7 @@ export function buildClub(T,scene,kit,artwork,secret){
       return;
     }
     if(kind==='stand'){stand(p);return;}
+    if(midRip())return;
     if(kind==='beanbag'||kind==='console')return kind;
     if(fx.elapsed<1.57 && ['smoke','hookah'].includes(fx.kind))return;
     if(kind==='hookah'){
@@ -83,14 +86,15 @@ export function buildClub(T,scene,kit,artwork,secret){
       else notify('Buy flower from the host first.');
       return;
     }
-    save();fx.start(kind);
-    sound.clubSound(({buy:'coins',take:'switch',return:'switch',grind:'grind',pack:'pack',smoke:'bubbles'})[kind]);
+    save();fx.start(kind,sound.clubSound);
+    if(kind!=='smoke')sound.clubSound(({buy:'coins',take:'switch',return:'switch',grind:'grind',pack:'pack'})[kind]);
     const message={buy:'Flower bought · 1 coin',take:'Bong in hand',return:'Bong returned',grind:'Flower ground',pack:'Bong packed'}[kind];
     if(message)notify(message);
   }
   function update(dt,p,w,reduced,audible){
     if(secret.lock.open && (underground(p.x,p.z) || Math.hypot(p.x-entrance.x,p.z-entrance.z)<7))load();
     if(!room)return;
+    if(fx.kind==='smoke' && !active(p))fx.start('');
     room.root.visible=secret.travel>0 && (underground(p.x,p.z) || (p.x< -5.51 && p.z<1.84));
     fx.rings.visible=room.root.visible;
     if(!room.root.visible)return;
@@ -115,13 +119,14 @@ export function buildClub(T,scene,kit,artwork,secret){
   }
   return {bounds,checkPads,active,stand,target,hint,interact,update,cameraTV,
     hand(p,w){
+      if(midRip())return null;
       const kind=inHand(w) || (seat?'hookah':null);
       return active(p)&&kind ? {kind,label:labels[kind]} : null;
     },
     choose(delta){return room.tv.choose(delta);},
     get seated(){return !!seat;},
     music(p){return underground(p.x,p.z)?Math.min(1,.075+depth(p.x)):0;},
-    particles(dt,camera,reduced){fx?.update(dt,camera,reduced);},
+    particles(dt,camera,reduced){return fx?.update(dt,camera,reduced);},
     render(renderer,w,reduced){fx?.render(renderer,w,reduced);}
   };
 }

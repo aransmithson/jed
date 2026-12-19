@@ -108,13 +108,25 @@ export function makeClubDub(context, master, noise) {
       brush(master,t,3500,.75,.21,800);
       brush(master,t+.11,2200,.74,.15);
       tone(master,t+.15,null,370,.078,.15,220);
-    } else if (kind === 'bubbles') {
+    } else if (kind === 'spark') {
+      brush(master,t,4600,1.6,.043,2300);
+      tone(master,t+.016,null,850,.036,.038,370);
+      brush(master,t+.035,3600,.32,.145,1700);
+    } else if (kind === 'cough') {
+      // A short glottal onset under two bands of breath, followed by a rough tail.
+      tone(master,t,null,149,.092,.15,85);
+      brush(master,t,1430,2.25,.11,720);
+      brush(master,t+.041,690,1.80,.18,460);
+      brush(master,t+.13,1940,.52,.12,1250);
+    } else if (kind === 'exhale') {
+      brush(master,t,1530,.83,.88,630);
+    } else if (kind === 'bubbles' || kind === 'draw') {
       brush(master,t+.12,650,.33,.76,2600);
       for (let i=0; i<12; i++) {
         const f = 190 + Math.random()*460;
         tone(master,t+.14+i*.055+Math.random()*.03,null,f,.074,.115,f*1.85);
       }
-      brush(master,t+.83,1650,.32,.57,640);
+      if(kind==='bubbles')brush(master,t+.83,1650,.32,.57,640);
     } else if (kind === 'coins') {
       for (const [delay, f] of [[0,1850],[.073,2440],[.17,2050]]) {
         brush(master,t+delay,3300,.87,.064);
