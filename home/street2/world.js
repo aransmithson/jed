@@ -2,15 +2,16 @@ import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street
 import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
 import { buildClub } from './club.js?v=rip';
-import { buildCity } from './city.js?v=lowtide';
+import { buildSaloon } from './saloon.js';
+import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';
-import { buildSecurity } from './surveillance.js?v=through';
+import { buildSecurity } from './surveillance.js?v=spur';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';
 import { populate } from './district.js?v=signal';
-import { buildRainway } from './rainway.js?v=casino';
-import { weather } from './weather.js?v=casino';
+import { buildRainway } from './rainway.js?v=spur';
+import { weather } from './weather.js?v=spur';
 import { buildCashMachine } from './atm.js';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
@@ -335,6 +336,7 @@ export async function buildStreet(T, mobile = false) {
     ground(0,.062,-3.59,10.1,11,fabric);
   }
   batchStaticScenery(T, scene);
+  const saloon=buildSaloon(T,scene,kit);
   const casino=buildCasino(T,scene,kit);
   scene.add(passage.panel,passage.can,passage.tracks);
   const pigeons = buildPigeons(T,scene,kit);
@@ -360,5 +362,5 @@ export async function buildStreet(T, mobile = false) {
   };
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club, saloon };
 }

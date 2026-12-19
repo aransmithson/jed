@@ -1,5 +1,6 @@
 import { roomLink } from './room-link.js?v=casino';
-import { visitors } from './visitors.js?v=attitude';
+import { insideSaloon } from './saloon-floor.js';
+import { visitors } from './visitors.js?v=spur';
 import { underground } from './club-floor.js';
 import { cast, emotes, tint, portraitStage } from './cast.js?v=attitude';
 import { insideCasino } from './casino-floor.js?v=signal';
@@ -17,7 +18,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   const nickname=$('#radio-name'),text=$('#radio-text'),title=$('#radio-title');
   const feed=$('.chat-feed'),log=$('.radio-log'),error=$('.radio-error');
   const gameView=$('.linked-game'),gameChat=$('.game-radio'),self=$('.my-emote');
-  const avatars=visitors(T,scene,crowd,cabinets,theatre),stage=portraitStage(T);
+  const avatars=visitors(T,scene,crowd,cabinets,theatre,controls.saloonSeats),stage=portraitStage(T);
   const mirror=$('.head-preview');
   const places=new Map(),muted=new Set();
   const look=Math.floor(Math.random()*cast.length);
@@ -141,6 +142,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     if (underground(p.x,p.z)) return 'Low Tide';
     if (insideRetreat(p.x,p.z)) return 'Relax';
     if (theatre.inside(p.x,p.z)) return 'Cinema';
+    if (insideSaloon(p.x,p.z)) return 'Copper Spur';
     if (insideCasino(p.x,p.z)) return 'Casino';
     if (p.z<-9.1 && Math.abs(p.x)<5.15) return 'Security';
     if (p.z<1.9 && Math.abs(p.x)<5.15) return 'Arcade';

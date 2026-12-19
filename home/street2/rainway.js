@@ -31,6 +31,7 @@ export function buildRainway(T,scene,materials,mobile) {
       float hash(vec2 v){vec3 q=fract(vec3(v.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float band(float value,float width){return 1.-smoothstep(width,width+.018,abs(value));}
       void main(){
+        if (p.z>=30. && abs(p.x-24.5)<.98) discard; // open saloon stairwell
         vec2 u=p.xz;
         // Continuous grain and markings across the linked stretch of tarmac.
         if(u.x < -${tunnelMouth.toFixed(2)})u.x+=${loopLength.toFixed(2)};

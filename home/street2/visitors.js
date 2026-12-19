@@ -1,6 +1,7 @@
 import { makePerson } from './people.js?v=attitude';
 import { clubFloor,seatAt,underground } from './club-floor.js';
 import { tint, duration } from './cast.js?v=attitude';
+import { insideSaloon, saloonFloor } from './saloon-floor.js';
 import { insideCasino } from './casino-floor.js?v=signal';
 import { wrapX, deltaX } from './tunnels.js?v=through';
 
@@ -57,7 +58,7 @@ function nameTag(T, peer) {
   return {tag,paint,dispose(){map.dispose();material.dispose();}};
 }
 
-export function visitors(T, scene, crowd, cabinets, theatre) {
+export function visitors(T, scene, crowd, cabinets, theatre, saloonSeats=[]) {
   const rigs=new Map();
 
   function assignMachines() {
@@ -132,9 +133,9 @@ export function visitors(T, scene, crowd, cabinets, theatre) {
       const step=snap ? 1 : k;
       p.x=wrapX(p.x+dx*step);
       p.z+=dz*step;
-      const seated=underground(goal.x,goal.z) && seatAt(goal);
+      const seated=underground(goal.x,goal.z) ? seatAt(goal) : insideSaloon(goal.x,goal.z) && saloonSeats.some(s=>Math.hypot(goal.x-s.x,goal.z-s.z)<.055);
       p.y=underground(p.x,p.z) ? clubFloor(p.x,p.z)
-        : (p.z<1.98 || insideCasino(p.x,p.z) ? .064 : .032)+theatre.floor(p.x,p.z);
+        : insideSaloon(p.x,p.z) ? saloonFloor(p.x,p.z) : (p.z<1.98 || insideCasino(p.x,p.z) ? .064 : .032)+theatre.floor(p.x,p.z);
       label.tag.position.y=seated?1.5:1.89;
       const turn=goal.yaw-(goal.headYaw ?? 0)+Math.PI-root.rotation.y;
       root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*step;

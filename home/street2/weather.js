@@ -6,7 +6,7 @@ export function weather(T,scene,sprite,mobile) {
   const vertices=[], seeds=[];
   for(let i=0;i<(mobile?1350:3200);i++) {
     const x=Math.random()*52-26, y=Math.random()*14, z=2.38+Math.random()*15;
-    if (z>14.1 && Math.abs(x)<11.2) continue;
+    if ((z>14.1 && Math.abs(x)<11.2) || (z>15.35 && x>=11.2 && x<=26.7)) continue;
     const speed=.66+Math.random()*.6;
     for(const end of [0,1]) { vertices.push(x,y,z); seeds.push(speed,end); }
   }

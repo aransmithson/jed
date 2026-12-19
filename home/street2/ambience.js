@@ -18,6 +18,7 @@ export function makeAmbience() {
   let context, main, world, street, arcade, filter, effects, lounge, lake;
   let rain, noise, engines, inTheatre = false;
   let enabled = false, quiet = false, video = false;
+  let saloon = 0, honkyTonk;
   let club = 0, dub, loadingDub;
   const audible = () => enabled && !document.hidden && !video;
   let { x, z, yaw } = streetStart;
@@ -42,7 +43,8 @@ export function makeAmbience() {
     main = gain(0, context.destination);
     // Keep the club and its close-up Foley outside the street/Relax crossfade,
     // but on the same master fader as every other sound.
-    world = gain(1 - club, main);
+    world = gain(saloon ? 0 : 1-club, main);
+    honkyTonk = gain(0,main);
     street = gain(0, world);
     filter = context.createBiquadFilter();
     filter.type = 'lowpass'; filter.Q.value = .55; filter.connect(world);
@@ -151,6 +153,8 @@ export function makeAmbience() {
     const playing = audible();
     main.gain.setTargetAtTime(playing ? .86 : 0, now, playing ? .2 : .07);
     mixClub();
+    honkyTonk.gain.setTargetAtTime(playing ? .52*saloon : 0,now,.32);
+    if (playing && saloon) loop('copper-spur',honkyTonk);
     rain.gain.setTargetAtTime(quiet || inTheatre ? .009 : .12*(1-hallway*.91)*(1-shelter*.94),now,.4);
     street.gain.setTargetAtTime(quiet || inTheatre ? 0 : .68 * (1 - .95 * hallway), now, .25);
     arcade.gain.setTargetAtTime(quiet || inTheatre ? 0 : inControl ? .13 : .035 + .55 * hallway, now, .45);
@@ -242,12 +246,19 @@ export function makeAmbience() {
       }
     },
     setQuiet(next) { if (quiet !== next) { quiet = next; loadZone(); mix(); } },
+    setSaloon(amount) {
+      if (saloon===amount) return;
+      saloon=amount;
+      if (!context) return;
+      world.gain.setTargetAtTime(saloon ? 0 : 1-club,context.currentTime,.3);
+      mix();
+    },
     setClub(amount) {
       const next = unit(amount || 0);
       if (club === next) return;
       club = next;
       if (!context) return;
-      world.gain.setTargetAtTime(1 - club, context.currentTime, .15);
+      world.gain.setTargetAtTime(saloon ? 0 : 1-club, context.currentTime, .15);
       mixClub();
     },
     clubSound(kind) {

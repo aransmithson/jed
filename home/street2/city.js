@@ -257,7 +257,7 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
       // The west tower's rear footing leaves room for the Relax staircase.
       const depth=side<0 && i===0 ? 4.86 : 7;
       tower(x, .84 - (i%2)*1.7, 7.9, depth, 0, [20,14,29,25,18][i], i%3, i%2 ? rose : ice, false, i>1);
-      tower(x, 15.6 + i%2, 8.25, 8, 0, [17,24,20,31,14][i], (i+1)%3, i%2 ? jade : fire, true, i>1);
+      tower(x, 15.6 + i%2, 8.25, 8, side===1 && i===0 ? 4.1 : 0, [17,24,20,31,14][i], (i+1)%3, i%2 ? jade : fire, true, i>1);
     }
     // The cross-street tower straddles the tunnel roof, not the roadway.
     tower(side*60, 16, 6.4, 17, 6.04, 38.04, 1, rose, false, true);
@@ -273,12 +273,11 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
   tower(14.41, -.97, 7.12, 6.36, 4.81, 20.5, 1, gold);
   tower(11.76, -7.88, 6.34, 5.88, 4.86, 29.6, 1, ice);
 
-  // Keep the station on each end; the casino occupies the three middle
-  // ground-floor units below the original apartment towers.
+  // Keep the west station; the casino and saloon occupy the other ground-floor units.
   for (let i = -2; i <= 2; i++) {
     const x = i*7.36, z = 15.87 + Math.abs(i%2)*.32;
     tower(x, z, 7.33, 8.7, 4.1, [26,13.4,20,14,24][i+2], (i+3)%3, i%2 ? jade : rose, true);
-    if (Math.abs(i)<2) continue;
+    if (i!==-2) continue;
     box(x, 2.06, z+3.2, 7.36, 4.12, 6.4, rail);
     box(x, 3.41, 15.23, 7.38, .31, 2.11, iron);
     box(x, 3.54, 14.13, 7.34, .075, .097, i%2 ? jade : rose);
@@ -326,8 +325,8 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     for(let i=0;i<4;i++){ctx.fillStyle=network[i][0];ctx.fillRect(401+i*28,14,21,12);}
   });
   route.magFilter = T.LinearFilter;
-  for (const s of sides) {
-    const x = s * 14.72;
+  {
+    const x = -14.72;
     const transit = face(x, 2.85, 14.64, 4.5, .7, station);
     transit.rotation.y = Math.PI; transit.material.toneMapped = false;
     box(x, 2.85, 14.74, 4.66, .79, .17, ink);
@@ -454,11 +453,13 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
     for (const dx of [19.51,22.56,25.61]) {
       box(s*dx,2.36,1.50,.31,4.72,.64,rail);
       box(s*dx,2.63,1.84,.067,3.39,.074,accent);
+      if (s>0) continue;
       box(s*dx,2.35,15.02,.32,4.7,1.22,rail);
       box(s*dx,2.41,14.38,.071,4.16,.06,rose);
     }
     box(s*22.47,4.16,1.54,8.99,.42,1.72,iron);
     box(s*22.47,4.17,2.43,8.98,.089,.112,accent);
+    if (s>0) continue;
     box(s*22.47,4.16,14.97,8.99,.42,1.95,iron);
     box(s*22.47,4.17,13.96,8.98,.089,.112,rose);
   }

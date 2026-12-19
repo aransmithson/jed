@@ -1,8 +1,9 @@
 import { createCinema } from '../street/cinema.js';
-import { createLens } from './rainway.js?v=casino';
+import { createLens } from './rainway.js?v=spur';
 import { casinoBounds, casinoHint, casinoTarget, insideCasino, stations } from './casino-floor.js?v=signal';
-import { readBalance } from './casino-rules.js?v=lowtide';
+import { readBalance } from './casino-rules.js?v=spur';
 import { clubFloor, underground } from './club-floor.js';
+import { saloonFloor } from './saloon-floor.js';
 import { casinoTables } from './casino-ui.js?v=physical';
 import { trackLook } from './head-look.js';
 import { buildPopcorn } from './popcorn.js';
@@ -10,11 +11,11 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=rip';
-import { createTogether } from './together.js?v=chat-feed';
+import { buildStreet } from './world.js?v=spur';
+import { createTogether } from './together.js?v=spur';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=rip';
+import { makeAmbience } from './ambience.js?v=spur';
 import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
@@ -109,6 +110,8 @@ function readWallet() {
     delete wallet.flight;
     delete wallet.bud;
     delete wallet.bong;
+    delete wallet.spurLatch;
+    delete wallet.spurGlass;
     Object.assign(wallet,readBalance(saved));
   } catch { /* Private browsing can still play with an in-memory wallet. */ }
 }
@@ -282,15 +285,27 @@ function restoreCabinetSound() {
 
 function guide() {
   if (state !== 'walk') return;
-  const {passage,security,club}=runtime;
+  const {passage,security,club,saloon}=runtime;
+  const atBar=saloon.inside(player);
   const soda=passage.inReach(player);
   const cup=passage.cupAt(player);
   const audible=sound.getAttribute('aria-pressed')==='true';
   const lounge=club.target(player,wallet,audible);
-  const hand=club.hand(player,wallet);
+  const hand=club.hand(player,wallet) || (wallet.spurGlass==='held' ? {label:'Drink'} : null);
   handButton.hidden=!hand;
   if(hand && handButton.lastElementChild.textContent!==hand.label)handButton.lastElementChild.textContent=hand.label;
-  updatePopcorn();
+  updatePopcorn(!atBar && !saloon.hand(wallet));
+  if (atBar) {
+    target=saloon.target(player,wallet);
+    const label=target?.label || '';
+    const message=performance.now()<noticeUntil ? notice : coarse.matches ? label : '';
+    if (objective.textContent!==message) objective.textContent=message;
+    objective.hidden=!message;
+    if (interact.lastElementChild.textContent!==label) interact.lastElementChild.textContent=label;
+    interact.disabled=!label; interact.hidden=!coarse.matches && !label;
+    if (!speech.hidden && performance.now()>speechUntil) speech.hidden=true;
+    return;
+  }
   const watching=security.inside(player);
   const feed=security.focus(player);
   const floor = runtime.crowd.floor;
@@ -341,6 +356,7 @@ function guide() {
   const byCinema = Math.abs(player.x-12.075)<1.8 && player.z>1.7 && player.z<4.68;
   const nearRow = !onStreet && player.z>-.3 && Math.abs(player.x)<1.4;
   const hint = club.hint(player,wallet,audible) || (inCasino ? casinoHint(player,wallet.chips)
+    : Math.abs(player.x-14.7)<2.4 && player.z>12.7 ? 'Copper Spur Saloon · Walk through the entrance.'
     : player.z>12.5 && Math.abs(player.x)<5 ? (Math.cos(player.yaw)<0 ? 'Walk through the casino entrance.' : 'Arcade ahead · Casino behind you')
     : best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
@@ -388,7 +404,7 @@ function updatePopcorn(active=true) {
   throwButton.setAttribute('aria-label','Throw popcorn, '+amount+' left');
 }
 function throwPopcorn() {
-  if(state!=='walk' || handoff || together?.open || underground(player.x,player.z) || !runtime?.popcorn.toss(player))return;
+  if(state!=='walk' || handoff || together?.open || underground(player.x,player.z) || runtime?.saloon.inside(player) || runtime?.saloon.hand(wallet) || !runtime?.popcorn.toss(player))return;
   updatePopcorn();
   ambience.tableSound('card');
   if(!runtime.popcorn.remaining)notify('Tub empty. Refill it at the cinema.');
@@ -473,6 +489,9 @@ function openMenu() {
 
 function interactHere() {
   if (state !== 'walk' || interact.disabled || interact.hidden) return;
+  if (target?.saloon || target?.saloonGame) {
+    runtime.saloon.interact(target,player,wallet,updateWallet,notify);guide();return;
+  }
   if(target?.club){clubInteract(target);return;}
   if(target?.kind==='cup'){
     if(runtime.passage.pressCup(target)){
@@ -555,7 +574,12 @@ function clubInteract(selection){
   if(selection.kind==='sofa'||selection.kind==='stand')resetInput();
   guide();
 }
-const useHand=()=>clubInteract(runtime?.club.hand(player,wallet));
+function useHand(){
+  if (!runtime || state!=='walk' || handoff || together?.open) return;
+  const hand=runtime.club.hand(player,wallet);
+  if (hand) clubInteract(hand);
+  else if (wallet.spurGlass==='held') {runtime.saloon.drink(wallet,updateWallet,notify);guide();}
+}
 function tune(delta){
   const game=runtime.club.choose(delta);
   $('.tv-play').textContent='Play '+game.title;
@@ -608,6 +632,7 @@ function startPlay(game, fromLibrary) {
   if (menu.open) menu.close();
   if(together && !together.join()) {closeMenu();return;}
   runtime?.club.stand(player);
+  runtime?.saloon.stand(player);
   state = 'zoom';
   walking(false); resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -804,7 +829,7 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club } = await buildStreet(T,coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club,saloon } = await buildStreet(T,coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   let afterglow;
@@ -822,9 +847,10 @@ async function init() {
   canvas.setAttribute('aria-hidden', 'true');
   const rotation = new T.Euler(0, 0, 0, 'YXZ');
   const popcorn=buildPopcorn(T,scene,pigeons,theatre,obstacles);
-  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons,popcorn,club, shot:makeCoinShot(T,camera) };
+  runtime = { canvas, camera, cabinets, changeScene, quietRoom, atm, crowd, theatre, passage, security, pigeons,popcorn,club,saloon, shot:makeCoinShot(T,camera) };
   const lens = createLens(T,renderer,scene,camera);
   together=createTogether(T,scene,crowd,cabinets,theatre,player,{
+    saloonSeats:saloon.seats,
     canOpen:()=>!handoff && !tables.active && ['intro','walk','machine'].includes(state),
     arrive, resetInput, requestLook, finish:returnToCabinet
   });
@@ -832,12 +858,13 @@ async function init() {
   function render() {
     security.record(renderer,time,reduceMotion.matches);
     if (state!=='watch') {
-      const view=underground(camera.position.x,camera.position.z)?camera:rainway.update(renderer,camera,time,reduceMotion.matches,true);
+      const view=underground(camera.position.x,camera.position.z) || saloon.inside(camera.position)?camera:rainway.update(renderer,camera,time,reduceMotion.matches,true);
       lens(view);
     }
     security.present(renderer);
     if(state==='walk' && !handoff && !tables.active && !together.open){
       if(club.active(player))club.render(renderer,wallet,reduceMotion.matches);
+      else if(saloon.inside(player) || saloon.hand(wallet))saloon.render(renderer,wallet,reduceMotion.matches);
       else if(!underground(player.x,player.z))popcorn.render(renderer,reduceMotion.matches);
     }
   }
@@ -886,6 +913,9 @@ async function init() {
 
   function canStand(x, z) {
     const r = .25;
+    const bar=saloon.bounds(x,z);
+    if (bar!==null) return bar && (z>15.65 || !obstacles.some(([x1,x2,z1,z2])=>
+      x+r>x1 && x-r<x2 && z+r>z1 && z-r<z2));
     const downstairs=club.bounds(x,z);
     if(downstairs!==null)return downstairs;
     return inBounds(x,z) && casinoBounds(x,z) && quietRoom.canStand(x,z,player.z)
@@ -902,6 +932,7 @@ async function init() {
     trackLook(player,dt,!!(forward || side));
     if (!forward && !side) return;
     if(club.seated){club.stand(player);return;}
+    if(saloon.seated){saloon.stand(player);return;}
     const rate = dt * 3.35 / Math.max(1, Math.hypot(forward, side));
     const sin = Math.sin(player.yaw);
     const cos = Math.cos(player.yaw);
@@ -919,7 +950,7 @@ async function init() {
     renderer.setAnimationLoop(null);
     together?.disable();
     if(seatedPod){state='intro';seatedPod=null;quietRoom.exit();podLibrary.close();}
-    flatRetreat.hidden=false;ambience.setQuiet(false);ambience.setClub(0);tvControls.hidden=true;
+    flatRetreat.hidden=false;ambience.setQuiet(false);ambience.setClub(0);ambience.setSaloon(0);tvControls.hidden=true;
     if (handoff) settleChange();
     walking(false);
     watchPanel.hidden=true;$('.topbar').hidden=false;
@@ -986,14 +1017,17 @@ async function init() {
     }
     if (state === 'walk' && !handoff?.atCounter) {
       if (!together.open) move(dt);
+      saloon.checkPad(player,wallet,updateWallet,notify);
       club.checkPads(player,passage,ambience,security,notify);
       guide(); const retreat=insideRetreat(player.x,player.z);
       const cinemaRoom=theatre.inside(player.x,player.z);
       money.hidden=retreat || cinemaRoom || security.inside(player);
       ambience.setQuiet(retreat || underground(player.x,player.z));
       ambience.setClub(club.music(player));
+      ambience.setSaloon(saloon.inside(player) ? (player.z>30 ? .25 : 1) : 0);
       ambience.position(player.x, player.z, player.yaw, cinemaRoom, crowd.cars);
     }
+    saloon.update(dt,player,wallet,reduceMotion.matches);
     club.update(dt,player,wallet,reduceMotion.matches,sound.getAttribute('aria-pressed')==='true');
     together.update(dt,reduceMotion.matches);
     changeScene.watch(playerEye.set(player.x,eyeHeight,player.z),dt);
@@ -1002,7 +1036,7 @@ async function init() {
     if (state === 'intro' && !reduceMotion.matches) idle += dt;
     if(state==='console')club.cameraTV(camera);
     else if (state !== 'zoom') {
-      camera.position.set(player.x,(club.seated?1.23:eyeHeight)+theatre.floor(player.x,player.z)+clubFloor(player.x,player.z),player.z);
+      camera.position.set(player.x,(club.seated || saloon.seated ? 1.23 : eyeHeight)+theatre.floor(player.x,player.z)+clubFloor(player.x,player.z)+saloonFloor(player.x,player.z),player.z);
       camera.rotation.copy(rotation.set(player.pitch, player.yaw + (state === 'intro' ? Math.sin(idle * .45) * .032 : 0), 0));
     }
     if(club.particles(dt,camera,reduceMotion.matches))refreshAfterglow();

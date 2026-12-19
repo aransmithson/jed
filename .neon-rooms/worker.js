@@ -125,7 +125,9 @@ export class QuayRoom extends DurableObject {
       }
     } else if (data.t==='pose') {
       const {x,z,yaw,pitch=0,headYaw=0,cabinet}=data;
-      const inDistrict=Math.abs(x)<=36 && z>=-16 && (z<=14 || (Math.abs(x)<=11 && z<=29.65));
+      const inSaloon=x>=11.2 && x<=26.6 && z>=13.55 && (z<=30 ||
+        (z<=36.3 && Math.abs(x-24.5)<1) || (z>=36 && z<=42 && x>=17 && x<=25.5));
+      const inDistrict=Math.abs(x)<=36 && z>=-16 && (z<=14 || (Math.abs(x)<=11 && z<=29.65) || inSaloon);
       if ([x,z,yaw,pitch,headYaw].every(Number.isFinite) && inDistrict && Math.abs(pitch)<=1.24 && Math.abs(headYaw)<=.95 &&
           Math.abs(yaw)<7 && Number.isInteger(cabinet) && cabinet>=-1 && cabinet<machines.length) {
         s.peer.pose={x,z,yaw,pitch,headYaw,cabinet};

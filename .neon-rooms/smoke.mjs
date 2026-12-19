@@ -43,7 +43,13 @@ test('one lobby: arrivals, characters, gestures, movement, chat and recovery', {
   // Bad angles or poses outside the venue cannot displace the avatar.
   a.send({t:'pose',x:0,z:23,yaw:3,pitch:8,headYaw:0,cabinet:-1});
   a.send({t:'pose',x:0,z:23,yaw:3,pitch:0,headYaw:-9,cabinet:-1});
-  a.send({t:'pose',x:17,z:23,yaw:3,cabinet:-1});
+  a.send({t:'pose',x:28,z:23,yaw:3,cabinet:-1});
+  a.send({t:'pose',x:18,z:33,yaw:3,cabinet:-1});
+  for (const [x,z] of [[17,23],[24.5,33],[19,40]]) {
+    const pose={x,z,yaw:1,pitch:0,headYaw:0,cabinet:-1};
+    a.send({t:'pose',...pose});
+    assert.deepEqual((await b.take('pose')).pose,pose);
+  }
   for (const pitch of [.45,-.42]) {
     const pose={x:0,z:23,yaw:3,pitch,headYaw:-.35,cabinet:-1};
     a.send({t:'pose',...pose});
