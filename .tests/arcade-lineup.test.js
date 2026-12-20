@@ -13,9 +13,9 @@ test('the 3D floor seats all NPCs and leaves the meadow available on arrival', (
   assert.ok(!cabinets.find(c => c.game.asset === 'fat-bee-meadow').occupant);
 });
 
-test('Street II adds Fat Bee Meadow without moving multiplayer slots or losing any title', () => {
+test('Street II adds Bumblebee Meadow without moving multiplayer slots or losing any title', () => {
   const bee = lineup.find(game => game.asset === 'fat-bee-meadow');
-  assert.equal(bee.title, 'Fat Bee Meadow');
+  assert.equal(bee.title, 'Bumblebee Meadow');
   assert.equal(bee.url, 'https://fat-bee-meadow.pages.dev/');
   assert.ok(!classic.some(game => game.asset === bee.asset));
   assert.equal(lineup.length, classic.length + 1);
