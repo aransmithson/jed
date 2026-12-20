@@ -1,3 +1,8 @@
+/* Nine cartridges, with the keyboard grid derived from the actual columns. */
+@media (min-width: 720px) {
+  .cabinet .crt { max-width: clamp(750px, 118vh, 1190px); padding-block: clamp(16px, 3vh, 40px); gap: clamp(12px, 2vh, 22px); }
+  .cabinet .cartridges { grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(10px, 1.7vh, 19px); }
+}
 :root {
   --ice: #7ff7e9;
   --laser: #ff485c;

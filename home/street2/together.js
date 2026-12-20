@@ -4,7 +4,7 @@ import { visitors } from './visitors.js?v=spur';
 import { underground } from './club-floor.js';
 import { cast, emotes, tint, portraitStage } from './cast.js?v=attitude';
 import { insideCasino } from './casino-floor.js?v=signal';
-import { machines } from '../street/arcade-lineup.js?v=centre';
+import { machines } from './arcade-lineup.js';
 import { insideRetreat } from '../street/quiet-room.js?v=cinema';
 
 const $=selector=>document.querySelector(selector);

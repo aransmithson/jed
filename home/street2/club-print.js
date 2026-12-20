@@ -1,4 +1,4 @@
-import { lineup } from '../street/arcade-lineup.js?v=centre';
+import { lineup } from './arcade-lineup.js';
 import { cover } from '../street/neon-art.js?v=regatta';
 
 const gold='#ffce77',mint='#63f6c2';
@@ -108,12 +108,13 @@ export function makeTelevision(T,kit,root,artwork){
     const g=c.createLinearGradient(0,0,0,648);
     g.addColorStop(0,'#021024d9');g.addColorStop(.32,'#02102400');g.addColorStop(.62,'#02102455');g.addColorStop(.88,'#021024ff');
     c.fillStyle=g;c.fillRect(0,0,1152,648);
-    c.fillStyle=mint;c.font='bold 30px Arial';c.fillText('J / 08     •     FREE PLAY',45,60);
+    c.fillStyle=mint;c.font='bold 30px Arial';c.fillText('J / '+String(lineup.length).padStart(2,'0')+'     •     FREE PLAY',45,60);
     c.fillStyle='#ffffff';c.font='bold 76px Arial';c.fillText(game.title,43,469,1010);
     c.font='34px Arial';c.fillStyle=gold;c.fillText(game.tagline,46,517);
+    const step=1072/lineup.length;
     for(let j=0;j<lineup.length;j++){
-      c.fillStyle=j===index?mint:'#3e5763';c.fillRect(44+j*134,564,121,7);
-      c.fillStyle=j===index?mint:'#92a8b2';c.font='bold 23px Arial';c.fillText('0'+(j+1),44+j*134,608);
+      c.fillStyle=j===index?mint:'#3e5763';c.fillRect(44+j*step,564,step-13,7);
+      c.fillStyle=j===index?mint:'#92a8b2';c.font='bold 23px Arial';c.fillText(String(j+1).padStart(2,'0'),44+j*step,608);
     }
     map.needsUpdate=true;
     return game;

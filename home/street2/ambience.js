@@ -2,7 +2,7 @@
 // Night traffic: ericnorcross81 / Freesound 555734; room tone: Kinoton / https://freesound.org/s/393574/.
 // Controls: portwain / 261178; bank machine: malisz99 / 405302; coin mechanisms: ToniTobe / 233288.
 // Lounge: SoundsLikeYukon / 758708, Marsh Lake shoreline.
-import { machines } from '../street/arcade-lineup.js?v=centre';
+import { machines } from './arcade-lineup.js';
 import { cashier } from '../street/cash-floor.js?v=relax';
 import { atmPosition } from '../street/cash-machine.js?v=afterhours';
 

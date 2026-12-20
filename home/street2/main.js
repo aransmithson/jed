@@ -11,12 +11,12 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=empties';
-import { createTogether } from './together.js?v=spur';
+import { buildStreet } from './world.js?v=meadow';
+import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
-import { makeAmbience } from './ambience.js?v=radio';
-import { lineup, machines } from '../street/arcade-lineup.js?v=centre';
+import { makeAmbience } from './ambience.js?v=meadow';
+import { lineup, machines } from './arcade-lineup.js';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeCoinShot } from '../street/coin-shot.js';
 

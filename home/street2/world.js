@@ -1,7 +1,7 @@
 import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
 import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
-import { buildClub } from './club.js?v=rip';
+import { buildClub } from './club.js?v=meadow';
 import { buildSaloon } from './saloon.js?v=empties';
 import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
@@ -9,14 +9,14 @@ import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=spur';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';
-import { populate } from './district.js?v=signal';
+import { populate } from './district.js?v=meadow';
 import { buildRainway } from './rainway.js?v=spur';
 import { weather } from './weather.js?v=spur';
 import { buildCashMachine } from './atm.js';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from '../street/cabinet.js?v=stepped-deck';
-import { lineup, machines, rowSpacing } from '../street/arcade-lineup.js?v=centre';
+import { lineup, machines, rowSpacing } from './arcade-lineup.js';
 import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from '../street/neon-art.js?v=regatta';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 
@@ -301,13 +301,15 @@ export async function buildStreet(T, mobile = false) {
   }));
   const prints = new Map();
   lineup.forEach((game,index) => {
+    prints.set(game.asset, cabinetPrints(sprite, game, artwork[index]));
+    // The centre island has no wall behind it for another poster.
+    if (Math.abs(game.x) < 1) return;
     const side = Math.sign(game.x), pz = game.z - rowSpacing / 2;
     box(side*4.93,1.81,pz,.055,1.02,.72,'#211c30');
     // Advertise a different game on the opposite wall.
     const poster = (index + 3) % lineup.length;
     const ad=face(side*4.89,1.81,pz,.67,.94,gamePoster(sprite,lineup[poster],artwork[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
-    prints.set(game.asset, cabinetPrints(sprite, game, artwork[index]));
   });
   const cabinets = machines.map(game => {
     const { screen, slot } = arcadeCabinet(game, prints.get(game.asset));

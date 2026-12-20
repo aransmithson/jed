@@ -108,6 +108,26 @@ function claw(c,t) {
   for(const s of [-1,1])shape(c,'#e4ffff',x+s*4,y,x+s*16,y+8,x+s*9,y+20,x+s*12,y+9,x,y+4);
 }
 
+function meadow(c,t) {
+  sky(c,'#60c9ec','#fff8bd',82);
+  circle(c,149,29,11,'#fff3a4');
+  for(let i=0;i<8;i++)circle(c,i*30,91+8*Math.sin(i),28,'#599a62');
+  rect(c,0,83,192,25,'#326448');
+  for(let i=0;i<8;i++){
+    const x=203-((t*23+i*29)%232), y=71+13*Math.sin(i*7);
+    rect(c,x-1,y,3,108-y,'#9ccb52');
+    for(let j=0;j<7;j++)circle(c,x+Math.cos(j*tau/7)*6,y+Math.sin(j*tau/7)*5,4,i%2?'#fff5d8':'#ff93a8');
+    circle(c,x,y,4,'#ffbe22');
+  }
+  const y=46+11*Math.sin(t*3), x=70+18*Math.cos(t*1.5);
+  circle(c,x-5,y-8-3*Math.sin(t*20),6,'#e9fcff');
+  circle(c,x+3,y-8,5,'#ecffff');
+  circle(c,x,y,9,'#ffce32');
+  rect(c,x-5,y-8,4,16,'#382034');
+  circle(c,x+8,y,6,'#39243a');
+  rect(c,x+10,y-3,2,2,'#fff');
+}
+
 export function makeDemos(T,cabinets) {
   const players = new Map();
   for (const b of cabinets) {
@@ -129,7 +149,7 @@ export function makeDemos(T,cabinets) {
       const {asset,x,z,color}=b.game;
       if(!monitoring && Math.hypot(player.x-x,player.z-z)>10) continue;
       const c=video.ctx,t=time+occupant.id*.91;
-      const draw=({'off-road-racer':race, 'jed-in-space':space, 'forest-forage':grove, 'zen-pond':pond,clawmania:claw})[asset] || sail;
+      const draw=({'fat-bee-meadow':meadow, 'off-road-racer':race, 'jed-in-space':space, 'forest-forage':grove, 'zen-pond':pond,clawmania:claw})[asset] || sail;
       draw(c,t,asset);
       rect(c,0,0,192,13,'#090a20cc');
       c.font='bold 9px monospace'; c.fillStyle=color;c.fillText('1P  '+occupant.name.toUpperCase(),6,10,137);

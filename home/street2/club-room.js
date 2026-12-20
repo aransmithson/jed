@@ -3,7 +3,7 @@ import { makePerson } from './people.js?v=lowtide';
 import { origin,sofas,hookahs,cushions,entrance } from './club-floor.js';
 import { garden } from './club-garden.js';
 import { glassware } from './club-glass.js';
-import { dubMural,marque,rug,planks,makeTelevision } from './club-print.js';
+import { dubMural,marque,rug,planks,makeTelevision } from './club-print.js?v=meadow';
 
 // Local origin: centre of the dance rug. Keep moving rigs and props out
 // of the fixed scenery batch; the whole room is culled behind the panel.

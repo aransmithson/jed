@@ -1,7 +1,9 @@
-import { machines } from '../street/arcade-lineup.js?v=centre';
+import { machines } from './arcade-lineup.js';
 
 const params = new URLSearchParams(location.search);
-const asset = params.get('game'), cabinet = params.get('cabinet') || asset;
+const asset = params.get('game'), requested = params.get('cabinet') || asset;
+// Bookmarks for Sunwake's former duplicate still open its wall cabinet.
+const cabinet = asset === 'sunwake' && requested === 'centre-sunwake' ? asset : requested;
 const game = machines.find(item => item.asset === asset && item.cabinetId === cabinet);
 if (game) {
   document.title = game.title + ' · JEDIN Arcade';
