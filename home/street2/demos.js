@@ -108,17 +108,28 @@ function claw(c,t) {
   for(const s of [-1,1])shape(c,'#e4ffff',x+s*4,y,x+s*16,y+8,x+s*9,y+20,x+s*12,y+9,x,y+4);
 }
 
-function meadow(c,t) {
-  sky(c,'#60c9ec','#fff8bd',82);
-  circle(c,149,29,11,'#fff3a4');
-  for(let i=0;i<8;i++)circle(c,i*30,91+8*Math.sin(i),28,'#599a62');
-  rect(c,0,83,192,25,'#326448');
+function canvas2D(width,height) {
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  return canvas.getContext('2d');
+}
+function meadowArt() {
+  const bg=canvas2D(192,108),flowers=canvas2D(232,108);
+  sky(bg,'#60c9ec','#fff8bd',82);
+  circle(bg,149,29,11,'#fff3a4');
+  for(let i=0;i<8;i++)circle(bg,i*30,91+8*Math.sin(i),28,'#599a62');
+  rect(bg,0,83,192,25,'#326448');
   for(let i=0;i<8;i++){
-    const x=203-((t*23+i*29)%232), y=71+13*Math.sin(i*7);
-    rect(c,x-1,y,3,108-y,'#9ccb52');
-    for(let j=0;j<7;j++)circle(c,x+Math.cos(j*tau/7)*6,y+Math.sin(j*tau/7)*5,4,i%2?'#fff5d8':'#ff93a8');
-    circle(c,x,y,4,'#ffbe22');
+    const x=217-i*29,y=71+13*Math.sin(i*7);
+    rect(flowers,x-1,y,3,108-y,'#9ccb52');
+    for(let j=0;j<7;j++)circle(flowers,x+Math.cos(j*tau/7)*6,y+Math.sin(j*tau/7)*5,4,i%2?'#fff5d8':'#ff93a8');
+    circle(flowers,x,y,4,'#ffbe22');
   }
+  return {bg:bg.canvas,flowers:flowers.canvas};
+}
+function meadow(c,t,art) {
+  c.drawImage(art.bg,0,0);
+  const offset=-Math.round((14+t*23)%232);
+  c.drawImage(art.flowers,offset,0);c.drawImage(art.flowers,offset+232,0);
   const y=46+11*Math.sin(t*3), x=70+18*Math.cos(t*1.5);
   circle(c,x-5,y-8-3*Math.sin(t*20),6,'#e9fcff');
   circle(c,x+3,y-8,5,'#ecffff');
@@ -129,34 +140,50 @@ function meadow(c,t) {
 }
 
 export function makeDemos(T,cabinets) {
-  const players = new Map();
-  for (const b of cabinets) {
-    const canvas=document.createElement('canvas');canvas.width=192;canvas.height=108;
-    const texture=new T.CanvasTexture(canvas);
+  const draws={'off-road-racer':race,'jed-in-space':space,'forest-forage':grove,'zen-pond':pond,clawmania:claw};
+  const scanlines=canvas2D(192,108);
+  for(let y=1;y<108;y+=3)rect(scanlines,0,y,192,1,'#08062232');
+  const frustum=new T.Frustum(),projection=new T.Matrix4(),toEye=new T.Vector3();
+  let flowers,cursor=0;
+  const players=cabinets.map(b=>{
+    const ctx=canvas2D(192,108),texture=new T.CanvasTexture(ctx.canvas);
     texture.colorSpace=T.SRGBColorSpace;
     texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;
-    // Keep the idle map on the unique screen material, never alter the shared prints.
-    players.set(b,{canvas,ctx:canvas.getContext('2d'),texture,idle:b.screen.material.map});
-  }
-  let last=-1;
-  return (time,player,reduced,monitoring) => {
-    if(time-last < (reduced ? .35 : .075))return;
-    last=time;
-    for(const [b,video] of players) {
+    const screen=b.screen;
+    screen.updateWorldMatrix(true,false);
+    screen.geometry.computeBoundingSphere();
+    const bounds=screen.geometry.boundingSphere.clone().applyMatrix4(screen.matrixWorld);
+    const normal=new T.Vector3(0,0,1).transformDirection(screen.matrixWorld);
+    return {b,ctx,texture,bounds,normal,idle:screen.material.map,next:0};
+  });
+  return (time,player,reduced,monitoring,camera) => {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    // Round-robin keeps CRT uploads off the same frame without starving a
+    // cabinet. Reset vacant screens even when the paint budget is spent.
+    const start=cursor;
+    let painted=0;
+    for(let i=0;i<players.length;i++){
+      const index=(start+i)%players.length,video=players[index],b=video.b;
       const material=b.screen.material;
       const occupant=b.visitor || b.occupant;
-      if(!occupant) {material.map=video.idle;continue;}
+      if(!occupant) {material.map=video.idle;video.next=0;continue;}
+      if(painted>=2 || time<video.next)continue;
       const {asset,x,z,color}=b.game;
-      if(!monitoring && Math.hypot(player.x-x,player.z-z)>10) continue;
+      if(!monitoring && (Math.hypot(player.x-x,player.z-z)>10 ||
+        !frustum.intersectsSphere(video.bounds) ||
+        toEye.subVectors(camera.position,video.bounds.center).dot(video.normal)<=0))continue;
       const c=video.ctx,t=time+occupant.id*.91;
-      const draw=({'fat-bee-meadow':meadow, 'off-road-racer':race, 'jed-in-space':space, 'forest-forage':grove, 'zen-pond':pond,clawmania:claw})[asset] || sail;
-      draw(c,t,asset);
+      if(asset==='fat-bee-meadow')meadow(c,t,flowers??=meadowArt());
+      else (draws[asset] || sail)(c,t,asset);
       rect(c,0,0,192,13,'#090a20cc');
       c.font='bold 9px monospace'; c.fillStyle=color;c.fillText('1P  '+occupant.name.toUpperCase(),6,10,137);
       c.fillStyle='#fff';c.fillText(String(Math.floor(t*9)*10%1000000).padStart(6,'0'),151,10);
-      for(let y=1;y<108;y+=3)rect(c,0,y,192,1,'#08062232');
+      c.drawImage(scanlines.canvas,0,0);
       video.texture.needsUpdate=true;
       material.map=video.texture;
+      video.next=time+(reduced ? .35 : .075);
+      painted++;cursor=(index+1)%players.length;
     }
   };
 }

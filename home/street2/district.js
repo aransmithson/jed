@@ -1,6 +1,6 @@
 import { makePerson } from './people.js?v=signal';
 import { createFloor } from './floor.js?v=meadow';
-import { makeDemos } from './demos.js?v=meadow';
+import { makeDemos } from './demos.js?v=crt';
 import { deltaX, loopLength, tunnelSeam, wrapX } from './tunnels.js?v=through';
 
 export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
@@ -119,10 +119,10 @@ export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {
     return {car,dir,speed:0,syncImage:seamImage(car,4.7)};
   }
   const cars=[buildCar(0),buildCar(1)];
-  function update(t,dt,player,reduced,monitoring) {
+  function update(t,dt,player,reduced,monitoring,camera) {
     now=t;
     floor.update(dt,player);
-    demos(t,player,reduced,monitoring);
+    demos(t,player,reduced,monitoring,camera);
     for(const p of floor.people) {
       const rig=patrons[p.id];
       rig.root.position.set(p.x,.063,p.z);

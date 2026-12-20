@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=meadow';
+import { buildStreet } from './world.js?v=crt';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -822,7 +822,7 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club,saloon } = await buildStreet(T,coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club,saloon,arcade } = await buildStreet(T,coarse.matches);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   let afterglow;
@@ -848,9 +848,10 @@ async function init() {
     arrive, resetInput, requestLook, finish:returnToCabinet
   });
   let time=0,quality=1,frameCount=0,sampleStart=0;
+  let arcadeQuality=1,streetQuality=1,profilingArcade=false;
   function render() {
     security.record(renderer,time,reduceMotion.matches);
-    if (state!=='watch') {
+    if (state!=='watch' && !arcade.render(renderer,camera,rainway,lens,time,reduceMotion.matches)) {
       const view=underground(camera.position.x,camera.position.z) || saloon.inside(camera.position)?camera:rainway.update(renderer,camera,time,reduceMotion.matches,true);
       lens(view);
     }
@@ -984,12 +985,28 @@ async function init() {
     if (wasSeated){resize();wasSeated=false;sampleStart=frameCount=0;}
     if (wideView !== (state === 'intro')) { wideView = state === 'intro'; resize(); }
     time+=dt;
+    const inDesktopArcade=!coarse.matches && state==='walk' && Math.abs(player.x)<5.05 && player.z<1.65 && player.z>-9;
+    if(inDesktopArcade!==profilingArcade) {
+      if(profilingArcade)arcadeQuality=quality;else streetQuality=quality;
+      profilingArcade=inDesktopArcade;
+      const restored=inDesktopArcade?arcadeQuality:streetQuality;
+      if(restored!==quality){quality=restored;resize();}
+      frameCount=0;sampleStart=0;
+    }
     if(!sampleStart)sampleStart=now;
-    if(++frameCount>=60) {
-      const ms=(now-sampleStart)/frameCount;
-      const next=ms>34 ? Math.max(.67,quality-.12) : ms<19 ? Math.min(1,quality+.08) : quality;
+    if(++frameCount>=(inDesktopArcade?30:60)) {
+      const ms=(now-sampleStart)/(frameCount-1);
+      // Desktop cabinet aisles can fill most of a high-DPI display with
+      // lit materials. Keep native detail on fast GPUs and adapt the 3D
+      // buffer sooner on slow ones, independently of the street and HUD.
+      let next=quality;
+      if(inDesktopArcade){
+        if(ms>23) next=Math.max(.48,Math.floor(quality*Math.sqrt(19/ms)*20)/20);
+        else if(ms<18)next=Math.min(1,quality+.05);
+      }else if(ms>34)next=Math.max(.67,quality-.12);
+      else if(ms<19)next=Math.min(1,quality+.08);
       if(next!==quality){quality=next;resize();}
-      sampleStart=now;frameCount=0;
+      sampleStart=0;frameCount=0;
     }
     city.update(time,dt,reduceMotion.matches);
     security.update(time,dt,player,reduceMotion.matches);
@@ -997,7 +1014,7 @@ async function init() {
     if(pigeons.update(time,dt,player,reduceMotion.matches) || feeding)ambience.flutter();
     theatre.update(time,dt,player,reduceMotion.matches);
     casino.update(time,dt,player,reduceMotion.matches);
-    if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches,security.live);
+    if(state!=='zoom' && !handoff)crowd.update(time,dt,player,reduceMotion.matches,security.live,camera);
     rain(time,player,reduceMotion.matches);
     quietRoom.update(dt,player,reduceMotion.matches);
     atm.update(dt,reduceMotion.matches);

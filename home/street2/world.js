@@ -9,7 +9,8 @@ import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=spur';
 import { buildPigeons } from './pigeons.js?v=signal';
 import { buildTheatre } from './theatre.js?v=signal';
-import { populate } from './district.js?v=meadow';
+import { populate } from './district.js?v=crt';
+import { arcadeView } from './arcade-view.js';
 import { buildRainway } from './rainway.js?v=spur';
 import { weather } from './weather.js?v=spur';
 import { buildCashMachine } from './atm.js';
@@ -338,10 +339,17 @@ export async function buildStreet(T, mobile = false) {
     ground(0,.062,-3.59,10.1,11,fabric);
   }
   batchStaticScenery(T, scene);
+  const arcade=arcadeView(T,scene);
+  let first=scene.children.length;
   const saloon=buildSaloon(T,scene,kit);
+  arcade.register(first,arcade.box(9,-5,12,29,6,45));
+  first=scene.children.length;
   const casino=buildCasino(T,scene,kit);
+  arcade.register(first,arcade.box(-15,-1,10,15,7,33));
   scene.add(passage.panel,passage.can,passage.tracks);
+  first=scene.children.length;
   const pigeons = buildPigeons(T,scene,kit);
+  arcade.register(first,arcade.box(-38,-1,1.1,38,8,18));
   const theatre = buildTheatre(T,scene,kit);
   const crowd = populate(T,scene,cabinets,kit,mobile);
   const rainway = buildRainway(T,scene,materials,mobile);
@@ -364,5 +372,5 @@ export async function buildStreet(T, mobile = false) {
   };
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club, saloon };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club, saloon, arcade };
 }
