@@ -41,6 +41,7 @@ export class QuayRoom extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));
     // Restore active members on wake. No message history is stored or replayed.
     this.players=new Map();
+    this.saloon={darts:null,shuffle:null,pool:null};
     for (const ws of ctx.getWebSockets()) {
       const s=ws.deserializeAttachment();
       if (s?.peer) this.players.set(ws,s);
@@ -94,8 +95,65 @@ export class QuayRoom extends DurableObject {
     const s={peer,token,window:Date.now(),frames:0,lastChat:0,lastEmote:0,lastEdit:0};
     this.players.set(ws,s);
     ws.serializeAttachment(s);
-    send(ws,{t:'welcome',me:peer,peers});
+    send(ws,{t:'welcome',me:peer,peers,saloon:this.saloon});
     this.announce(ws,{t:current ? 'profile' : 'arrive',peer});
+  }
+
+  leaveSaloon(id, onlyGame=null) {
+    for (const game of onlyGame ? [onlyGame] : ['darts','shuffle','pool']) {
+      const table=this.saloon[game];
+      if (!table || !table.players.some(p=>p.id===id)) continue;
+      table.players=table.players.filter(p=>p.id!==id);
+      if (!table.players.length) this.saloon[game]=null;
+      else { table.turn=0; table.state=null; }
+      this.announce(null,{t:'saloon',game,action:'sync',table:this.saloon[game]});
+    }
+  }
+
+  handleSaloon(ws, s, data) {
+    const {game,action}=data;
+    if (game!=='darts' && game!=='shuffle' && game!=='pool') return;
+    const now=Date.now();
+    if (now-(s.lastSaloon || 0)<120) return;
+    s.lastSaloon=now;
+    const {id,name}=s.peer;
+    const maxPlayers=game==='pool' ? 1 : 2;
+    let table=this.saloon[game];
+    if (action==='join') {
+      if (!table) {
+        table=this.saloon[game]={players:[{id,name}],turn:0,state:null};
+      } else if (!table.players.some(p=>p.id===id) && table.players.length<maxPlayers) {
+        table.players.push({id,name});
+      } else return;
+      this.announce(null,{t:'saloon',game,action:'sync',table});
+    } else if (action==='leave' || action==='reset') {
+      if (action==='reset' && table?.players.some(p=>p.id===id)) {
+        this.saloon[game]=null;
+        this.announce(null,{t:'saloon',game,action:'sync',table:null});
+      } else this.leaveSaloon(id,game);
+    } else if (action==='shot') {
+      if (!table) table=this.saloon[game]={players:[{id,name}],turn:0,state:null};
+      const active=table.players[table.turn];
+      if (!active || active.id!==id) return;
+      const payload=data.payload && typeof data.payload==='object' ? data.payload : null;
+      if (!payload || JSON.stringify(payload).length>420) return;
+      if (typeof data.nextTurn==='number' && (data.nextTurn===0 || data.nextTurn===1) && data.nextTurn<table.players.length) {
+        table.turn=data.nextTurn;
+      }
+      table.state=data.state && typeof data.state==='object' ? data.state : table.state;
+      this.announce(ws,{t:'saloon',game,action:'shot',id,name,payload,table});
+      send(ws,{t:'saloon',game,action:'sync',table});
+    } else if (action==='settle') {
+      if (!table || !table.players.some(p=>p.id===id)) return;
+      if (typeof data.nextTurn==='number' && (data.nextTurn===0 || data.nextTurn===1) && data.nextTurn<table.players.length) {
+        table.turn=data.nextTurn;
+      }
+      if (data.state && typeof data.state==='object' && JSON.stringify(data.state).length<=520) {
+        table.state=data.state;
+      }
+      this.announce(ws,{t:'saloon',game,action:'settle',id,state:table.state,table});
+      send(ws,{t:'saloon',game,action:'sync',table});
+    }
   }
 
   webSocketMessage(ws, raw) {
@@ -132,7 +190,10 @@ export class QuayRoom extends DurableObject {
           Math.abs(yaw)<7 && Number.isInteger(cabinet) && cabinet>=-1 && cabinet<machines.length) {
         s.peer.pose={x,z,yaw,pitch,headYaw,cabinet};
         this.announce(ws,{t:'pose',id,pose:s.peer.pose});
+        if (!inSaloon) this.leaveSaloon(id);
       }
+    } else if (data.t==='saloon') {
+      this.handleSaloon(ws,s,data);
     } else if (data.t==='chat') {
       const text=clean(data.text);
       if (now-s.lastChat<850) send(ws,{t:'notice',text:'Slow down a moment, then send again.'});
@@ -149,7 +210,10 @@ export class QuayRoom extends DurableObject {
     this.players.delete(ws);
     ws.serializeAttachment(null);
     if (code!==1006) {try {ws.close();} catch {}}
-    if (peer) this.announce(ws,{t:'depart',id:peer.id});
+    if (peer) {
+      this.leaveSaloon(peer.id);
+      this.announce(ws,{t:'depart',id:peer.id});
+    }
   }
 
   webSocketError(ws) {

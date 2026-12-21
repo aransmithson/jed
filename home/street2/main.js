@@ -11,8 +11,8 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=wobble';
-import { createTogether } from './together.js?v=meadow';
+import { buildStreet } from './world.js?v=bar2p';
+import { createTogether } from './together.js?v=bar2p';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
 import { makeAmbience } from './ambience.js?v=meadow';
@@ -880,9 +880,11 @@ async function init() {
   const lens = createLens(T,renderer,scene,camera);
   together=createTogether(T,scene,crowd,cabinets,theatre,player,{
     saloonSeats:saloon.seats,
+    saloon:msg=>saloon.receive(msg),
     canOpen:()=>!handoff && !tables.active && ['intro','walk','machine'].includes(state),
     arrive, resetInput, requestLook, finish:returnToCabinet
   });
+  saloon.setNet(together.saloonNet);
   let time=0,quality=1,frameCount=0,sampleStart=0;
   let arcadeQuality=1,streetQuality=1,profilingArcade=false;
   function render() {

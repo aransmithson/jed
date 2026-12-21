@@ -55,7 +55,7 @@ export function roomLink(events) {
           if (Date.now()-lastPong>55000) return retryLater();
           if (ws.readyState===WebSocket.OPEN) ws.send('ping');
         },20000);
-        events.welcome(data.me);
+        events.welcome(data.me,data.saloon);
         return;
       }
       if (!ready) return;
@@ -74,6 +74,7 @@ export function roomLink(events) {
         if (peer) { peer.pose=data.pose; events.pose(peer); }
       } else if (data.t==='chat') events.chat(data.id,data.text);
       else if (data.t==='emote') events.emote(data.id,data.kind);
+      else if (data.t==='saloon') events.saloon?.(data);
       else if (data.t==='notice') events.notice(data.text);
     };
     ws.onclose=event=>{
@@ -109,6 +110,7 @@ export function roomLink(events) {
     change(){send({t:'profile',...profile});},
     chat:text=>send({t:'chat',text}),
     emote:kind=>send({t:'emote',kind}),
+    saloon:data=>send({t:'saloon',...data}),
     position(player,cabinet,force=false) {
       if (!ready || socket.bufferedAmount>8192) return;
       const now=performance.now();

@@ -1,5 +1,5 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { saloonPlay, field, pockets, dartOrder } from './saloon-play.js?v=wobble';
+import { saloonPlay, field, pockets, dartOrder } from './saloon-play.js?v=bar2p';
 
 const tau=Math.PI*2;
 const walnut='#613723', edge='#42261d', brass='#bb8750', ivory='#f6dfac';
@@ -150,10 +150,14 @@ export function buildSaloonGames(T,scene,kit){
     c.fillRect(90,785,140,2);write(c,'S H U F F L E',160,810,17,'#956e47');
   });
   flat(shuffle,0,st+.001,0,2*sw,2*sd,maple);
-  const pucks=Array.from({length:4},(_,i)=>{
-    const g=group(liveShuffle,0,0,0,'Copper weight '+(i+1));
-    drum(g,0,.020,0,.075,.039,'#675751');drum(g,0,.045,0,.073,.016,'#cc9456');
-    drum(g,0,.055,0,.06,.012,'#a14030');drum(g,0,.062,0,.021,.004,ivory);return g;
+  // 8 weights: even indices are P1 (copper/crimson), odd indices are P2 (steel/teal).
+  const pucks=Array.from({length:8},(_,i)=>{
+    const p2=i%2===1;
+    const g=group(liveShuffle,0,0,0,(p2?'Teal':'Copper')+' weight '+(Math.floor(i/2)+1));
+    drum(g,0,.020,0,.075,.039,'#675751');
+    drum(g,0,.045,0,.073,.016,p2?'#9eb9c4':'#cc9456');
+    drum(g,0,.055,0,.06,.012,p2?'#228a94':'#a14030');
+    drum(g,0,.062,0,.021,.004,ivory);return g;
   });
   const shuffleLine=guide(liveShuffle,9,.58,'#713e2a');
   const meter=group(liveShuffle,0,st+.031,sd+.20,'Sliding weight power');
@@ -203,13 +207,24 @@ export function buildSaloonGames(T,scene,kit){
   });
   print(darts,-.768,0,-.017,.217,1.10,chalk);
   const slate=map(192,768,()=>{});print(darts,.768,0,-.017,.217,1.10,slate);
-  function dartScore(hits){
+  function dartScore(hits,versus=null){
     const c=slate.image.getContext('2d');
     c.fillStyle='#303c34';c.fillRect(0,0,192,768);
-    write(c,'THIS',96,72,42);write(c,'VISIT',96,117,40);
-    for(let i=0;i<3;i++)write(c,hits[i]??'–',96,217+125*i,62);
-    c.fillStyle='#a3ad93';c.fillRect(22,532,148,3);
-    write(c,hits.reduce((sum,n)=>sum+n,0),96,631,62,'#f3c580');slate.needsUpdate=true;
+    if(versus){
+      const [n1,n2]=versus.names,[t1,t2]=versus.totals;
+      write(c,n1.slice(0,8).toUpperCase(),96,56,28,versus.turn===0?'#f3c580':'#b8c4ac');
+      write(c,'VS',96,90,20,'#9eab91');
+      write(c,n2.slice(0,8).toUpperCase(),96,122,28,versus.turn===1?'#f3c580':'#b8c4ac');
+      for(let i=0;i<3;i++)write(c,hits[i]??'–',96,217+125*i,58);
+      c.fillStyle='#a3ad93';c.fillRect(22,532,148,3);
+      write(c,(t1??'–')+' / '+(t2??'–'),96,631,42,'#f3c580');
+    }else{
+      write(c,'THIS',96,72,42);write(c,'VISIT',96,117,40);
+      for(let i=0;i<3;i++)write(c,hits[i]??'–',96,217+125*i,62);
+      c.fillStyle='#a3ad93';c.fillRect(22,532,148,3);
+      write(c,hits.reduce((sum,n)=>sum+n,0),96,631,62,'#f3c580');
+    }
+    slate.needsUpdate=true;
   }
   const dartMeshes=Array.from({length:3},(_,i)=>{
     const g=group(liveDarts,0,0,0,'Dart '+(i+1));

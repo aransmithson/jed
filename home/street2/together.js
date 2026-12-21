@@ -1,4 +1,4 @@
-import { roomLink } from './room-link.js?v=casino';
+import { roomLink } from './room-link.js?v=bar2p';
 import { insideSaloon } from './saloon-floor.js';
 import { visitors } from './visitors.js?v=spur';
 import { underground } from './club-floor.js';
@@ -203,12 +203,13 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
   }
 
   const link=roomLink({
-    welcome(self) {
+    welcome(self,saloon) {
       const first=!me;
       acceptProfile(self);
       avatars.clear();
       for (const peer of link.peers.values()) avatars.pose(peer);
       if (first && cabinet<0) controls.arrive([...link.peers.values()]);
+      if (saloon) controls.saloon?.({all:saloon});
       link.position(player,cabinet,true);
       status(true);
       line(null,first ? 'Public chat · Everyone here can read your messages. Keep personal details private.' : 'Back online.',false);
@@ -252,6 +253,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
       } else avatars.emote(id,motion);
       line(peer,motion.icon+' '+(peer===me ? motion.label : motion.caption),false);
     },
+    saloon(msg) { controls.saloon?.(msg); },
     connection:status,notice:message=>line(null,message)
   });
 
@@ -425,6 +427,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     get active(){return joined;},
     get open(){return dialog.open;},
     show,join,play,emote,
+    saloonNet:{send:data=>link.saloon(data),me:()=>me},
     disable() {
       feedLayers.disconnect();clearTimeout(feedTimer);feed.replaceChildren();feed.hidden=true;
       link.stop();avatars.clear();stage.stop();dialog.close();wardrobe.hidden=pick.hidden=button.hidden=quick.hidden=true;

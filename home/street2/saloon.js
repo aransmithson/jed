@@ -1,5 +1,5 @@
 import { buildSaloonRoom } from './saloon-room.js?v=smooth';
-import { buildSaloonGames } from './saloon-games.js?v=wobble';
+import { buildSaloonGames } from './saloon-games.js?v=bar2p';
 import { buildSaloonService } from './saloon-service.js?v=radio';
 import { insideSaloon, saloonBounds, makeCellarPad, ampKnob, turnSaloonSwitch } from './saloon-floor.js?v=radio';
 
@@ -62,6 +62,7 @@ export function buildSaloon(T,scene,kit) {
   }
   return {
     target,interact,stand,seats:room.seats,inside:p=>insideSaloon(p.x,p.z),
+    receive:games.receive,setNet:games.setNet,
     get seated(){return !!seated;},
     bounds(x,z) {
       const allowed=saloonBounds(x,z,room.doorTravel);
