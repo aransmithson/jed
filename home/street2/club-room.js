@@ -64,7 +64,13 @@ export function furnishClub(T,scene,kit,artwork){
     box(s*entrance.half,1.6,5.59,.095,3.2,.09,amber);
     for(let i=0;i<24;i++){
       const z=-5.44+i*.47;
-      if(s<0 && z>lowTideGap.z-lowTideGap.half-.15 && z<lowTideGap.z+lowTideGap.half+.68)continue;
+      if(s<0 && Math.abs(z-lowTideGap.z)<lowTideGap.half-.03){
+        // Keep the upper portion of each slat continuous above the concealed door.
+        const topH=3.85-lowTideGap.height;
+        box(s*6.72,lowTideGap.height+topH/2,z,.11,topH,.061,wood);
+        if(i%3===1)box(s*6.65,lowTideGap.height+(3.79-lowTideGap.height)/2,z,.029,3.79-lowTideGap.height,.021,pink);
+        continue;
+      }
       box(s*6.72,1.93,z,.11,3.84,.061,wood);
       if(i%3===1)box(s*6.65,1.93,z,.029,3.73,.021,s<0?pink:sea);
     }

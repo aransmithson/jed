@@ -205,38 +205,61 @@ export function buildDeepRoom(T, scene, kit) {
     lights.push({ light, base });
     return light;
   }
-  // --- 1. Doorways, sliding leaves & tunnel-side latches ---
+  // --- 1. Doorways, concealed sliding wall panels & tunnel-side latches ---
   const doorLeaves = {};
   const latches = [];
 
   for (const door of doors) {
-    // Frame around the doorway
+    // Recess the stone-and-brass tunnel frame behind the room wall so it stays
+    // completely invisible from inside Low Tide and Velvet Vice until opened.
     const tanX = door.nz, tanZ = -door.nx;
     const doorRot = Math.atan2(door.nx, door.nz);
     const frame = new T.Group();
-    frame.position.set(door.x, door.y, door.z);
+    frame.position.set(door.x + door.nx * .22, door.y, door.z + door.nz * .22);
     frame.rotation.y = doorRot;
     shell.add(frame);
     for (const s of [-1, 1]) {
-      box(s * (door.half + .06), door.height / 2, 0, .12, door.height + .08, .28, brass, frame);
-      box(s * (door.half + .01), door.height / 2, -.12, .025, door.height - .08, .025, teal, frame);
+      box(s * (door.half + .06), door.height / 2, 0, .12, door.height + .08, .22, brass, frame);
+      box(s * (door.half + .01), door.height / 2, .09, .025, door.height - .08, .025, teal, frame);
     }
-    box(0, door.height + .05, 0, door.half * 2 + .24, .11, .28, brass, frame);
-    box(0, .01, 0, door.half * 2 + .06, .03, .30, brass, frame);
+    box(0, door.height + .05, 0, door.half * 2 + .24, .11, .22, brass, frame);
+    box(0, .01, 0, door.half * 2 + .06, .03, .24, brass, frame);
 
-    // Sliding heavy slate-and-brass door leaf
+    // Concealed sliding wall panel: the room-facing side matches the room's own
+    // wall and trim seamlessly; the tunnel-facing side is stone and brass.
     const leaf = new T.Group();
     leaf.position.set(door.x, door.y, door.z);
     leaf.rotation.y = doorRot;
     panelsGroup.add(leaf);
-    box(0, door.height / 2, 0, door.half * 2 + .04, door.height, .11, stone, leaf);
-    for (const s of [-1, 1]) {
-      box(0, door.height / 2, s * .06, door.half * 1.6, door.height - .28, .02, slate, leaf);
-      box(0, door.height / 2, s * .072, .36, .36, .02, brass, leaf).rotation.z = Math.PI / 4;
-      box(0, door.height / 2, s * .08, .18, .18, .018, teal, leaf).rotation.z = Math.PI / 4;
-      for (const rx of [-.34, .34]) box(rx, door.height / 2, s * .068, .03, door.height - .34, .018, brass, leaf);
+    if (door.id === 'lowTide') {
+      box(0, door.height / 2, 0, door.half * 2 + .02, door.height, .19, '#1e2734', leaf);
+      // Continue Low Tide's vertical walnut slats, pink neon ribs, and amber floor strip.
+      const wood = '#703e33', clubPink = lit('#ff5f86'), clubAmber = lit('#ffbc64');
+      const gapZ = door.x - (-29.35);
+      for (let i = 0; i < 24; i++) {
+        const z = -5.44 + i * .47;
+        if (Math.abs(z - gapZ) >= door.half - .03) continue;
+        const localX = z - gapZ;
+        box(localX, door.height / 2, -.17, .061, door.height, .11, wood, leaf);
+        if (i % 3 === 1) box(localX, door.height / 2, -.24, .021, door.height, .029, clubPink, leaf);
+      }
+      box(0, .125, -.22, door.half * 2 + .02, .043, .04, clubAmber, leaf);
+    } else {
+      // Continue Velvet Vice's plum wall, iron skirting, brass bead, and pink pinstripe.
+      const iron = '#241c2c', cellarBrass = '#d29453', cellarPink = lit('#ff1856');
+      box(0, door.height / 2, 0, door.half * 2 + .02, door.height, .13, '#291424', leaf);
+      for (const [y, h, m] of [[.15, .30, iron], [.28, .022, cellarBrass], [.058, .025, cellarPink]]) {
+        box(0, y, -.12, door.half * 2 + .02, h, .08, m, leaf);
+      }
     }
-    doorLeaves[door.id] = { leaf, baseX: door.x, baseZ: door.z, slideX: tanX, slideZ: tanZ, half: door.half, travel: 0 };
+    // Tunnel-facing stone-and-brass backing on the +Z face of the sliding panel.
+    box(0, door.height / 2, .11, door.half * 1.9, door.height - .08, .04, slate, leaf);
+    box(0, door.height / 2, .135, .34, .34, .018, brass, leaf).rotation.z = Math.PI / 4;
+    box(0, door.height / 2, .142, .16, .16, .016, teal, leaf).rotation.z = Math.PI / 4;
+    doorLeaves[door.id] = {
+      leaf, baseX: door.x, baseZ: door.z,
+      nx: door.nx, nz: door.nz, slideX: tanX, slideZ: tanZ, half: door.half, travel: 0
+    };
     latches.push(buildTunnelLatch(T, kit, dynamic, door));
   }
 
@@ -517,10 +540,12 @@ export function buildDeepRoom(T, scene, kit) {
       if (leaf.travel !== target) {
         const delta = reduced ? 1 : Math.max(0, dt) / 1.05;
         leaf.travel = target ? Math.min(1, leaf.travel + delta) : Math.max(0, leaf.travel - delta);
-        const u = leaf.travel * leaf.travel * (3 - 2 * leaf.travel);
-        const shift = (leaf.half * 2 + .16) * u;
-        leaf.leaf.position.x = leaf.baseX + leaf.slideX * shift;
-        leaf.leaf.position.z = leaf.baseZ + leaf.slideZ * shift;
+        const p = Math.min(1, leaf.travel / .22);
+        const s = Math.max(0, (leaf.travel - .18) / .82);
+        const pocket = .26 * p * p * (3 - 2 * p);
+        const slide = (leaf.half * 2 + .18) * s * s * (3 - 2 * s);
+        leaf.leaf.position.x = leaf.baseX + leaf.nx * pocket + leaf.slideX * slide;
+        leaf.leaf.position.z = leaf.baseZ + leaf.nz * pocket + leaf.slideZ * slide;
       }
     }
 

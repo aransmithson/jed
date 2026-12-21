@@ -1,5 +1,5 @@
 import { canEnter,entrance,clubTarget,clubSpace,clubPoint,origin,depth,underground,useItem,stair } from './club-floor.js';
-import { furnishClub } from './club-room.js?v=smooth';
+import { furnishClub } from './club-room.js?v=hidden';
 import { clubEffects,ripDuration } from './club-fx.js?v=rip';
 
 const labels={buy:'Buy flower · 1 coin',take:'Pick up bong',return:'Return bong',grind:'Grind flower',
