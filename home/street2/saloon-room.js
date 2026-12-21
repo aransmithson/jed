@@ -1,8 +1,8 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { furnishCellar, throne } from './saloon-cellar.js';
+import { furnishCellar, throne } from './saloon-cellar.js?v=smooth';
 import { cellarGap } from './deep-floor.js';
 import { backbarGlass, bootNeon, copperSign, plankFloor, longhorn } from './saloon-art.js?v=radio';
-import { buildStage } from './saloon-stage.js?v=picking';
+import { buildStage } from './saloon-stage.js?v=smooth';
 
 const halfPi = Math.PI / 2, tau = Math.PI * 2;
 const ink = '#241e28', iron = '#3b3841', copper = '#b67551', brass = '#bc925c';
@@ -179,7 +179,7 @@ export function buildSaloonRoom(T, scene, kit) {
   }
   box(11.36,1.47,23.90,.06,.38,1.53,walnut);
   for(let i=-1;i<=1;i++)horseshoe(11.405,1.47,23.90+i*.49,i===0?.14:.12,i===0?brass:'#8c664b');
-  const stage=buildStage(T,hall,kit,obstacle);
+  const stage=buildStage(T,hall,kit,obstacle,scene);
   box(26.443,2.38,19.19,.106,1.51,2.97,copper);
   print(26.379,2.38,19.19,2.90,1.44,sprite(704,360,bootNeon),-halfPi);
   // Felt hats turned down over two pegs in the coat bay.
@@ -347,8 +347,8 @@ export function buildSaloonRoom(T, scene, kit) {
     shape(shade,x,3.07,27.38,.24,.18,.24,copper);
     cyl(x,2.972,27.38,.214,.026,honey);
   }
-  const barLamp=new T.PointLight('#ffc27a',11,9,2);
-  barLamp.position.set(17.5,2.81,26.1);hall.add(barLamp);
+  const barLamp=new T.PointLight('#ffc27a',0,9,2);
+  barLamp.position.set(17.5,2.81,26.1);scene.add(barLamp);
 
   // The stair roof, rails and wall lights follow the slope.
   const run=6,rise=3.365,steps=18,stepDepth=run/steps,stepHeight=rise/steps;
@@ -381,11 +381,10 @@ export function buildSaloonRoom(T, scene, kit) {
   // Batch the moving wall at its closed transform; all four roots otherwise
   // use world coordinates. Never merge the panel into the fixed rear wall.
   for(const root of [facade,hall,panel,cellar])batchStaticScenery(T,root);
+  const lanterns=furnishCellar(T,cellar,kit,obstacle,scene);
   cellar.visible=false;
   let doorTravel=0;
-  let lanterns;
   function update(dt,open,player,reduced,songTime,deepOpen=false) {
-    if ((open || deepOpen) && !lanterns) lanterns=furnishCellar(T,cellar,kit,obstacle);
     const target=open?1:0;
     if(doorTravel!==target) {
       const delta=Math.max(0,dt)/1.08;
@@ -396,9 +395,11 @@ export function buildSaloonRoom(T, scene, kit) {
     }
     const near=!player || (player.x>-9 && player.x<42 && player.z>0 && player.z<40);
     hall.visible=near;panel.visible=near;
+    barLamp.intensity=near ? 11 : 0;
+    stage.setLit(near);
     if (near) stage.update(dt,reduced,songTime);
     cellar.visible=(doorTravel>0 || deepOpen) && (!player || deepOpen || (player.z>19 && player.x>10));
-    if (cellar.visible && lanterns) lanterns(dt,reduced);
+    lanterns(dt,reduced,cellar.visible);
   }
   function blocks(x,z) {
     return supports.some(([left,right,front,back])=>x>left && x<right && z>front && z<back);

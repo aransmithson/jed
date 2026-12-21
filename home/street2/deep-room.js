@@ -197,6 +197,14 @@ export function buildDeepRoom(T, scene, kit) {
     return m;
   }
 
+  const lights = [];
+  function addLight(color, base, distance, decay, x, y, z) {
+    const light = new T.PointLight(color, 0, distance, decay);
+    light.position.set(x, y, z);
+    scene.add(light);
+    lights.push({ light, base });
+    return light;
+  }
   // --- 1. Doorways, sliding leaves & tunnel-side latches ---
   const doorLeaves = {};
   const latches = [];
@@ -313,9 +321,7 @@ export function buildDeepRoom(T, scene, kit) {
         }
         for (const frac of [-.28, .28]) {
           const lx = a.x + dx * (.5 + frac), ly = a.y + dy * (.5 + frac) + 2.15, lz = a.z + dz * (.5 + frac);
-          const pl = new T.PointLight('#68b8ff', 6.5, 9, 1.8);
-          pl.position.set(lx, ly, lz);
-          dynamic.add(pl);
+          addLight('#68b8ff', 6.5, 9, 1.8, lx, ly, lz);
         }
       }
     }
@@ -494,14 +500,10 @@ export function buildDeepRoom(T, scene, kit) {
     }
   }
 
-  // Observatory lighting
-  const projLight = new T.PointLight('#74b8ff', 14, 14, 1.6);
-  projLight.position.set(hub.x, hubY + 2.4, hub.z);
-  const domeLight = new T.PointLight('#a66eff', 10, 16, 1.5);
-  domeLight.position.set(hub.x, hubY + wallHeight + 2.2, hub.z);
-  const warmAccent = new T.PointLight('#ffbd73', 6, 8, 2);
-  warmAccent.position.set(hub.x, hubY + 1.2, hub.z);
-  dynamic.add(projLight, domeLight, warmAccent);
+  // Observatory lighting (kept on root scene so toggling root.visible never recompiles shaders)
+  addLight('#74b8ff', 14, 14, 1.6, hub.x, hubY + 2.4, hub.z);
+  addLight('#a66eff', 10, 16, 1.5, hub.x, hubY + wallHeight + 2.2, hub.z);
+  addLight('#ffbd73', 6, 8, 2, hub.x, hubY + 1.2, hub.z);
 
   batchStaticScenery(T, shell);
   root.visible = false;
@@ -530,6 +532,7 @@ export function buildDeepRoom(T, scene, kit) {
 
     const anyOpen = doorLeaves.lowTide.travel > 0 || doorLeaves.cellar.travel > 0;
     root.visible = inside || (anyOpen && anyNear);
+    for (const { light, base } of lights) light.intensity = root.visible ? base : 0;
     if (!root.visible) return;
 
     if (!reduced) clock += dt;

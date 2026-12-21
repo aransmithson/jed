@@ -1,9 +1,9 @@
-import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
+import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=smooth';
 import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
-import { buildClub } from './club.js?v=deep';
-import { buildSaloon } from './saloon.js?v=deep';
-import { buildDeep } from './deep.js?v=cosmos';
+import { buildClub } from './club.js?v=smooth';
+import { buildSaloon } from './saloon.js?v=smooth';
+import { buildDeep } from './deep.js?v=smooth';
 import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';

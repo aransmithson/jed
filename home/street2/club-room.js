@@ -256,9 +256,14 @@ export function furnishClub(T,scene,kit,artwork){
   const tv=makeTelevision(T,kit,root,artwork);
   batchStaticScenery(T,fixed);
   root.add(fixed);
-  for(const [x,y,z,c,power,range] of [[0,2.5,-2.26,'#ff9949',19,6],[-4.45,2.67,.25,'#ff476b',14,6],[4.66,2.46,-4.64,'#ffbfff',13,4.6],[3.6,2.85,2.5,'#25ffe3',16,6.2]])
-    add(new T.PointLight(c,power,range),x,y,z,root);
+  const lights=[[0,2.5,-2.26,'#ff9949',19,6],[-4.45,2.67,.25,'#ff476b',14,6],[4.66,2.46,-4.64,'#ffbfff',13,4.6],[3.6,2.85,2.5,'#25ffe3',16,6.2]].map(([x,y,z,c,power,range])=>{
+    const l=new T.PointLight(c,0,range);
+    l.position.set(origin.x+z,origin.y+y,origin.z-x);
+    scene.add(l);
+    return {l,power};
+  });
+  function setLit(on){for(const {l,power} of lights)l.intensity=on?power:0;}
   root.name='Low Tide · basement club';root.position.copy(origin);root.rotation.y=Math.PI/2;
   scene.add(root);
-  return {root,residents,tv,loan,grinder,glass,atmosphere};
+  return {root,residents,tv,loan,grinder,glass,atmosphere,setLit};
 }

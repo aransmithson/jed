@@ -184,7 +184,7 @@ function buildGuitarist(T) {
   return {root,play};
 }
 
-export function buildStage(T,hall,kit,obstacle) {
+export function buildStage(T,hall,kit,obstacle,scene) {
   const stage=new T.Group(),live=new T.Group();
   stage.name='Copper Range stage';stage.position.set(11.48,0,20.24);stage.rotation.y=Math.PI/2;
   hall.add(stage);
@@ -245,21 +245,33 @@ export function buildStage(T,hall,kit,obstacle) {
   }
   const guitarist=buildGuitarist(T);
   guitarist.root.position.set(0,.365,1.058);live.add(guitarist.root);
-  const spot=new T.PointLight('#ffb47a',3.3,3.9,2);
-  spot.position.set(-.45,2.82,2.16);live.add(spot);
-  const rim=new T.PointLight('#fa267d',2.8,3.5,2);
-  rim.position.set(1.09,2.32,.54);live.add(rim);
+  const lightParent=scene || live;
+  const spot=new T.PointLight('#ffb47a',0,3.9,2);
+  const rim=new T.PointLight('#fa267d',0,3.5,2);
+  if (scene) {
+    spot.position.set(11.48+2.16,2.82,20.24+.45);
+    rim.position.set(11.48+.54,2.32,20.24-1.09);
+  } else {
+    spot.position.set(-.45,2.82,2.16);
+    rim.position.set(1.09,2.32,.54);
+  }
+  lightParent.add(spot,rim);
   // The static stage joins the saloon's instance batch. Mount the moving
   // rig afterwards so its joints and the guitar remain independently posed.
-  let elapsed=0,dialAngle=-.66;
+  let elapsed=0,dialAngle=-.66,lit=false;
+  function setLit(on) {
+    lit=on;
+    spot.intensity=on ? 3.3 : 0;
+    if (!on) rim.intensity=0;
+  }
   function update(dt,reduced,songTime) {
     if(!live.parent)stage.add(live);
     elapsed=songTime ?? elapsed+dt;
     guitarist.play(elapsed,reduced);
     const pulse=reduced ? 0 : Math.sin(elapsed*tau*1.6);
-    rim.intensity=2.8+.55*pulse;
+    rim.intensity=lit ? 2.8+.55*pulse : 0;
     for(const meter of meters)meter.scale.x=.31+.13*pulse;
     pointer.rotation.z+=(dialAngle-pointer.rotation.z)*(reduced ? 1 : 1-Math.exp(-dt*14));
   }
-  return {update,turnDial(){dialAngle=-dialAngle;}};
+  return {update,setLit,turnDial(){dialAngle=-dialAngle;}};
 }

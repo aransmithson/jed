@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=cosmos';
+import { buildStreet } from './world.js?v=smooth';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -1081,6 +1081,12 @@ async function init() {
     if(club.particles(dt,camera,reduceMotion.matches))refreshAfterglow();
     render();
   }
+  // Pre-compile all room shaders once during startup while hidden groups are
+  // temporarily visible, so opening doors never triggers a WebGL compile hitch.
+  const hiddenRoots = scene.children.filter(c => !c.visible);
+  for (const c of hiddenRoots) c.visible = true;
+  renderer.compile(scene, camera);
+  for (const c of hiddenRoots) c.visible = false;
   renderer.setAnimationLoop(frame);
   frame(performance.now());
   start.disabled = false;

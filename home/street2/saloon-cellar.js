@@ -62,7 +62,7 @@ function carpet(c) {
   c.lineWidth=11;c.stroke(new Path2D('M0 84 C-188 -46 -53 -115 0 -44 C53 -115 188 -46 0 84Z'));
 }
 
-export function furnishCellar(T,cellar,kit,obstacle) {
+export function furnishCellar(T,cellar,kit,obstacle,scene) {
   const room=new T.Group();
   room.name='Velvet Vice';
   const iron='#241c2c', brass='#d29453', oxblood='#731430', hide='#24101f';
@@ -231,10 +231,15 @@ export function furnishCellar(T,cellar,kit,obstacle) {
   batchStaticScenery(T,room);
   room.position.y=-3.30;
   cellar.add(room);
-  const red=new T.PointLight('#ff204d',9,6,2),blue=new T.PointLight('#418eff',4,5,2);
-  red.position.set(tx,2.29,40.39);blue.position.set(23.85,2.05,39.70);room.add(red,blue);
+  const red=new T.PointLight('#ff204d',0,6,2),blue=new T.PointLight('#418eff',0,5,2);
+  if (scene) {
+    red.position.set(tx,-3.30+2.29,40.39);blue.position.set(23.85,-3.30+2.05,39.70);scene.add(red,blue);
+  } else {
+    red.position.set(tx,2.29,40.39);blue.position.set(23.85,2.05,39.70);room.add(red,blue);
+  }
   let time=0;
-  return (dt,reduced)=>{
+  return (dt,reduced,visible=true)=>{
+    if (!visible) { red.intensity=0; blue.intensity=0; return; }
     time+=dt;
     red.intensity=reduced?9:9+.9*Math.sin(time*1.14);
     blue.intensity=reduced?4:4+.5*Math.sin(time*.87);

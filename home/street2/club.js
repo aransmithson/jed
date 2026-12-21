@@ -1,5 +1,5 @@
 import { canEnter,entrance,clubTarget,clubSpace,clubPoint,origin,depth,underground,useItem,stair } from './club-floor.js';
-import { furnishClub } from './club-room.js?v=deep';
+import { furnishClub } from './club-room.js?v=smooth';
 import { clubEffects,ripDuration } from './club-fx.js?v=rip';
 
 const labels={buy:'Buy flower · 1 coin',take:'Pick up bong',return:'Return bong',grind:'Grind flower',
@@ -11,7 +11,10 @@ export function buildClub(T,scene,kit,artwork,secret){
     if(room)return;
     room=furnishClub(T,scene,kit,artwork);
     fx=clubEffects(T,scene,kit,room.glass);
+    room.root.visible=false;
+    fx.rings.visible=false;
   }
+  load();
   function bounds(x,z,deepOpen=false){
     if(x>entrance.x+.32 || z>=1)return null;
     return canEnter(x,z,deepOpen && x<stair.end-.28 ? 1 : secret.travel);
@@ -96,6 +99,7 @@ export function buildClub(T,scene,kit,artwork,secret){
     if(!room)return;
     if(fx.kind==='smoke' && !active(p))fx.start('');
     room.root.visible=(secret.travel>0 || deepOpen) && (underground(p.x,p.z) || deepOpen || (p.x< -5.51 && p.z<1.84));
+    room.setLit(room.root.visible);
     fx.rings.visible=room.root.visible;
     if(!room.root.visible)return;
     if(!reduced)clock+=dt;

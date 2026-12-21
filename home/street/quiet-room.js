@@ -153,8 +153,8 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall
   });
   moonMap.magFilter=T.LinearFilter;
   inscription(room,.1,3.02,-14.59,3.8,3.8,moonMap);
-  const moonFill=new T.PointLight('#a1bfd8',10,7,2);
-  moonFill.position.set(.1,3,-13.77);room.add(moonFill);
+  const moonFill=new T.PointLight('#a1bfd8',0,7,2);
+  moonFill.position.set(shopCenterX+.1,3,threshold.z-13.77);scene.add(moonFill);
   // Reeds and seed lights at the margins break up the horizon without blocking the aisle.
   const frond=new T.SphereGeometry(1,9,6);
   const stems=[], seeds=[];
@@ -253,6 +253,7 @@ export async function buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall
       slide=T.MathUtils.clamp(slide+(doorOpen?1:-1)*(reduced?1:dt*2.25),0,1);
       leaves.forEach((leaf,i)=>leaf.position.x=door.x+(i?1:-1)*(.454+smooth(slide)*.93));
       room.visible=slide>0||insideRetreat(p.x,p.z);
+      moonFill.intensity=room.visible?10:0;
       if(room.visible&&!reduced){time+=dt;motes.position.y=Math.sin(time*.32)*.065;flicker(time);}
       for(const pod of pods){
         pod.open=T.MathUtils.clamp(pod.open+(pod===active?1:-1)*(reduced?1:dt*1.85),0,1);
