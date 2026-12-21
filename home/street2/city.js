@@ -382,7 +382,7 @@ export function buildCity(T, scene, { box, wall, face, sprite, lit, obstacles })
       ctx.textAlign='center';ctx.fillStyle='#0b1c27';ctx.font='900 117px Arial';
       ctx.fillText(s<0?'W':'E',96,138);
       ctx.fillStyle='#effdff';ctx.font='900 105px Arial';
-      ctx.fillText('NEON QUAY',542,135,629);
+      ctx.fillText('METRO CENTRE',542,135,629);
       ctx.fillStyle=tint;
       for(let i=0;i<2;i++){
         const y=65+i*42;

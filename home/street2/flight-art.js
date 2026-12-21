@@ -93,7 +93,7 @@ function shipModel(T,kit) {
 }
 
 function cityModel(T,kit,root) {
-  const city=new T.Group();city.name='Scale model · Neon Quay';root.add(city);
+  const city=new T.Group();city.name='Scale model · Metro Centre';root.add(city);
   const shapes=[];
   function add(x,y,z,w,h,d,col){shapes.push({x,y,z,w,h,d,col});}
   let seed=706;

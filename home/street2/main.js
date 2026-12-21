@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=loader';
+import { buildStreet } from './world.js?v=metro';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -367,7 +367,7 @@ function guide() {
     : player.z>12.5 && Math.abs(player.x)<5 ? (Math.cos(player.yaw)<0 ? 'Walk through the casino entrance.' : 'Arcade ahead · Casino behind you')
     : best?.visitor && target===best ? best.visitor.name+' is playing '+best.game.title+'.'
     : watching ? (Math.cos(player.yaw)<0 ? 'Exit through the lit doorway.' : 'Look at a monitor to enlarge its feed.')
-    : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Neon Quay.'
+    : Math.abs(player.x)>17.8 ? 'Follow the tunnel back to Metro Centre.'
     : nearRow ? 'Take either aisle. Ask a player to move with Interact.' : byCinema ? 'Walk through the cinema doors.' : inCinema ? 'Pick up popcorn at the counter or choose a film by a seat.' : nearDoor ? 'Walk through the doorway.' : insideRetreat(player.x,player.z) ? 'Approach a Meditate or Sleep pod.' : atTill ? 'Pick a cabinet in either aisle.' : onStreet ? (together?.active ? (coarse.matches ? 'Tap the smiley to send an emote.' : 'T to chat · G for emotes · E to interact') : 'Relax to the left · Arcade ahead · Cinema to the right')
     : !wallet.coins ? 'Get coins at the change desk at the back.' : 'Face a nearby cabinet to play.');
   if (!speech.hidden && performance.now() > speechUntil) speech.hidden=true;

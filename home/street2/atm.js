@@ -1,6 +1,6 @@
 import { atmPosition, withdrawal } from '../street/cash-machine.js';
 
-// The same cash network as the arcade, with a new terminal on Neon Quay.
+// The same cash network as the arcade, with a new terminal on Metro Centre.
 export function buildCashMachine(T,scene,{box,face,sprite,lit,glow,obstacles}) {
   const {x,z}=atmPosition,body=new T.Group();
   body.position.set(x,0,z);scene.add(body);
@@ -31,7 +31,7 @@ export function buildCashMachine(T,scene,{box,face,sprite,lit,glow,obstacles}) {
   const display=paid=>sprite(640,406,c=>{
     c.fillStyle='#071229';c.fillRect(0,0,640,406);
     c.fillStyle='#203350';for(let i=0;i<406;i+=8)c.fillRect(0,i,640,1);
-    c.fillStyle='#58f4ee';c.font='bold 29px monospace';c.fillText('NEON QUAY    /    07',29,48);
+    c.fillStyle='#58f4ee';c.font='bold 29px monospace';c.fillText('METRO CENTRE  /  07',29,48);
     c.fillRect(29,65,578,3);c.fillStyle=paid?'#61ffbe':'#f4ffff';
     c.font='italic 900 76px Arial';c.fillText(paid?'DISPENSED':'WITHDRAW',27,169,575);
     c.fillStyle='#ff4d99';c.font='900 63px Arial';c.fillText(withdrawal+' NOTES',28,247);

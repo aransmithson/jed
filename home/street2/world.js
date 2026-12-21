@@ -4,7 +4,7 @@ import { buildEntrance } from './club-entrance.js?v=sequence';
 import { buildClub } from './club.js?v=smooth';
 import { buildSaloon } from './saloon.js?v=smooth';
 import { buildDeep } from './deep.js?v=warm';
-import { buildCity } from './city.js?v=spur';
+import { buildCity } from './city.js?v=metro';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=spur';
@@ -14,7 +14,7 @@ import { populate } from './district.js?v=crt';
 import { arcadeView } from './arcade-view.js';
 import { buildRainway } from './rainway.js?v=spur';
 import { weather } from './weather.js?v=spur';
-import { buildCashMachine } from './atm.js';
+import { buildCashMachine } from './atm.js?v=metro';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from '../street/cabinet.js?v=stepped-deck';
@@ -71,7 +71,7 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
     skyTex.anisotropy = 4;
     materials['observatory-sky'] = skyTex;
   } catch {}
-  await report(.44, 'Building Neon Quay…');
+  await report(.44, 'Building Metro Centre…');
   if (materials['night-sky']) {
     const sky = new T.Mesh(new T.SphereGeometry(77, 32, 18), new T.ShaderMaterial({
       uniforms: { skyMap: { value: materials['night-sky'] } },
