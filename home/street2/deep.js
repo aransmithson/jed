@@ -4,7 +4,7 @@ import {
   doors, corridors, loungers, lowTidePad, cellarPad, lowTideSwitch, cellarSwitch,
   eventLock, deepLayer, deepBounds, deepFloor, inHub, sector, fromDoor, doorDepth
 } from './deep-floor.js';
-import { buildDeepRoom } from './deep-room.js';
+import { buildDeepRoom } from './deep-room.js?v=cosmos';
 
 const savePrefix = 'jedin.street2.deep.v2.';
 

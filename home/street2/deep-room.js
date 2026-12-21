@@ -10,10 +10,18 @@ import {
 const slate = '#151926', stone = '#1d2334', basalt = '#0e111b';
 const brass = '#c59553', copper = '#9c6244', velvet = '#2b183a';
 
+// Projects ESO's real 360° Milky Way panorama (ESO/S. Brunier, CC-BY 4.0) onto
+// the domed ceiling, tilted so the galactic core and dust lanes arch across the zenith.
 function makeUniverseMaterial(T) {
-  return new T.ShaderMaterial({
+  const placeholder = new T.DataTexture(new Uint8Array([8, 10, 22, 255]), 1, 1);
+  placeholder.needsUpdate = true;
+  const mat = new T.ShaderMaterial({
     side: T.BackSide,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: {
+      uTime: { value: 0 },
+      uSky: { value: placeholder },
+      uHasMap: { value: 0 },
+    },
     vertexShader: `
       varying vec3 vDir;
       void main() {
@@ -22,114 +30,84 @@ function makeUniverseMaterial(T) {
       }`,
     fragmentShader: `
       uniform float uTime;
+      uniform sampler2D uSky;
+      uniform float uHasMap;
       varying vec3 vDir;
+
+      const float PI = 3.14159265359;
+      const float TAU = 6.28318530718;
 
       float hash(vec3 p) {
         p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
         p *= 17.0;
         return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
       }
-      float noise(vec3 x) {
-        vec3 i = floor(x);
-        vec3 f = fract(x);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
-          f.z);
-      }
-      float fbm(vec3 p) {
-        float v = 0.0, a = 0.5;
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(p);
-          p = p * 2.04 + vec3(13.1, 7.7, 5.3);
-          a *= 0.5;
-        }
-        return v;
-      }
-      vec3 starLayer(vec3 d, float scale, float density, float t) {
-        vec3 p = d * scale;
-        vec3 cell = floor(p);
-        vec3 local = fract(p) - 0.5;
-        float h = hash(cell);
-        if (h < density) return vec3(0.0);
-        vec3 offset = (vec3(hash(cell + 1.3), hash(cell + 2.7), hash(cell + 4.1)) - 0.5) * 0.72;
-        float dist = length(local - offset);
-        float size = mix(0.04, 0.13, fract(h * 91.7));
-        float glow = smoothstep(size, 0.0, dist);
-        float twinkle = 0.72 + 0.28 * sin(t * (1.6 + fract(h * 37.0) * 3.2) + h * 62.8);
-        float temp = fract(h * 19.3);
-        vec3 tint = mix(vec3(0.68, 0.84, 1.0), vec3(1.0, 0.86, 0.65), temp);
-        if (temp > 0.82) tint = vec3(0.75, 1.0, 0.94);
-        return tint * glow * glow * twinkle;
-      }
-      vec3 galaxy(vec3 d, vec3 center, vec3 upRef, float rad, float spin, vec3 coreCol, vec3 armCol) {
-        vec3 c = normalize(center);
-        vec3 right = normalize(cross(upRef, c));
-        vec3 up = cross(c, right);
-        float facing = dot(d, c);
-        if (facing < 0.7) return vec3(0.0);
-        vec2 p = vec2(dot(d, right), dot(d, up)) / rad;
-        p.y *= 1.65;
-        float r = length(p);
-        if (r > 1.6) return vec3(0.0);
-        float ang = atan(p.y, p.x) + spin;
-        float spiral = 0.5 + 0.5 * cos(2.0 * ang - r * 7.5);
-        float arms = pow(spiral, 2.2) * exp(-r * 2.2) * smoothstep(0.08, 0.35, r);
-        float core = exp(-r * r * 14.0);
-        return coreCol * core * 1.15 + armCol * arms * 0.85;
-      }
 
       void main() {
         float t = uTime;
-        float cs = cos(t * 0.025), sn = sin(t * 0.025);
         vec3 d = normalize(vDir);
+
+        // Slowly rotate the celestial sphere around the dome axis
+        float cs = cos(t * 0.018), sn = sin(t * 0.018);
         vec3 rd = vec3(d.x * cs - d.z * sn, d.y, d.x * sn + d.z * cs);
 
-        // Deep cosmic background gradient
-        vec3 col = mix(vec3(0.015, 0.018, 0.048), vec3(0.008, 0.006, 0.024), clamp(d.y, 0.0, 1.0));
+        // Tilt the galactic plane ~62 deg so the Milky Way core arches overhead
+        // instead of sitting flat along the horizon, and keep the poles off-dome.
+        float ct = 0.4695, st = 0.8829;
+        vec3 gal = vec3(rd.x, rd.y * ct - rd.z * st, rd.y * st + rd.z * ct);
 
-        // Tilted Milky Way band & multi-hue nebulae
-        vec3 bandDir = normalize(vec3(0.42, 0.74, -0.52));
-        float band = exp(-pow(dot(rd, bandDir) * 3.1, 2.0));
-        float n1 = fbm(rd * 3.4 + vec3(0.0, t * 0.012, 0.0));
-        float n2 = fbm(rd * 6.8 - vec3(t * 0.01, 2.1, 0.0));
-        float dust = smoothstep(0.36, 0.72, n1);
-        float wisps = smoothstep(0.42, 0.78, n2);
-        vec3 nebA = vec3(0.19, 0.08, 0.42) * dust * (0.45 + band * 1.25);
-        vec3 nebB = vec3(0.05, 0.36, 0.44) * wisps * band * 0.95;
-        vec3 nebC = vec3(0.55, 0.14, 0.34) * pow(dust * wisps, 1.4) * (0.35 + band);
-        col += nebA + nebB + nebC;
+        // Equirectangular UV lookup
+        float u = fract(atan(gal.x, gal.z) / TAU + 0.5);
+        float v = clamp(asin(clamp(gal.y, -1.0, 1.0)) / PI + 0.5, 0.002, 0.998);
+        vec3 photo = texture2D(uSky, vec2(u, v)).rgb;
 
-        // Two distinct spiral galaxies drifting overhead
-        col += galaxy(rd, vec3(0.32, 0.84, 0.44), vec3(0.0, 1.0, 0.0), 0.24, -t * 0.04,
-                      vec3(1.0, 0.92, 0.78), vec3(0.45, 0.75, 1.0));
-        col += galaxy(rd, vec3(-0.46, 0.76, -0.45), vec3(0.0, 1.0, 0.0), 0.19, t * 0.03,
-                      vec3(1.0, 0.84, 0.90), vec3(0.76, 0.42, 0.98));
+        // Planetarium exposure & contrast curve: deepen the cosmic black while
+        // lifting the golden galactic core, dust rifts, and Magellanic Clouds.
+        vec3 lifted = pow(max(photo, vec3(0.0)), vec3(0.86)) * 1.68;
+        float lum = dot(photo, vec3(0.299, 0.587, 0.114));
 
-        // Three parallax-free star layers
-        col += starLayer(rd, 34.0, 0.86, t) * 1.35;
-        col += starLayer(rd + vec3(1.7, 0.3, -0.9), 64.0, 0.88, t * 0.8) * 0.95;
-        col += starLayer(rd + vec3(-2.3, 1.1, 0.7), 110.0, 0.90, t * 0.6) * 0.65;
+        // Gentle atmospheric twinkle on bright stars only
+        float cell = hash(floor(rd * 160.0));
+        float twinkle = 0.86 + 0.28 * sin(t * (2.2 + cell * 3.5) + cell * TAU);
+        lifted *= mix(1.0, twinkle, smoothstep(0.32, 0.78, lum));
 
-        // Subtle golden celestial grid / meridian lines
+        // Subtle deep-indigo cosmic base (also serves as clean fallback while loading)
+        vec3 base = mix(vec3(0.018, 0.022, 0.052), vec3(0.007, 0.009, 0.024), clamp(d.y, 0.0, 1.0));
+        vec3 col = mix(base, max(base * 0.45, lifted), uHasMap);
+
+        // Faint golden celestial meridian & parallel lines (classic planetarium touch)
         float az = atan(rd.z, rd.x);
         float alt = asin(clamp(rd.y, -1.0, 1.0));
-        float mer = smoothstep(0.992, 1.0, abs(cos(az * 6.0)));
-        float par = smoothstep(0.994, 1.0, abs(cos(alt * 6.0)));
-        float grid = max(mer * smoothstep(0.04, 0.18, d.y) * smoothstep(0.99, 0.92, d.y), par);
-        col += vec3(0.78, 0.62, 0.34) * grid * 0.14;
+        float mer = smoothstep(0.994, 1.0, abs(cos(az * 6.0)));
+        float par = smoothstep(0.995, 1.0, abs(cos(alt * 6.0)));
+        float grid = max(mer * smoothstep(0.05, 0.20, d.y) * smoothstep(0.985, 0.91, d.y), par);
+        col += vec3(0.76, 0.62, 0.36) * grid * 0.09;
 
-        // Horizon rim glow from the projector cornice
-        float rim = exp(-max(d.y, 0.0) * 10.0);
-        col += vec3(0.12, 0.24, 0.36) * rim * 0.55;
+        // Soft projector light wash along the lower cornice rim
+        float rim = exp(-max(d.y, 0.0) * 11.0);
+        col += vec3(0.11, 0.22, 0.34) * rim * 0.45;
 
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
   });
+
+  if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
+    const loader = new T.TextureLoader();
+    const url = new URL('../street/materials/observatory-sky.jpg', import.meta.url).href;
+    loader.load(url, tex => {
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.wrapS = T.RepeatWrapping;
+      tex.wrapT = T.ClampToEdgeWrapping;
+      tex.minFilter = T.LinearMipmapLinearFilter;
+      tex.magFilter = T.LinearFilter;
+      tex.anisotropy = 4;
+      mat.uniforms.uSky.value = tex;
+      mat.uniforms.uHasMap.value = 1;
+      placeholder.dispose();
+    });
+  }
+  return mat;
 }
 
 function floorTexture(sprite) {
