@@ -1,5 +1,6 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { furnishCellar, throne } from './saloon-cellar.js';
+import { cellarGap } from './deep-floor.js';
 import { backbarGlass, bootNeon, copperSign, plankFloor, longhorn } from './saloon-art.js?v=radio';
 import { buildStage } from './saloon-stage.js?v=picking';
 
@@ -367,7 +368,11 @@ export function buildSaloonRoom(T, scene, kit) {
   const plum='#291424';
   box(21.25,-3.375,39,8.64,.15,6.13,'#150f1e',cellar);
   box(21.25,-.34,39,8.64,.15,6.13,'#1f101f',cellar);
-  box(16.94,-1.83,39,.13,3.04,6.13,plum,cellar);
+  const g1=cellarGap.z-cellarGap.half, g2=cellarGap.z+cellarGap.half;
+  const headBottom=-3.3+cellarGap.height, headH=-.31-headBottom;
+  box(16.94,-1.83,(35.935+g1)/2,.13,3.04,g1-35.935,plum,cellar);
+  box(16.94,-1.83,(g2+42.065)/2,.13,3.04,42.065-g2,plum,cellar);
+  box(16.94,headBottom+headH/2,cellarGap.z,.13,headH,g2-g1,plum,cellar);
   box(25.56,-1.83,39,.13,3.04,6.13,plum,cellar);
   box(21.25,-1.83,42.06,8.64,3.04,.13,plum,cellar);
   box(20.25,-1.83,35.97,6.50,3.04,.13,plum,cellar);
@@ -379,8 +384,8 @@ export function buildSaloonRoom(T, scene, kit) {
   cellar.visible=false;
   let doorTravel=0;
   let lanterns;
-  function update(dt,open,player,reduced,songTime) {
-    if (open && !lanterns) lanterns=furnishCellar(T,cellar,kit,obstacle);
+  function update(dt,open,player,reduced,songTime,deepOpen=false) {
+    if ((open || deepOpen) && !lanterns) lanterns=furnishCellar(T,cellar,kit,obstacle);
     const target=open?1:0;
     if(doorTravel!==target) {
       const delta=Math.max(0,dt)/1.08;
@@ -392,7 +397,7 @@ export function buildSaloonRoom(T, scene, kit) {
     const near=!player || (player.x>-9 && player.x<42 && player.z>0 && player.z<40);
     hall.visible=near;panel.visible=near;
     if (near) stage.update(dt,reduced,songTime);
-    cellar.visible=doorTravel>0 && (!player || (player.z>19 && player.x>10));
+    cellar.visible=(doorTravel>0 || deepOpen) && (!player || deepOpen || (player.z>19 && player.x>10));
     if (cellar.visible && lanterns) lanterns(dt,reduced);
   }
   function blocks(x,z) {

@@ -1,4 +1,4 @@
-import { buildSaloonRoom } from './saloon-room.js?v=empties';
+import { buildSaloonRoom } from './saloon-room.js?v=deep';
 import { buildSaloonGames } from './saloon-games.js';
 import { buildSaloonService } from './saloon-service.js?v=radio';
 import { insideSaloon, saloonBounds, makeCellarPad, ampKnob, turnSaloonSwitch } from './saloon-floor.js?v=radio';
@@ -75,8 +75,8 @@ export function buildSaloon(T,scene,kit) {
     checkPad(p,w,save,notify) {
       if (pad(p,w)) {save();notify('You hear timber sliding.');}
     },
-    update(dt,p,w,reduced,songTime) {
-      room.update(dt,w.spurLatch===3,p,reduced,songTime);
+    update(dt,p,w,reduced,songTime,deepOpen=false) {
+      room.update(dt,w.spurLatch===3,p,reduced,songTime,deepOpen);
       const nearby=p.x>8 && p.z>11 && p.z<32;
       service.update(dt,nearby,reduced,w.spurGlass);
       if (nearby) games.update(dt);

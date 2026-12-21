@@ -1,6 +1,7 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
 import { makePerson } from './people.js?v=lowtide';
 import { origin,sofas,hookahs,cushions,entrance } from './club-floor.js';
+import { lowTideGap } from './deep-floor.js';
 import { garden } from './club-garden.js';
 import { glassware } from './club-glass.js';
 import { dubMural,marque,rug,planks,makeTelevision } from './club-print.js?v=meadow';
@@ -49,16 +50,32 @@ export function furnishClub(T,scene,kit,artwork){
   box(0,1.92,-5.74,13.8,3.86,.2,'#213133');
   for(let j=0;j<22;j++)box(-6.56+j*.625,3.76,0,.14,.17,11.3,j%3?wood:ink);
   for(const s of [-1,1]){
-    box(s*6.89,1.93,0,.19,3.9,11.58,'#1e2734');
+    if(s<0){
+      const a=-5.79,b=5.79,g1=lowTideGap.z-lowTideGap.half,g2=lowTideGap.z+lowTideGap.half;
+      const headH=3.88-lowTideGap.height;
+      box(s*6.89,1.93,(a+g1)/2,.19,3.9,g1-a,'#1e2734');
+      box(s*6.89,1.93,(g2+b)/2,.19,3.9,b-g2,'#1e2734');
+      box(s*6.89,lowTideGap.height+headH/2,lowTideGap.z,.19,headH,g2-g1,'#1e2734');
+    } else {
+      box(s*6.89,1.93,0,.19,3.9,11.58,'#1e2734');
+    }
     const w=6.82-entrance.half;
     box(s*(entrance.half+w/2),1.92,5.76,w,3.88,.2,'#25343e');
     box(s*entrance.half,1.6,5.59,.095,3.2,.09,amber);
     for(let i=0;i<24;i++){
-      box(s*6.72,1.93,-5.44+i*.47,.11,3.84,.061,wood);
-      if(i%3===1)box(s*6.65,1.93,-5.44+i*.47,.029,3.73,.021,s<0?pink:sea);
+      const z=-5.44+i*.47;
+      if(s<0 && z>lowTideGap.z-lowTideGap.half-.15 && z<lowTideGap.z+lowTideGap.half+.68)continue;
+      box(s*6.72,1.93,z,.11,3.84,.061,wood);
+      if(i%3===1)box(s*6.65,1.93,z,.029,3.73,.021,s<0?pink:sea);
     }
     box(s*6.55,3.46,0,.13,.065,11.15,s<0?pink:sea);
-    box(s*6.67,.125,0,.04,.043,11.15,amber);
+    if(s<0){
+      const a=-5.575,b=5.575,g1=lowTideGap.z-lowTideGap.half,g2=lowTideGap.z+lowTideGap.half;
+      box(s*6.67,.125,(a+g1)/2,.04,.043,g1-a,amber);
+      box(s*6.67,.125,(g2+b)/2,.04,.043,b-g2,amber);
+    } else {
+      box(s*6.67,.125,0,.04,.043,11.15,amber);
+    }
     box(s*3.94,.15,5.55,5.49,.05,.04,sea);
     box(s*3.92,3.47,5.52,5.63,.04,.049,amber);
   }

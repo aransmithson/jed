@@ -1,4 +1,5 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
+import { cellarGap } from './deep-floor.js';
 
 export const throne={x:20.58,z:41.06,yaw:0,label:'Sit on the throne'};
 const tau=2*Math.PI;
@@ -90,13 +91,19 @@ export function furnishCellar(T,cellar,kit,obstacle) {
       link.rotateY(i%2 ? 1.1 : -.35);
     }
   }
-  // Continuous skirting and pinstripes, deliberately broken at the staircase.
+  // Continuous skirting and pinstripes, deliberately broken at the staircase
+  // and at the secret tunnel doorway on the west wall.
+  const g1=cellarGap.z-cellarGap.half, g2=cellarGap.z+cellarGap.half;
   for(const [y,h,m] of [[.15,.30,iron],[.28,.022,brass],[2.66,.16,iron],[2.56,.029,pink],[.058,.025,pink]]){
-    for(const x of [17.06,25.44])box(x,y,39,.08,h,6,m);
+    if(y<cellarGap.height){
+      box(17.06,y,(36+g1)/2,.08,h,g1-36,m);
+      box(17.06,y,(g2+42)/2,.08,h,42-g2,m);
+    } else box(17.06,y,39,.08,h,6,m);
+    box(25.44,y,39,.08,h,6,m);
     box(21.25,y,41.94,8.46,h,.08,m);box(20.24,y,36.08,6.48,h,.08,m);
   }
   for(let i=0;i<8;i++)box(17.56+i*1.05,2.81,39,.09,.14,6,iron);
-  for(const x of [17.12,25.38])for(const z of [36.24,38.04,40.04,41.76]){
+  for(const x of [17.12,25.38])for(const z of (x<20?[36.24,38.04,39.88,41.76]:[36.24,38.04,40.04,41.76])){
     box(x,1.42,z,.12,2.78,.16,iron);
     box(x+(x<20?.07:-.07),1.46,z,.018,2.04,.03,brass);
   }

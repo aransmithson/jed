@@ -1,13 +1,14 @@
 import { buildQuietRoom, shopCenterX, threshold, insideRetreat } from '../street/quiet-room.js?v=lowtide';
 import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
-import { buildClub } from './club.js?v=meadow';
-import { buildSaloon } from './saloon.js?v=empties';
+import { buildClub } from './club.js?v=deep';
+import { buildSaloon } from './saloon.js?v=deep';
+import { buildDeep } from './deep.js';
 import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=spur';
-import { buildPigeons } from './pigeons.js?v=signal';
+import { buildPigeons } from './pigeons.js?v=forage';
 import { buildTheatre } from './theatre.js?v=signal';
 import { populate } from './district.js?v=crt';
 import { arcadeView } from './arcade-view.js';
@@ -359,6 +360,7 @@ export async function buildStreet(T, mobile = false) {
   const secret=buildEntrance(T,scene,kit);
   const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall:secret.westWall});
   const club=buildClub(T,scene,kit,artwork,secret);
+  const deep=buildDeep(T,scene,kit);
   // The lounge normally culls itself and its candles behind closed doors.
   // When viewed remotely the camera is the observer, not the visitor at the console.
   const observer = {x:shopCenterX, z:-5};
@@ -372,5 +374,5 @@ export async function buildStreet(T, mobile = false) {
   };
   const changeScene = makeChangeScene(T, scene, sprite, cashier, coinsPerNote);
   scene.updateMatrixWorld(true);
-  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club, saloon, arcade };
+  return { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, crowd, theatre, casino, rain, rainway, passage, security, pigeons, club, saloon, deep, arcade };
 }

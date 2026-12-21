@@ -1,5 +1,5 @@
 import { canEnter,entrance,clubTarget,clubSpace,clubPoint,origin,depth,underground,useItem,stair } from './club-floor.js';
-import { furnishClub } from './club-room.js?v=meadow';
+import { furnishClub } from './club-room.js?v=deep';
 import { clubEffects,ripDuration } from './club-fx.js?v=rip';
 
 const labels={buy:'Buy flower · 1 coin',take:'Pick up bong',return:'Return bong',grind:'Grind flower',
@@ -12,9 +12,9 @@ export function buildClub(T,scene,kit,artwork,secret){
     room=furnishClub(T,scene,kit,artwork);
     fx=clubEffects(T,scene,kit,room.glass);
   }
-  function bounds(x,z){
+  function bounds(x,z,deepOpen=false){
     if(x>entrance.x+.32 || z>=1)return null;
-    return canEnter(x,z,secret.travel);
+    return canEnter(x,z,deepOpen && x<stair.end-.28 ? 1 : secret.travel);
   }
   function checkPads(p,passage,sound,security,notify){
     if(passage.step(p)){
@@ -91,11 +91,11 @@ export function buildClub(T,scene,kit,artwork,secret){
     const message={buy:'Flower bought · 1 coin',take:'Bong in hand',return:'Bong returned',grind:'Flower ground',pack:'Bong packed'}[kind];
     if(message)notify(message);
   }
-  function update(dt,p,w,reduced,audible){
-    if(secret.lock.open && (underground(p.x,p.z) || Math.hypot(p.x-entrance.x,p.z-entrance.z)<7))load();
+  function update(dt,p,w,reduced,audible,deepOpen=false){
+    if((secret.lock.open || deepOpen) && (underground(p.x,p.z) || deepOpen || Math.hypot(p.x-entrance.x,p.z-entrance.z)<7))load();
     if(!room)return;
     if(fx.kind==='smoke' && !active(p))fx.start('');
-    room.root.visible=secret.travel>0 && (underground(p.x,p.z) || (p.x< -5.51 && p.z<1.84));
+    room.root.visible=(secret.travel>0 || deepOpen) && (underground(p.x,p.z) || deepOpen || (p.x< -5.51 && p.z<1.84));
     fx.rings.visible=room.root.visible;
     if(!room.root.visible)return;
     if(!reduced)clock+=dt;
