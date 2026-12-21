@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=crt';
+import { buildStreet } from './world.js?v=remote1';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -487,10 +487,13 @@ function interactHere() {
   }
   if(target?.club){clubInteract(target);return;}
   if(target?.kind==='cup'){
-    if(runtime.passage.pressCup(target)){
-      ambience.clubSound('switch');notify('A soft click.');
-    }else notify('Ice rattles in the cup.');
-    guide();return;
+    void runtime.passage.pressCup(target).then(clicked=>{
+      if(clicked){
+        ambience.clubSound('switch');notify('A soft click.');
+      }else notify('Ice rattles in the cup.');
+      guide();
+    });
+    return;
   }
   if (stations.includes(target)) {
     if (target!==casinoTarget(player)) {guide();return;}

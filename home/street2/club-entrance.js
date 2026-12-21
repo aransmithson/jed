@@ -1,6 +1,7 @@
+import { remoteLock } from './puzzle-lock.js?v=remote1';
 import { threshold,shopCenterX } from '../street/quiet-room.js?v=lowtide';
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { entrance,origin,stair,relaxPad,orderedLock,pots,underground } from './club-floor.js?v=sequence';
+import { entrance,origin,stair,relaxPad,pots,underground } from './club-floor.js?v=remote1';
 import { garden } from './club-garden.js';
 
 const saveKey='jedin.street2.low-tide.v2';
@@ -16,7 +17,7 @@ export function buildEntrance(T,scene,kit) {
   scene.add(passage,foliage);
   let saved=false;
   try{saved=sessionStorage.getItem(saveKey)==='open';}catch{}
-  const lock=orderedLock(relaxPad,0,1,saved);
+  const lock=remoteLock(relaxPad,'club',saved);
   let travel=saved?1:0,tap=0,lastPot;
   const pots3D=pots.map(([px,pz],i)=>{
     obstacles.push([px-.29,px+.29,pz-.29,pz+.29]);

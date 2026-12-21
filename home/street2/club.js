@@ -59,9 +59,11 @@ export function buildClub(T,scene,kit,artwork,secret){
   function interact(t,p,w,sound,save,notify){
     const {kind,station}=t;
     if(kind==='plant'){
-      if(secret.press(t.index)){
-        sound.clubSound('switch');notify('A soft click.');
-      }else notify('The leaves rustle.');
+      void secret.press(t.index).then(clicked=>{
+        if(clicked){
+          sound.clubSound('switch');notify('A soft click.');
+        }else notify('The leaves rustle.');
+      });
       return;
     }
     if(!active(p))return;

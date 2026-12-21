@@ -1,6 +1,7 @@
+import { remoteLock } from './puzzle-lock.js?v=remote1';
 import { furnishArcade } from '../street/cash-floor.js?v=ten-coins';
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { orderedLock,streetPad } from './club-floor.js?v=sequence';
+import { streetPad } from './club-floor.js?v=remote1';
 
 const left = 2.54, right = 4.64, top = 2.99, rear = -9.13;
 const xCan = 2.16, zCan = .99;
@@ -114,7 +115,7 @@ export function makePassage(T,scene,kit,mural) {
 
   let restored=false;
   try {restored=sessionStorage.getItem(saveKey)==='open';} catch {}
-  const lock=orderedLock(streetPad,'can',0,restored);
+  const lock=remoteLock(streetPad,'passage',restored);
   let travel=lock.open?1:0, press=0;
   function step(p){
     if(!lock.step(p))return false;
