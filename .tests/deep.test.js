@@ -146,10 +146,15 @@ test('buildDeep unlocks Low Tide via hookah -> bong switch -> pressure pad', () 
   }
   assert.equal(deep.inside, true);
   const bed = loungers[0];
-  // Stand ~1.7m inward from the seat anchor so the snap distance exceeds 1.2m
-  p.x = bed.seat.x - bed.out.x * 1.7;
-  p.z = bed.seat.z - bed.out.z * 1.7;
-  deep.update(.05, p, false, false, false);
+  // Walk to ~1.7m inward from the seat anchor so the recline snap exceeds 1.2m
+  const gx = bed.seat.x - bed.out.x * 1.7, gz = bed.seat.z - bed.out.z * 1.7;
+  const sx = p.x, sz = p.z, steps = Math.max(1, Math.ceil(Math.hypot(gx - sx, gz - sz) / .3));
+  for (let i = 1; i <= steps; i++) {
+    p.x = sx + (gx - sx) * (i / steps);
+    p.z = sz + (gz - sz) * (i / steps);
+    deep.update(.05, p, false, false, false);
+  }
+  assert.equal(deep.inside, true);
   deep.interact({ deep: true, kind: 'recline', lounger: bed }, p, sound, notify);
   deep.update(.05, p, false, false, false);
   assert.equal(deep.inside, true);
