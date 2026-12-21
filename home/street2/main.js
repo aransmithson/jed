@@ -1081,37 +1081,33 @@ async function init() {
     if(club.particles(dt,camera,reduceMotion.matches))refreshAfterglow();
     render();
   }
-  // Warm up every hidden room's shaders, vertex buffers, and textures once into
-  // a tiny offscreen target so stepping on a pressure pad never stalls WebGL.
-  const wasHidden = [], wasCulled = [];
-  scene.traverse(obj => {
-    if (!obj.visible) { obj.visible = true; wasHidden.push(obj); }
-    if (obj.isMesh || obj.isPoints || obj.isLine) {
-      if (obj.frustumCulled) { obj.frustumCulled = false; wasCulled.push(obj); }
+  // Warm up hidden room shaders and static textures once during startup so
+  // stepping on a pressure pad never stalls WebGL. Skip render-target textures.
+  const wasHidden = [];
+  const warmTex = tex => {
+    if (tex?.isTexture && !tex.isRenderTargetTexture && !tex.isVideoTexture && tex.image) {
+      renderer.initTexture(tex);
+    }
+  };
+  try {
+    for (const child of scene.children) {
+      if (!child.visible) { child.visible = true; wasHidden.push(child); }
+    }
+    scene.traverse(obj => {
+      if (!obj.isMesh && !obj.isPoints && !obj.isLine) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (!m) continue;
-        for (const k of ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) {
-          if (m[k]) renderer.initTexture(m[k]);
-        }
-        if (m.uniforms) {
-          for (const u of Object.values(m.uniforms)) {
-            if (u?.value?.isTexture) renderer.initTexture(u.value);
-          }
-        }
+        for (const k of ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) warmTex(m[k]);
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) warmTex(u?.value);
       }
-    }
-  });
-  const prevShadow = renderer.shadowMap.needsUpdate;
-  renderer.shadowMap.needsUpdate = false;
-  const warm = new T.WebGLRenderTarget(4, 4);
-  renderer.setRenderTarget(warm);
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(null);
-  warm.dispose();
-  renderer.shadowMap.needsUpdate = prevShadow;
-  for (const obj of wasCulled) obj.frustumCulled = true;
-  for (const obj of wasHidden) obj.visible = false;
+    });
+    renderer.compile(scene, camera);
+  } catch (e) {
+    console.warn('Warmup skipped:', e);
+  } finally {
+    for (const obj of wasHidden) obj.visible = false;
+  }
   renderer.setAnimationLoop(frame);
   frame(performance.now());
   start.disabled = false;
