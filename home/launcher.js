@@ -22,7 +22,7 @@ const games = [
   {
     name: 'Jed in Space', art: 'jed-in-space', genre: 'Space adventure', color: '#f5a591',
     description: 'Trade the familiar ground for the vastness of space in Jed’s off-world adventure.',
-    url: 'http://jedin.space',
+    url: '/play',
   },
   {
     name: 'Zen Pond', art: 'zen-pond', genre: 'Relaxing pond sim', color: '#f6bb9f',
