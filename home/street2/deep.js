@@ -3,7 +3,7 @@
 import {
   doors, corridors, loungers, lowTidePad, cellarPad, lowTideSwitch, cellarSwitch,
   eventLock, deepLayer, deepBounds, deepFloor, inHub, sector, fromDoor, doorDepth
-} from './deep-floor.js';
+} from './deep-floor.js?v=lounger';
 import { buildDeepRoom } from './deep-room.js?v=hidden';
 
 const savePrefix = 'jedin.street2.deep.v2.';
@@ -35,6 +35,7 @@ export function buildDeep(T, scene, kit) {
   function stand(p) {
     if (!seated) return;
     Object.assign(p, returnTo);
+    layer.snap(p);
     seated = null;
     returnTo = null;
   }
@@ -97,6 +98,7 @@ export function buildDeep(T, scene, kit) {
       returnTo = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch };
       seated = selected.lounger;
       Object.assign(p, seated.seat);
+      layer.snap(p);
       return;
     }
     if (selected.kind === 'switch') {

@@ -3,7 +3,7 @@ import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
 import { buildClub } from './club.js?v=hidden';
 import { buildSaloon } from './saloon.js?v=smooth';
-import { buildDeep } from './deep.js?v=hidden';
+import { buildDeep } from './deep.js?v=lounger';
 import { buildCity } from './city.js?v=metro';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';

@@ -132,4 +132,31 @@ test('buildDeep unlocks Low Tide via hookah -> bong switch -> pressure pad', () 
 
   deep.update(1.5, { x: lowTideDoor.x, z: lowTideDoor.z - .5, yaw: 0, pitch: 0 }, false, true, false);
   assert.equal(deep.bounds(lowTideDoor.x, lowTideDoor.z + .3, { x: lowTideDoor.x, z: lowTideDoor.z - .5 }), true);
+
+  // Walk into the observatory and recline from >1.2m away; must stay underground
+  const p = { x: lowTideDoor.x, z: lowTideDoor.z - .2, yaw: 0, pitch: 0 };
+  deep.update(.05, p, false, true, false);
+  for (const pt of corridors[0].points.slice(1)) {
+    const sx = p.x, sz = p.z, steps = Math.max(1, Math.ceil(Math.hypot(pt.x - sx, pt.z - sz) / .3));
+    for (let i = 1; i <= steps; i++) {
+      p.x = sx + (pt.x - sx) * (i / steps);
+      p.z = sz + (pt.z - sz) * (i / steps);
+      deep.update(.05, p, false, false, false);
+    }
+  }
+  assert.equal(deep.inside, true);
+  const bed = loungers[0];
+  // Stand ~1.7m inward from the seat anchor so the snap distance exceeds 1.2m
+  p.x = bed.seat.x - bed.out.x * 1.7;
+  p.z = bed.seat.z - bed.out.z * 1.7;
+  deep.update(.05, p, false, false, false);
+  deep.interact({ deep: true, kind: 'recline', lounger: bed }, p, sound, notify);
+  deep.update(.05, p, false, false, false);
+  assert.equal(deep.inside, true);
+  assert.equal(deep.seated, true);
+  assert.equal(deep.floor(p.x, p.z), hubY);
+  deep.stand(p);
+  deep.update(.05, p, false, false, false);
+  assert.equal(deep.inside, true);
+  assert.equal(deep.seated, false);
 });

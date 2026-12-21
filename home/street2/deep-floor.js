@@ -158,6 +158,7 @@ export function deepLayer() {
   return {
     get inside(){return inside;},
     leave(){inside = false;},
+    snap(p){last = {x:p.x,z:p.z};},
     settle(p,open) {
       const moved = last ? Math.hypot(p.x-last.x,p.z-last.z) : Infinity;
       if (moved > 1.2) inside = false;
