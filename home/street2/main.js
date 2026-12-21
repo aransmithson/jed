@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=smooth';
+import { buildStreet } from './world.js?v=warm';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -1081,12 +1081,37 @@ async function init() {
     if(club.particles(dt,camera,reduceMotion.matches))refreshAfterglow();
     render();
   }
-  // Pre-compile all room shaders once during startup while hidden groups are
-  // temporarily visible, so opening doors never triggers a WebGL compile hitch.
-  const hiddenRoots = scene.children.filter(c => !c.visible);
-  for (const c of hiddenRoots) c.visible = true;
-  renderer.compile(scene, camera);
-  for (const c of hiddenRoots) c.visible = false;
+  // Warm up every hidden room's shaders, vertex buffers, and textures once into
+  // a tiny offscreen target so stepping on a pressure pad never stalls WebGL.
+  const wasHidden = [], wasCulled = [];
+  scene.traverse(obj => {
+    if (!obj.visible) { obj.visible = true; wasHidden.push(obj); }
+    if (obj.isMesh || obj.isPoints || obj.isLine) {
+      if (obj.frustumCulled) { obj.frustumCulled = false; wasCulled.push(obj); }
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        for (const k of ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) {
+          if (m[k]) renderer.initTexture(m[k]);
+        }
+        if (m.uniforms) {
+          for (const u of Object.values(m.uniforms)) {
+            if (u?.value?.isTexture) renderer.initTexture(u.value);
+          }
+        }
+      }
+    }
+  });
+  const prevShadow = renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.needsUpdate = false;
+  const warm = new T.WebGLRenderTarget(4, 4);
+  renderer.setRenderTarget(warm);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  warm.dispose();
+  renderer.shadowMap.needsUpdate = prevShadow;
+  for (const obj of wasCulled) obj.frustumCulled = true;
+  for (const obj of wasHidden) obj.visible = false;
   renderer.setAnimationLoop(frame);
   frame(performance.now());
   start.disabled = false;

@@ -12,15 +12,15 @@ const brass = '#c59553', copper = '#9c6244', velvet = '#2b183a';
 
 // Projects ESO's real 360° Milky Way panorama (ESO/S. Brunier, CC-BY 4.0) onto
 // the domed ceiling, tilted so the galactic core and dust lanes arch across the zenith.
-function makeUniverseMaterial(T) {
-  const placeholder = new T.DataTexture(new Uint8Array([8, 10, 22, 255]), 1, 1);
-  placeholder.needsUpdate = true;
+function makeUniverseMaterial(T, preloaded) {
+  const placeholder = preloaded || new T.DataTexture(new Uint8Array([8, 10, 22, 255]), 1, 1);
+  if (!preloaded) placeholder.needsUpdate = true;
   const mat = new T.ShaderMaterial({
     side: T.BackSide,
     uniforms: {
       uTime: { value: 0 },
       uSky: { value: placeholder },
-      uHasMap: { value: 0 },
+      uHasMap: { value: preloaded ? 1 : 0 },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -92,7 +92,7 @@ function makeUniverseMaterial(T) {
       }`,
   });
 
-  if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
+  if (!preloaded && typeof window !== 'undefined' && typeof Image !== 'undefined') {
     const loader = new T.TextureLoader();
     const url = new URL('../street/materials/observatory-sky.jpg', import.meta.url).href;
     loader.load(url, tex => {
@@ -439,7 +439,7 @@ export function buildDeepRoom(T, scene, kit) {
   cornice.rotation.x = Math.PI / 2;
 
   // --- 4. Domed Ceiling with Animated Universe Projection ---
-  const universeMat = makeUniverseMaterial(T);
+  const universeMat = makeUniverseMaterial(T, kit.materials?.['observatory-sky']);
   const domeGeo = new T.SphereGeometry(apothem, 48, 28, 0, tau, 0, Math.PI / 2);
   const dome = new T.Mesh(domeGeo, universeMat);
   dome.position.set(hub.x, hubY + wallHeight, hub.z);

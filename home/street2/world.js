@@ -3,7 +3,7 @@ import { entrance,underground } from './club-floor.js';
 import { buildEntrance } from './club-entrance.js?v=sequence';
 import { buildClub } from './club.js?v=smooth';
 import { buildSaloon } from './saloon.js?v=smooth';
-import { buildDeep } from './deep.js?v=smooth';
+import { buildDeep } from './deep.js?v=warm';
 import { buildCity } from './city.js?v=spur';
 import { buildCasino } from './casino.js?v=physical';
 import { makePassage } from './passage.js?v=sequence';
@@ -54,6 +54,16 @@ export async function buildStreet(T, mobile = false) {
     }
   }));
   const materials = Object.fromEntries(assets);
+  try {
+    const skyTex = await loader.loadAsync(new URL('../street/materials/observatory-sky.jpg', import.meta.url).href);
+    skyTex.colorSpace = T.SRGBColorSpace;
+    skyTex.wrapS = T.RepeatWrapping;
+    skyTex.wrapT = T.ClampToEdgeWrapping;
+    skyTex.minFilter = T.LinearMipmapLinearFilter;
+    skyTex.magFilter = T.LinearFilter;
+    skyTex.anisotropy = 4;
+    materials['observatory-sky'] = skyTex;
+  } catch {}
   if (materials['night-sky']) {
     const sky = new T.Mesh(new T.SphereGeometry(77, 32, 18), new T.ShaderMaterial({
       uniforms: { skyMap: { value: materials['night-sky'] } },
