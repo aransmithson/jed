@@ -47,6 +47,21 @@
 }
 .entry-panel input:focus { outline:1px solid var(--ice); outline-offset:0; }
 .entry-panel .wardrobe p { margin:6px 0 16px; font-size:.83rem; color:#b2ccde; }
+.load-meter { margin:0 0 12px; padding:10px 12px 11px; border:1px solid #4b728c88; background:#050e18d9; position:relative; }
+.load-meter[hidden] { display:none; }
+.load-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; font:700 .71rem/1 Barlow,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+.load-stage { color:#c7dfeb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.load-pct { color:var(--ice); font-variant-numeric:tabular-nums; flex:none; }
+.load-track { height:8px; background:#091a2a; border:1px solid #3c657f99; overflow:hidden; position:relative; }
+.load-fill {
+  height:100%; width:0%; transition:width .18s ease-out; position:relative;
+  background:linear-gradient(90deg,var(--ice),#56b8ff 55%,#ff3183);
+  box-shadow:0 0 12px #3bebfa99,0 0 6px #ff318388;
+}
+.load-fill::after {
+  content:''; position:absolute; inset:0;
+  background:repeating-linear-gradient(115deg,#ffffff2e 0 4px,transparent 4px 10px);
+}
 .entry-panel .routes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0; }
 .entry-panel .routes button { width:auto; padding:0 8px; min-height:46px; font-size:1.06rem; }
 .entry-panel .routes .start { grid-column:1/-1; font-size:1.2rem; }
@@ -104,6 +119,7 @@
   .entry-panel .look-info span { font-size:.68rem; }
   .entry-panel .wardrobe p,.entry-panel label { margin:0; }
   .entry-panel .profile-state { display:none; }
+  .entry-panel .load-meter { grid-column:2; margin:0; padding:6px 8px 7px; }
   .entry-panel .routes { grid-column:2; gap:5px; }
   .entry-panel .routes button,.entry-panel .routes .start { padding-inline:2px; min-height:44px; font-size:.89rem; }
   .entry-panel input { min-height:40px; }

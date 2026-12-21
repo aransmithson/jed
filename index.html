@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="/home/street2/district.css?v=meadow">
   <link rel="stylesheet" href="/home/street2/together.css?v=chat-feed">
   <link rel="stylesheet" href="/home/street2/casino.css?v=chat-feed">
-  <link rel="stylesheet" href="/home/street2/lobby.css?v=viewport">
+  <link rel="stylesheet" href="/home/street2/lobby.css?v=loader">
   <link rel="stylesheet" href="/home/street2/club.css">
   <script type="importmap">{"imports":{"/home/street2/arcade-lineup.js":"/home/street2/arcade-lineup.js?v=play-route"}}</script>
-  <script type="module" src="/home/street2/main.js?v=warm2"></script>
+  <script type="module" src="/home/street2/main.js?v=loader"></script>
 </head>
 <body>
   <main class="experience">
@@ -107,6 +107,10 @@
         <p id="lobby-privacy">Other players see this name. Don’t use your real name.</p>
         <button type="submit" class="radio-primary">Save character →</button>
       </form>
+        <div class="load-meter" role="progressbar" aria-label="Loading Neon Quay" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="load-head"><span class="load-stage">Booting engine…</span><span class="load-pct">0%</span></div>
+          <div class="load-track"><div class="load-fill"></div></div>
+        </div>
         <div class="routes">
           <button type="button" class="start" disabled>Loading district…</button>
           <button type="button" class="jump" disabled>Go to arcade</button>

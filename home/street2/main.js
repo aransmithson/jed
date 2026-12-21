@@ -11,7 +11,7 @@ import { inBounds, wrapTunnel, deltaX } from './tunnels.js?v=through';
 import { createPodLibrary } from '../street/pod-library.js?v=calm-fit';
 import { insideRetreat, threshold, streetStart } from '../street/quiet-room.js?v=lowtide';
 import { exchangeDuration, firstCoin, coinInterval } from '../street/change-scene.js?v=jed-idle';
-import { buildStreet } from './world.js?v=warm';
+import { buildStreet } from './world.js?v=loader';
 import { createTogether } from './together.js?v=meadow';
 import { cover } from '../street/neon-art.js?v=regatta';
 import { withdrawal } from '../street/cash-machine.js';
@@ -833,8 +833,23 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 
+const loadMeter = $('.load-meter');
+const loadStage = $('.load-stage');
+const loadPct = $('.load-pct');
+const loadFill = $('.load-fill');
+function setProgress(fraction, label) {
+  if (!loadMeter) return;
+  const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+  loadMeter.setAttribute('aria-valuenow', String(pct));
+  if (label && loadStage) loadStage.textContent = label;
+  if (loadPct) loadPct.textContent = pct + '%';
+  if (loadFill) loadFill.style.width = pct + '%';
+}
+
 async function init() {
+  setProgress(.06, 'Loading 3D engine…');
   const T = await import('https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js');
+  setProgress(.12, 'Initializing renderer…');
   const renderer = new T.WebGLRenderer({ antialias:false, powerPreference:'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -843,7 +858,7 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club,saloon,deep,arcade } = await buildStreet(T,coarse.matches);
+  const { scene, obstacles, cabinets, changeScene, quietRoom, atm, city, theatre, casino, crowd, rainway, rain, passage, security, pigeons,club,saloon,deep,arcade } = await buildStreet(T,coarse.matches,setProgress);
   const camera = new T.PerspectiveCamera(67, 1, .045, 100);
   const canvas = renderer.domElement;
   let afterglow;
@@ -1083,6 +1098,8 @@ async function init() {
   }
   // Warm up hidden room shaders and static textures once during startup so
   // stepping on a pressure pad never stalls WebGL. Skip render-target textures.
+  setProgress(.92, 'Warming up shaders…');
+  await new Promise(r => requestAnimationFrame(r));
   const wasHidden = [];
   const warmTex = tex => {
     if (tex?.isTexture && !tex.isRenderTargetTexture && !tex.isVideoTexture && tex.image) {
@@ -1110,6 +1127,8 @@ async function init() {
   }
   renderer.setAnimationLoop(frame);
   frame(performance.now());
+  setProgress(1, 'District ready');
+  if (loadMeter) loadMeter.hidden = true;
   start.disabled = false;
   start.textContent = 'Enter district';
   $('.jump').disabled=$('.jump-casino').disabled=false;
@@ -1120,6 +1139,7 @@ start.addEventListener('click', () => { if (!runtime) openMenu(); });
 if (location.hash === '#cinema' && !wallet.hand && !wallet.flight) enterCinema();
 init().catch(error => {
   console.warn('Street 2 fallback:',error);
+  if (loadMeter) loadMeter.hidden = true;
   $('.jump').hidden=$('.jump-casino').hidden=true;
   flatRetreat.hidden = false;
   $('.instructions').textContent = 'The 3D scene is unavailable, but you can still play the games.';

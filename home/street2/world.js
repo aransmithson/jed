@@ -22,7 +22,10 @@ import { lineup, machines, rowSpacing } from './arcade-lineup.js';
 import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from '../street/neon-art.js?v=regatta';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 
-export async function buildStreet(T, mobile = false) {
+export async function buildStreet(T, mobile = false, onProgress = () => {}) {
+  const tick = () => new Promise(r => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(r) : r()));
+  const report = async (p, label) => { onProgress(p, label); await tick(); };
+  await report(.14, 'Loading materials…');
   const scene = new T.Scene();
   scene.background = new T.Color('#121125');
   scene.fog = new T.FogExp2('#143555', .023);
@@ -42,14 +45,18 @@ export async function buildStreet(T, mobile = false) {
   const materialCache = new Map();
   const loader = new T.TextureLoader();
   const textureNames = ['night-sky', 'enamel', 'plastic', 'aluminium', 'plaster', 'asphalt', 'concrete', 'brick', 'carpet'];
+  let loadedTex = 0;
+  const totalTex = textureNames.length + 1;
   const assets = await Promise.all(textureNames.map(async name => {
     try {
       const texture = await loader.loadAsync(new URL(`../street/materials/${name}.webp`, import.meta.url).href);
       texture.colorSpace = T.SRGBColorSpace;
       texture.anisotropy = 4;
       texture.wrapS = texture.wrapT = T.MirroredRepeatWrapping;
+      onProgress(.14 + (++loadedTex / totalTex) * .28, 'Loading materials…');
       return [name, texture];
     } catch {
+      onProgress(.14 + (++loadedTex / totalTex) * .28, 'Loading materials…');
       return [name, null];
     }
   }));
@@ -64,6 +71,7 @@ export async function buildStreet(T, mobile = false) {
     skyTex.anisotropy = 4;
     materials['observatory-sky'] = skyTex;
   } catch {}
+  await report(.44, 'Building Neon Quay…');
   if (materials['night-sky']) {
     const sky = new T.Mesh(new T.SphereGeometry(77, 32, 18), new T.ShaderMaterial({
       uniforms: { skyMap: { value: materials['night-sky'] } },
@@ -307,9 +315,13 @@ export async function buildStreet(T, mobile = false) {
 
   const passage = makePassage(T,scene,kit,horizonMural(sprite));
   const arcadeCabinet = makeCabinetBuilder(T, { scene, sprite, box, materials });
+  let loadedArt = 0;
   const artwork = await Promise.all(lineup.map(game => {
     const url = new URL('../art/' + game.asset + '.webp', import.meta.url);
-    return new T.ImageLoader().loadAsync(url.href).catch(() => null);
+    return new T.ImageLoader().loadAsync(url.href).catch(() => null).then(img => {
+      onProgress(.48 + (++loadedArt / lineup.length) * .18, 'Loading arcade cabinets…');
+      return img;
+    });
   }));
   const prints = new Map();
   lineup.forEach((game,index) => {
@@ -350,6 +362,7 @@ export async function buildStreet(T, mobile = false) {
     ground(0,.062,-3.59,10.1,11,fabric);
   }
   batchStaticScenery(T, scene);
+  await report(.70, 'Furnishing venues…');
   const arcade=arcadeView(T,scene);
   let first=scene.children.length;
   const saloon=buildSaloon(T,scene,kit);
@@ -367,6 +380,7 @@ export async function buildStreet(T, mobile = false) {
   const rain = weather(T,scene,sprite,mobile);
   const security = buildSecurity(T,scene,kit,passage,mobile,rainway);
   const atm = buildCashMachine(T, scene, {box, face, sign, sprite, lit, glow, obstacles});
+  await report(.82, 'Opening hidden rooms…');
   const secret=buildEntrance(T,scene,kit);
   const quietRoom = await buildQuietRoom(T,scene,{box,face,sprite,solid,lit,westWall:secret.westWall});
   const club=buildClub(T,scene,kit,artwork,secret);
