@@ -349,11 +349,38 @@ export function buildDeepRoom(T, scene, kit) {
       }
     }
 
-    // Junction plugs at bends (p1, p2, p3) so corners stay watertight
+    // Seal every bend and slope transition so no outer-corner wedges ever show through.
     for (let i = 1; i < pts.length - 1; i++) {
-      const p = pts[i];
-      addMesh(drum, basalt, p.x, p.y - .08, p.z, halfWidth + .25, .16, halfWidth + .25);
-      addMesh(drum, basalt, p.x, p.y + ceiling + .08, p.z, halfWidth + .3, .16, halfWidth + .3);
+      const prev = pts[i - 1], p = pts[i], next = pts[i + 1];
+      const u0x = p.x - prev.x, u0z = p.z - prev.z, l0 = Math.hypot(u0x, u0z) || 1;
+      const u1x = next.x - p.x, u1z = next.z - p.z, l1 = Math.hypot(u1x, u1z) || 1;
+      const d0x = u0x / l0, d0z = u0z / l0, d1x = u1x / l1, d1z = u1z / l1;
+      const cross = d0x * d1z - d0z * d1x;
+      // Enlarged floor & ceiling discs cover the outer miter corner.
+      addMesh(drum, basalt, p.x, p.y - .08, p.z, halfWidth + .55, .18, halfWidth + .55);
+      addMesh(drum, basalt, p.x, p.y + ceiling + .08, p.z, halfWidth + .55, .18, halfWidth + .55);
+      if (Math.abs(cross) > .02) {
+        // Horizontal bend: bridge the two outer wall endpoints flush with the passage.
+        const s = cross > 0 ? 1 : -1;
+        const n0x = s * d0z, n0z = -s * d0x;
+        const n1x = s * d1z, n1z = -s * d1x;
+        const wOff = halfWidth + .09;
+        const c0x = p.x + n0x * wOff, c0z = p.z + n0z * wOff;
+        const c1x = p.x + n1x * wOff, c1z = p.z + n1z * wOff;
+        const bx = c1x - c0x, bz = c1z - c0z, blen = Math.hypot(bx, bz);
+        const cap = new T.Group();
+        cap.position.set((c0x + c1x) / 2, p.y + ceiling / 2, (c0z + c1z) / 2);
+        cap.rotation.y = Math.atan2(bx, bz);
+        shell.add(cap);
+        box(0, 0, 0, .24, ceiling + .4, blen + .38, slate, cap);
+      } else {
+        // Vertical slope transition: add vertical side collars to close tilted wall wedges.
+        const col = new T.Group();
+        col.position.set(p.x, p.y + ceiling / 2, p.z);
+        col.rotation.y = Math.atan2(d1x, d1z);
+        shell.add(col);
+        for (const s of [-1, 1]) box(s * (halfWidth + .10), 0, 0, .22, ceiling + .9, .95, slate, col);
+      }
     }
 
     // End wall behind the doorway (either side of the narrow frame)
