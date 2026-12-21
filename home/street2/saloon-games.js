@@ -1,5 +1,5 @@
 import { batchStaticScenery } from '../street/scenery-batching.js';
-import { saloonPlay, field, pockets, dartOrder } from './saloon-play.js';
+import { saloonPlay, field, pockets, dartOrder } from './saloon-play.js?v=wobble';
 
 const tau=Math.PI*2;
 const walnut='#613723', edge='#42261d', brass='#bb8750', ivory='#f6dfac';

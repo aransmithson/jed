@@ -1,5 +1,5 @@
 import { buildSaloonRoom } from './saloon-room.js?v=smooth';
-import { buildSaloonGames } from './saloon-games.js';
+import { buildSaloonGames } from './saloon-games.js?v=wobble';
 import { buildSaloonService } from './saloon-service.js?v=radio';
 import { insideSaloon, saloonBounds, makeCellarPad, ampKnob, turnSaloonSwitch } from './saloon-floor.js?v=radio';
 

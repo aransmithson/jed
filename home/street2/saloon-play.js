@@ -230,16 +230,20 @@ function dartValue(x,y){
 }
 function dartboard(view){
   const {dartMeshes,sight,dartScore}=view,f=field.darts,match=state();
-  const hits=[];let flight=null;
+  const hits=[];let flight=null,swayPhase=0,settled=null;
   function reset(){
-    for(const dart of dartMeshes)dart.visible=false;
-    hits.length=0;match.shots=0;match.phase='idle';dartScore(hits);sight.visible=false;
+    for(const dart of dartMeshes){dart.visible=false;dart.rotation.set(0,0,0);}
+    hits.length=0;match.shots=0;match.phase='idle';dartScore(hits);sight.visible=false;settled=null;
   }
   function aim(p){
     const dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw);
     const run=(f.x-.037-p.x)/Math.max(.10,dx);
-    const x=p.z+dz*run-f.z+.012*Math.sin(match.elapsed*2.57);
-    const y=eye+Math.tan(p.pitch)*run-f.y+.009*Math.sin(match.elapsed*2.97);
+    const t=match.elapsed+swayPhase;
+    // Multi-harmonic figure-eight hand sway so timing the throw matters.
+    const swayX=.032*Math.sin(t*2.15)+.014*Math.sin(t*4.63+1.1);
+    const swayY=.024*Math.sin(t*2.71+.6)+.011*Math.cos(t*5.19);
+    const x=p.z+dz*run-f.z+swayX;
+    const y=eye+Math.tan(p.pitch)*run-f.y+swayY;
     const valid=dx>.12&&Math.abs(x)<=.557&&Math.abs(y)<=.607;
     sight.visible=valid;if(valid)sight.position.set(x,y,.043);
     return {x,y,valid};
@@ -248,33 +252,57 @@ function dartboard(view){
     match.notify=notify;
     if(match.phase==='idle'){
       Object.assign(p,{x:23.5,z:f.z,yaw:-Math.PI/2,pitch:Math.atan2(f.y-eye,f.x-.037-23.5)});
+      swayPhase=Math.random()*tau;
       match.phase='ready';match.elapsed=0;notify('High Three: aim the gold sight and throw three darts.');return;
     }
     if(match.phase!=='ready')return;
     const hit=aim(p);if(!hit.valid){notify('Aim inside the dart cabinet.');return;}
     const dart=dartMeshes[match.shots];
-    flight={dart,x0:p.z-f.z+.16,y0:eye-f.y-.17,z0:f.x-p.x-.22,x:hit.x,y:hit.y};
+    // Slight release scatter plus random mid-air wobble phase.
+    const a=Math.random()*tau, spread=.016*Math.sqrt(Math.random());
+    const tx=Math.max(-.55,Math.min(.55,hit.x+Math.cos(a)*spread));
+    const ty=Math.max(-.60,Math.min(.60,hit.y+Math.sin(a)*spread));
+    flight={dart,x0:p.z-f.z+.16,y0:eye-f.y-.17,z0:f.x-p.x-.22,x:tx,y:ty,
+      wobble:Math.random()*tau,spin:(Math.random()<.5?-1:1)*(6+Math.random()*4)};
     dart.visible=true;dart.position.set(flight.x0,flight.y0,flight.z0);
     match.phase='moving';match.shots++;match.elapsed=0;sight.visible=false;
   }
   function update(dt){
+    if(settled){
+      settled.t+=dt;
+      const damp=Math.exp(-settled.t*11);
+      if(damp<.01){
+        settled.dart.rotation.set(settled.rx,settled.ry,settled.rz);
+        settled=null;
+      }else{
+        settled.dart.rotation.x=settled.rx+.075*damp*Math.sin(settled.t*42);
+        settled.dart.rotation.y=settled.ry+.055*damp*Math.cos(settled.t*37);
+      }
+    }
     if(match.phase==='done'){match.finish-=dt;if(match.finish<=0)reset();return;}
     if(match.phase==='ready'){match.elapsed+=dt;return;}
     if(match.phase!=='moving')return;
     match.elapsed+=dt;
-    const t=Math.min(1,match.elapsed/.37),{dart,x0,y0,z0,x,y}=flight;
+    const t=Math.min(1,match.elapsed/.37),{dart,x0,y0,z0,x,y,wobble,spin}=flight;
     const z=.037,arc=.15;
-    dart.position.set(x0+(x-x0)*t,y0+(y-y0)*t+arc*4*t*(1-t),z0+(z-z0)*t);
-    dart.rotation.x=Math.atan2(y-y0+arc*4*(1-2*t),z0-z);
-    dart.rotation.y=-Math.atan2(x-x0,z0-z);
+    // Slight lateral/vertical flutter mid-flight that settles before impact.
+    const air=Math.sin(Math.PI*t), flutter=air*(1-.5*t);
+    const wx=.018*flutter*Math.sin(t*14+wobble);
+    const wy=.014*flutter*Math.cos(t*12.5+wobble);
+    dart.position.set(x0+(x-x0)*t+wx,y0+(y-y0)*t+arc*4*t*(1-t)+wy,z0+(z-z0)*t);
+    const rx=Math.atan2(y-y0+arc*4*(1-2*t),z0-z)+.14*flutter*Math.sin(t*17+wobble);
+    const ry=-Math.atan2(x-x0,z0-z)+.12*flutter*Math.cos(t*15+wobble);
+    dart.rotation.set(rx,ry,t*spin);
     if(t<1)return;
+    const baseRx=Math.atan2(y-y0-arc*4,z0-z), baseRy=-Math.atan2(x-x0,z0-z);
+    settled={dart,rx:baseRx,ry:baseRy,rz:spin,t:0};
     const points=dartValue(x,y);hits.push(points);dartScore(hits);
     const total=hits.reduce((sum,n)=>sum+n,0);
     if(match.shots===3){
       match.best=Math.max(total,match.best??0);match.phase='done';match.finish=4;
       match.notify('High Three · '+hits.join(' + ')+' = '+total+' · Best '+match.best);
     }else{
-      match.phase='ready';match.elapsed=0;
+      match.phase='ready';match.elapsed=0;swayPhase=Math.random()*tau;
       match.notify((points===50?'Bullseye! 50':points?points+' scored':'No score')+' · '+total+' total · '+(3-match.shots)+' darts left');
     }
   }
