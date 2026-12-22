@@ -13,7 +13,7 @@ function shape(c,color,...pts) {
 function circle(c,x,y,r,color) {c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill();}
 
 function sail(c,t,id) {
-  const night=id==='song-hoa', race=id==='sunwake';
+  const night=id==='song-hoa', race=id==='sunwake'||id==='sunwake-sail';
   sky(c,night?'#261040':race?'#1495d8':'#414172',night?'#f56a8e':'#ffcf78',56);
   circle(c,140,30,14,night?'#fff3dc':'#fff8b9');
   for(let i=0;i<7;i++){
@@ -28,7 +28,7 @@ function sail(c,t,id) {
   rect(c,x-4,y-33,2,33,'#2a1a2b');
   if(race){
     shape(c,'#fff6dc',x-2,y-35,x+20,y-6,x-2,y-4);
-    shape(c,'#f24939',x-2,y-23,x+8,y-22,x+13,y-15,x-2,y-15);
+    shape(c,id==='sunwake-sail'?'#009b99':'#f24939',x-2,y-23,x+8,y-22,x+13,y-15,x-2,y-15);
     shape(c,'#fff1cf',x-6,y-29,x-6,y-5,x-20,y-5);
   }else{
     rect(c,x-15,y-14,27,13,night?'#97254c':'#ff8c39');

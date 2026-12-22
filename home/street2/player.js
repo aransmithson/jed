@@ -2,8 +2,9 @@ import { machines } from './arcade-lineup.js';
 
 const params = new URLSearchParams(location.search);
 const asset = params.get('game'), requested = params.get('cabinet') || asset;
-// Bookmarks for Sunwake's former duplicate still open its wall cabinet.
-const cabinet = asset === 'sunwake' && requested === 'centre-sunwake' ? asset : requested;
+// Bookmarks for former duplicate seats still open the matching wall cabinet.
+const moved = ['sunwake', 'zen-pond'].includes(asset) && requested === 'centre-' + asset;
+const cabinet = moved ? asset : requested;
 const game = machines.find(item => item.asset === asset && item.cabinetId === cabinet);
 if (game) {
   document.title = game.title + ' · JEDIN Arcade';

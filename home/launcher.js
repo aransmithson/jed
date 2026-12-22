@@ -30,6 +30,11 @@ const games = [
     url: 'https://zenfish.pages.dev/',
   },
   {
+    name: 'Sunwake Sail', art: 'sunwake-sail', genre: 'Sailing simulator', color: '#ffcb72',
+    description: 'Choose a cruiser, catamaran or day yacht. Explore the Ionian islands at your own pace or race three rivals on a new course every time.',
+    url: 'https://sunwake-sail.pages.dev/',
+  },
+  {
     name: 'Sunwake', art: 'sunwake', genre: 'Sailing regatta', color: '#72e5e1',
     description: 'Race through the rock arches of the Mango Cays, or take the helm in free sail and explore the islands at your own pace.',
     url: 'https://sunwake-ekh.pages.dev/',
