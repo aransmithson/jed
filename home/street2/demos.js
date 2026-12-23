@@ -139,8 +139,43 @@ function meadow(c,t,art) {
   rect(c,x+10,y-3,2,2,'#fff');
 }
 
+function peakBallz(c,t) {
+  sky(c,'#0d5eb8','#9de2ff',46);
+  circle(c,154,23,10,'#fff5c2');
+  shape(c,'#5e8db5',0,50,36,20,76,50);
+  shape(c,'#eef8ff',26,28,36,20,46,28,40,31,36,27,31,31);
+  shape(c,'#46739c',106,50,152,18,192,50);
+  shape(c,'#eef8ff',141,26,152,18,162,26,155,29,152,25,147,29);
+  rect(c,0,46,192,62,'#e5f5ff');
+  for(let y=0;y<62;y++){
+    const cx=96+26*Math.sin(t*1.4+y*.035),w=14+y*.78;
+    rect(c,cx-w,46+y,2*w,1,'#7ed9f8');
+    if((Math.floor(110/(y+8)+t*7)%2))rect(c,cx-w+2,46+y,3,1,'#d4f5ff');
+  }
+  for(let i=0;i<6;i++){
+    const p=((t*1.2+i*.19)%1),y=48+p*58,s=3+p*8;
+    const x=i%2 ? 176-(1-p)*40 : 16+(1-p)*40;
+    shape(c,'#1a5c4f',x-s,y,x,y-s*1.5,x+s,y);
+  }
+  const rp=(t*.55)%1,ry=50+rp*54,rw=8+rp*18,rx=96+20*Math.sin(t*1.4+(ry-46)*.035);
+  shape(c,'#1b2638',rx-rw,ry+4,rx+rw,ry+4,rx+rw*.78,ry-4,rx-rw*.78,ry-4);
+  rect(c,rx-rw*.55,ry-2,rw*1.1,2,'#f97316');
+  rect(c,rx-rw*.45,ry+1,rw*.9,2,'#fde047');
+  const air=Math.max(0,Math.sin(t*3.2))*17;
+  for(const [by,dx,r,col,boost] of [[60,-16,5,'#10b981',false],[72,18,6,'#3b82f6',false],[84,-12,7,'#f59e0b',true],[92-air,4,9,'#ef4444',true]]){
+    const bx=96+22*Math.sin(t*1.4+(by-46)*.035)+dx;
+    if(boost){
+      shape(c,'#f97316',bx-r*1.8,by-1,bx-r*.6,by-r*.55,bx-r*.6,by+r*.55);
+      shape(c,'#fde047',bx-r*1.2,by,bx-r*.5,by-r*.3,bx-r*.5,by+r*.3);
+    }
+    circle(c,bx,by,r,col);
+    rect(c,bx-r+1,by-1,r*2-2,2,'#ffffff');
+    circle(c,bx-r*.3,by-r*.35,Math.max(1,r*.25),'#ffffffaa');
+  }
+}
+
 export function makeDemos(T,cabinets) {
-  const draws={'off-road-racer':race,'jed-in-space':space,'forest-forage':grove,'zen-pond':pond,clawmania:claw};
+  const draws={'off-road-racer':race,'jed-in-space':space,'forest-forage':grove,'zen-pond':pond,clawmania:claw,'peak-ballz':peakBallz};
   const scanlines=canvas2D(192,108);
   for(let y=1;y<108;y+=3)rect(scanlines,0,y,192,1,'#08062232');
   const frustum=new T.Frustum(),projection=new T.Matrix4(),toEye=new T.Vector3();

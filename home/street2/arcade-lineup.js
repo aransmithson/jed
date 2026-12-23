@@ -18,6 +18,11 @@ const replacements = new Map([
     url: 'https://sunwake-sail.pages.dev/', color: '#48e0cf',
     tagline: 'Race the Ionian wind.', focusX: .64,
   })],
+  ['centre-jed-in-space', centreGame('jed-in-space', {
+    title: 'Peak Ballz', asset: 'peak-ballz',
+    url: 'https://peakballz2.pages.dev/', color: '#38bdf8',
+    tagline: 'Drop the summit. Hit the ramps.', focusX: .62,
+  })],
 ]);
 export const lineup = [...wall, ...replacements.values()];
 export const machines = layout.map(game => replacements.get(game.cabinetId) || game);

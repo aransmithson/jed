@@ -44,6 +44,11 @@ const games = [
     description: 'Slide through muddy corners, launch off ramps and hit the nitro to beat three rival trucks to the finish.',
     url: 'https://off-road-racer.pages.dev/',
   },
+  {
+    name: 'Peak Ballz', art: 'peak-ballz', genre: 'Alpine ball racing', color: '#7dd3fc',
+    description: 'Tune your ball’s size and weight, pick your 360° summit launch line and race down an alpine peak — or fire up Sport Mode for boost jets and big air ramps.',
+    url: 'https://peakballz2.pages.dev/',
+  },
 ];
 
 const hero = document.querySelector('.hero');

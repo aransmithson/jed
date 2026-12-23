@@ -1,6 +1,6 @@
 import { makePerson } from './people.js?v=signal';
 import { createFloor } from './floor.js?v=meadow';
-import { makeDemos } from './demos.js?v=sunwake-sail';
+import { makeDemos } from './demos.js?v=peak-ballz';
 import { deltaX, loopLength, tunnelSeam, wrapX } from './tunnels.js?v=through';
 
 export function populate(T,scene,cabinets,{box,lit,solid,glow},mobile) {

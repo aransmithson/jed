@@ -5,18 +5,18 @@ import { machines as original, lineup as classic } from '../home/street/arcade-l
 import { machines, lineup } from '../home/street2/arcade-lineup.js';
 import { createFloor } from '../home/street2/floor.js';
 
-test('the 3D floor seats all NPCs and leaves the meadow and Sunwake Sail available on arrival', () => {
+test('the 3D floor seats all NPCs and leaves the meadow, Sunwake Sail and Peak Ballz available on arrival', () => {
   const cabinets = machines.map(game => ({game}));
   const floor = createFloor(cabinets);
   assert.equal(floor.people.length, 8);
   assert.ok(floor.people.every(person => person.cabinet.occupant === person));
-  for (const asset of ['fat-bee-meadow', 'sunwake-sail']) {
+  for (const asset of ['fat-bee-meadow', 'sunwake-sail', 'peak-ballz']) {
     const seat = cabinets.find(c => c.game.asset === asset);
     assert.ok(seat && !seat.occupant, asset + ' is available on arrival');
   }
 });
 
-test('Street II adds Bumblebee Meadow and Sunwake Sail without moving multiplayer slots or losing any title', () => {
+test('Street II adds Bumblebee Meadow, Sunwake Sail and Peak Ballz without moving multiplayer slots or losing any title', () => {
   const bee = lineup.find(game => game.asset === 'fat-bee-meadow');
   assert.equal(bee.title, 'Bumblebee Meadow');
   assert.equal(bee.url, 'https://fat-bee-meadow.pages.dev/');
@@ -25,8 +25,12 @@ test('Street II adds Bumblebee Meadow and Sunwake Sail without moving multiplaye
   assert.equal(sail?.title, 'Sunwake Sail');
   assert.equal(sail.url, 'https://sunwake-sail.pages.dev/');
   assert.equal(machines[original.findIndex(game => game.cabinetId === 'centre-zen-pond')], sail);
+  const peak = lineup.find(game => game.asset === 'peak-ballz');
+  assert.equal(peak?.title, 'Peak Ballz');
+  assert.equal(peak.url, 'https://peakballz2.pages.dev/');
+  assert.equal(machines[original.findIndex(game => game.cabinetId === 'centre-jed-in-space')], peak);
   for (const entry of classic) assert.ok(lineup.some(game => game.url === entry.url));
-  assert.equal(lineup.length, classic.length + 2);
+  assert.equal(lineup.length, classic.length + 3);
   assert.equal(new Set(lineup.map(game => game.asset)).size, lineup.length);
   assert.equal(new Set(machines.map(game => game.cabinetId)).size, original.length);
   const pose = ({x,z,rot}) => [x,z,rot];
