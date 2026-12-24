@@ -27,7 +27,7 @@ if (game) {
   standalone.hidden = false;
   const frame = document.createElement('iframe');
   frame.title = game.title;
-  frame.allow = 'autoplay; fullscreen; gamepad; gyroscope; accelerometer; xr-spatial-tracking';
+  frame.allow = game.frameAllow;
   frame.allowFullscreen = true;
   frame.src = game.url;
   document.querySelector('main').append(frame);

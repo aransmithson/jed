@@ -400,7 +400,7 @@ export function createTogether(T,scene,crowd,cabinets,theatre,player,controls) {
     $('.radio-resume').textContent='Back to game →';
     const frame=document.createElement('iframe');
     frame.title=game.title;
-    frame.allow='autoplay; fullscreen; gamepad; gyroscope; accelerometer; xr-spatial-tracking';
+    frame.allow=game.frameAllow || 'autoplay; fullscreen; gamepad; gyroscope; accelerometer; xr-spatial-tracking';
     frame.allowFullscreen=true;
     frame.src=game.url;
     $('.game-screen').replaceChildren(frame);

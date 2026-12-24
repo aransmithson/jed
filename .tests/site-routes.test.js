@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { lineup, machines } from '../home/street2/arcade-lineup.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const host = 'https://jedin.space';
@@ -18,14 +19,39 @@ test('root serves Street II with assets resolving at the apex', () => {
   assert.match(Object.values(imports)[0], /^\/home\/street2\/arcade-lineup\.js\?/);
 });
 
-test('/play is the original Jed in Space game, and game launchers point to it', () => {
+test('/play still serves the original Jed in Space game', () => {
   const game = read('play.html');
   assert.match(game, /<title>Jed in Space<\/title>/);
   assert.match(game, /new Audio\('loop\.mp3'\)/);
   assert.equal(new URL('loop.mp3', host + '/play').pathname, '/loop.mp3');
-  assert.match(read('home.html'), /href="\/play">Jed in Space/);
-  assert.match(read('home/launcher.js'), /art: 'jed-in-space'[\s\S]*?url: '\/play'/);
-  assert.match(read('home/street/arcade-lineup.js'), /asset: 'jed-in-space', url: '\/play'/);
+});
+
+test('all Street II cabinets and homepage links use the branded game addresses', () => {
+  const expected = {
+    tidekeepers: 'Tidekeepers', 'song-hoa': 'SongHoa', 'forest-forage': 'ForestForage',
+    clawmania: 'Clawmania', 'jed-in-space': 'JedInSpace', 'zen-pond': 'ZenPond',
+    sunwake: 'Sunwake', 'off-road-racer': 'OffRoadRacer', 'fat-bee-meadow': 'BumblebeeMeadow',
+    'sunwake-sail': 'SunwakeSail', 'peak-ballz': 'PeakBallz',
+  };
+  const assets = Object.keys(expected).sort();
+  assert.deepEqual(lineup.map(game => game.asset).sort(), assets);
+  const launcher = read('home/launcher.js');
+  const fallback = read('home.html').split('<noscript>')[1].split('</noscript>')[0];
+  assert.deepEqual([...launcher.matchAll(/art: '([^']+)'/g)].map(m => m[1]).sort(), assets);
+  assert.equal((fallback.match(/<a href=/g) || []).length, assets.length);
+  for (const game of machines) {
+    assert.equal(game.url, host + '/arcade/' + expected[game.asset]);
+    assert.ok(fallback.includes('<a href="' + game.url + '">' + game.title + '</a>'));
+  }
+});
+
+test('Peak Ballz leads the homepage, the preload and the no-script game list', () => {
+  const home = read('home.html');
+  const launcher = read('home/launcher.js');
+  assert.equal(launcher.match(/art: '([^']+)'/)[1], 'peak-ballz');
+  assert.match(home, /rel="preload" href="\/home\/art\/peak-ballz.webp" as="image"/);
+  assert.match(home, /<ul class="fallback">\s*<li><a href="https:\/\/jedin.space\/arcade\/PeakBallz">Peak Ballz/);
+  assert.match(home, /aria-label="Start slideshow"/);
 });
 
 test('/home remains the flat homepage and existing Street II bookmarks still work', () => {

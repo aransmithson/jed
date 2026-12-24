@@ -1,3 +1,4 @@
+import { arcadeUrl } from '../arcade-links.js';
 import { lineup as wall, machines as layout } from '../street/arcade-lineup.js?v=centre';
 export { rowSpacing } from '../street/arcade-lineup.js?v=centre';
 
@@ -24,5 +25,16 @@ const replacements = new Map([
     tagline: 'Drop the summit. Hit the ramps.', focusX: .62,
   })],
 ]);
-export const lineup = [...wall, ...replacements.values()];
-export const machines = layout.map(game => replacements.get(game.cabinetId) || game);
+// Redirects change the iframe origin. Delegate permissions to the actual
+// game host, not just the branded link, without granting them to every site.
+function cabinet(game) {
+  const origin = new URL(game.url, 'https://jedin.space').origin;
+  const frameAllow = ['autoplay', 'fullscreen', 'gamepad', 'gyroscope', 'accelerometer', 'xr-spatial-tracking']
+    .map(feature => feature + ' ' + origin).join('; ');
+  return { ...game, url: arcadeUrl(game.asset), frameAllow };
+}
+
+export const machines = layout.map(game => cabinet(replacements.get(game.cabinetId) || game));
+export const lineup = [...wall, ...replacements.values()].map(game =>
+  machines.find(machine => machine.cabinetId === game.cabinetId)
+);

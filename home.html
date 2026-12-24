@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#11120f">
   <meta name="description" content="Play browser games, from the Driftwater Isles to outer space.">
   <title>JEDIN — Play another world</title>
-  <link rel="preload" href="/home/art/tidekeepers.webp" as="image">
-  <link rel="stylesheet" href="/home/style.css?v=cinema">
+  <link rel="preload" href="/home/art/peak-ballz.webp" as="image">
+  <link rel="stylesheet" href="/home/style.css?v=peak-library">
   <link rel="stylesheet" href="/home/partnerships.css">
   <link rel="stylesheet" href="/home/studio.css">
-  <script src="/home/launcher.js?v=peak-ballz" defer></script>
+  <script type="module" src="/home/launcher.js?v=peak-library"></script>
   <script src="/home/partnerships.js" defer></script>
 </head>
 <body>
@@ -30,7 +30,7 @@
           <div class="slide-picker" aria-label="Choose a featured game"></div>
           <div class="transport">
             <span class="counter" aria-hidden="true"></span>
-            <button class="control toggle" type="button" aria-label="Pause slideshow"><span aria-hidden="true">Ⅱ</span></button>
+            <button class="control toggle" type="button" aria-label="Start slideshow"><span aria-hidden="true">▶</span></button>
             <button class="control previous" type="button" aria-label="Previous game"><span aria-hidden="true">←</span></button>
             <button class="control next" type="button" aria-label="Next game"><span aria-hidden="true">→</span></button>
           </div>
@@ -40,21 +40,23 @@
     <section class="library" id="library" aria-labelledby="library-title">
       <div class="library-head">
         <h2 id="library-title">Game Library<span>.</span></h2>
+        <span class="library-count"></span>
         <p><kbd>←</kbd> <kbd>→</kbd> Browse <span aria-hidden="true">/</span> <kbd>↵</kbd> Play</p>
       </div>
       <ul class="shelf"></ul>
       <noscript>
         <ul class="fallback">
-          <li><a href="https://tidekeepers.pages.dev/">Tidekeepers</a></li>
-          <li><a href="https://lantern-boat.pages.dev/">Sông Hoa</a></li>
-          <li><a href="https://forest-forage.pages.dev/">Forest Forage</a></li>
-          <li><a href="https://clawmania.pages.dev/">Clawmania</a></li>
-          <li><a href="/play">Jed in Space</a></li>
-          <li><a href="https://zenfish.pages.dev/">Zen Pond</a></li>
-          <li><a href="https://sunwake-sail.pages.dev/">Sunwake Sail</a></li>
-          <li><a href="https://sunwake-ekh.pages.dev/">Sunwake</a></li>
-          <li><a href="https://off-road-racer.pages.dev/">Off Road Racer</a></li>
-          <li><a href="https://peakballz2.pages.dev/">Peak Ballz</a></li>
+          <li><a href="https://jedin.space/arcade/PeakBallz">Peak Ballz</a></li>
+          <li><a href="https://jedin.space/arcade/Tidekeepers">Tidekeepers</a></li>
+          <li><a href="https://jedin.space/arcade/SongHoa">Sông Hoa</a></li>
+          <li><a href="https://jedin.space/arcade/ForestForage">Forest Forage</a></li>
+          <li><a href="https://jedin.space/arcade/Clawmania">Clawmania</a></li>
+          <li><a href="https://jedin.space/arcade/JedInSpace">Jed in Space</a></li>
+          <li><a href="https://jedin.space/arcade/ZenPond">Zen Pond</a></li>
+          <li><a href="https://jedin.space/arcade/SunwakeSail">Sunwake Sail</a></li>
+          <li><a href="https://jedin.space/arcade/Sunwake">Sunwake</a></li>
+          <li><a href="https://jedin.space/arcade/OffRoadRacer">Off Road Racer</a></li>
+          <li><a href="https://jedin.space/arcade/BumblebeeMeadow">Bumblebee Meadow</a></li>
         </ul>
       </noscript>
     </section>

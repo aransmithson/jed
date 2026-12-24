@@ -19,7 +19,7 @@ import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from '../street/cabinet.js?v=stepped-deck';
 import { lineup, machines, rowSpacing } from './arcade-lineup.js';
-import { gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from '../street/neon-art.js?v=regatta';
+import { cover, gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from '../street/neon-art.js?v=regatta';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 
 export async function buildStreet(T, mobile = false, onProgress = () => {}) {
@@ -335,6 +335,114 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
     const ad=face(side*4.89,1.81,pz,.67,.94,gamePoster(sprite,lineup[poster],artwork[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
   });
+  const peakIndex = lineup.findIndex(game => game.asset === 'peak-ballz');
+  if (peakIndex >= 0) {
+    const peak = lineup[peakIndex], peakImage = artwork[peakIndex];
+    const windowPoster = sprite(960, 600, ctx => {
+      ctx.fillStyle = '#e7f1fb';
+      ctx.fillRect(0, 0, 960, 600);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(14, 14, 932, 572);
+      ctx.clip();
+      ctx.fillStyle = '#0c1528';
+      ctx.fillRect(14, 14, 932, 572);
+      ctx.save();
+      ctx.translate(14, 14);
+      cover(ctx, peakImage, 932, 572, .56);
+      ctx.restore();
+      const scrim = ctx.createLinearGradient(0, 320, 0, 586);
+      scrim.addColorStop(0, '#070d1e00');
+      scrim.addColorStop(.45, '#070d1e98');
+      scrim.addColorStop(.82, '#070d1ee6');
+      scrim.addColorStop(1, '#070d1ef5');
+      ctx.fillStyle = scrim;
+      ctx.fillRect(14, 320, 932, 266);
+      const sheen = ctx.createLinearGradient(0, 0, 460, 340);
+      sheen.addColorStop(0, '#ffffff14');
+      sheen.addColorStop(.45, '#ffffff06');
+      sheen.addColorStop(.55, '#ffffff00');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(14, 14, 932, 572);
+      ctx.strokeStyle = peak.color;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(20, 20, 920, 560);
+      // Top-left promo ribbon.
+      ctx.fillStyle = '#09132ae6';
+      ctx.fillRect(36, 36, 268, 48);
+      ctx.fillStyle = peak.color;
+      ctx.fillRect(36, 36, 8, 48);
+      ctx.strokeStyle = peak.color;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(36, 36, 268, 48);
+      ctx.font = 'bold 23px monospace';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NEW CABINET', 60, 61);
+      // Hero title and tagline along the lower left.
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = 'italic 900 104px "Arial Black", Arial, sans-serif';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#071126';
+      ctx.strokeText(peak.title.toUpperCase(), 38, 496, 610);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = peak.color;
+      ctx.strokeText(peak.title.toUpperCase(), 38, 496, 610);
+      const titleFill = ctx.createLinearGradient(0, 412, 0, 502);
+      titleFill.addColorStop(0, '#ffffff');
+      titleFill.addColorStop(.55, '#eaf7ff');
+      titleFill.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = titleFill;
+      ctx.fillText(peak.title.toUpperCase(), 38, 496, 610);
+      ctx.fillStyle = peak.color;
+      ctx.fillRect(42, 511, 148, 6);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(198, 511, 56, 6);
+      ctx.font = 'bold 26px Arial, sans-serif';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(peak.tagline.toUpperCase(), 42, 554, 608);
+      // Bottom-right play callout.
+      ctx.fillStyle = '#09132aeb';
+      ctx.fillRect(692, 488, 228, 72);
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(692, 488, 228, 72);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = peak.color;
+      ctx.fillText('PLAY INSIDE', 806, 515);
+      ctx.font = '900 24px Arial, sans-serif';
+      ctx.fillStyle = '#fff9df';
+      ctx.fillText('1 COIN / PLAY', 806, 547);
+      ctx.restore();
+    });
+    windowPoster.magFilter = T.LinearFilter;
+    windowPoster.anisotropy = 4;
+    const posterFrontMaterial = new T.MeshStandardMaterial({
+      map: windowPoster, emissiveMap: windowPoster, emissive: 0xffffff, emissiveIntensity: .52, roughness: .42,
+    });
+    const posterBackMaterial = solid('#cad3df');
+    const py = 1.28, pz = 1.802, pw = 1.18, ph = .74;
+    for (const side of [-1, 1]) {
+      const px = side * 4.00;
+      const posterFront = new T.Mesh(plane, posterFrontMaterial);
+      posterFront.position.set(px, py, pz);
+      posterFront.scale.set(pw, ph, 1);
+      scene.add(posterFront);
+      const posterBack = new T.Mesh(plane, posterBackMaterial);
+      posterBack.position.set(px, py, pz - .005);
+      posterBack.scale.set(pw, ph, 1);
+      posterBack.rotation.y = Math.PI;
+      scene.add(posterBack);
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          const tape = box(px + sx * (pw / 2 - .015), py + sy * (ph / 2 - .015), pz - .007, .09, .026, .003, '#dce5ef');
+          tape.rotation.z = -sx * sy * Math.PI / 4;
+        }
+      }
+    }
+  }
   const cabinets = machines.map(game => {
     const { screen, slot } = arcadeCabinet(game, prints.get(game.asset));
     const { x, z, rot, color } = game;

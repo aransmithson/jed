@@ -19,17 +19,17 @@ test('the 3D floor seats all NPCs and leaves the meadow, Sunwake Sail and Peak B
 test('Street II adds Bumblebee Meadow, Sunwake Sail and Peak Ballz without moving multiplayer slots or losing any title', () => {
   const bee = lineup.find(game => game.asset === 'fat-bee-meadow');
   assert.equal(bee.title, 'Bumblebee Meadow');
-  assert.equal(bee.url, 'https://fat-bee-meadow.pages.dev/');
+  assert.equal(bee.url, 'https://jedin.space/arcade/BumblebeeMeadow');
   assert.ok(!classic.some(game => game.asset === bee.asset));
   const sail = lineup.find(game => game.asset === 'sunwake-sail');
   assert.equal(sail?.title, 'Sunwake Sail');
-  assert.equal(sail.url, 'https://sunwake-sail.pages.dev/');
+  assert.equal(sail.url, 'https://jedin.space/arcade/SunwakeSail');
   assert.equal(machines[original.findIndex(game => game.cabinetId === 'centre-zen-pond')], sail);
   const peak = lineup.find(game => game.asset === 'peak-ballz');
   assert.equal(peak?.title, 'Peak Ballz');
-  assert.equal(peak.url, 'https://peakballz2.pages.dev/');
+  assert.equal(peak.url, 'https://jedin.space/arcade/PeakBallz');
   assert.equal(machines[original.findIndex(game => game.cabinetId === 'centre-jed-in-space')], peak);
-  for (const entry of classic) assert.ok(lineup.some(game => game.url === entry.url));
+  for (const entry of classic) assert.ok(lineup.some(game => game.asset === entry.asset));
   assert.equal(lineup.length, classic.length + 3);
   assert.equal(new Set(lineup.map(game => game.asset)).size, lineup.length);
   assert.equal(new Set(machines.map(game => game.cabinetId)).size, original.length);
