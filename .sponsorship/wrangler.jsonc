@@ -1,0 +1,18 @@
+{
+  "name": "jedin-partnership-enquiries",
+  "main": "../functions/api/sponsorship.js",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "jedin.space/api/sponsorship*", "zone_name": "jedin.space" }],
+  "kv_namespaces": [
+    { "binding": "SPONSORSHIP_INBOX", "id": "220f34e0c34549c096c11490799bd0c2" }
+  ],
+  "send_email": [
+    { "name": "ENQUIRY_EMAIL", "allowed_destination_addresses": ["jed@peakballz.space"] }
+  ],
+  "ratelimits": [
+    { "name": "ENQUIRY_LIMIT", "namespace_id": "284623", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
