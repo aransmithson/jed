@@ -37,7 +37,7 @@ export function createFloor(cabinets, random = Math.random) {
   }
 
   // Start with different games visible on the two sides of the entrance.
-  const placements = ['sunwake','centre-off-road-racer','forest-forage','clawmania',
+  const placements = ['sunwake','off-road-racer','forest-forage','clawmania',
     'jed-in-space','zen-pond','centre-song-hoa','centre-tidekeepers'];
   placements.forEach((id, i) => {
     const b = cabinets.find(item => item.game.cabinetId === id);

@@ -14,5 +14,6 @@ const slugs = {
 };
 
 export function arcadeUrl(asset) {
+  if (asset === 'shepherds-whistle') return 'https://shepherds-whistle.pages.dev/';
   return 'https://jedin.space/arcade/' + slugs[asset];
 }

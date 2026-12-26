@@ -1,9 +1,13 @@
-import { arcadeUrl } from './arcade-links.js';
+import { arcadeUrl } from './arcade-links.js?v=shepherds-whistle';
 
 const games = [
   {
     name: 'Peak Ballz', art: 'peak-ballz', genre: 'Alpine racing', color: '#7dd3fc',
     description: 'Race balls or tyres down the mountain with up to eight players. Hit the ramps and boost past your rivals in Sport Mode.',
+  },
+  {
+    name: "Shepherd's Whistle", art: 'shepherds-whistle', genre: 'Sheepdog herding', color: '#d6c66e',
+    description: 'Guide Moss through five Highland trials. Gather loose flocks, navigate stepping-stone fords and keep your sheep calm as the weather changes.',
   },
   {
     name: 'Tidekeepers', art: 'tidekeepers', genre: 'Seafaring sim', color: '#fbc363',

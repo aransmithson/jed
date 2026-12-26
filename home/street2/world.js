@@ -10,7 +10,7 @@ import { makePassage } from './passage.js?v=sequence';
 import { buildSecurity } from './surveillance.js?v=spur';
 import { buildPigeons } from './pigeons.js?v=forage';
 import { buildTheatre } from './theatre.js?v=signal';
-import { populate } from './district.js?v=peak-ballz';
+import { populate } from './district.js?v=shepherds-whistle';
 import { arcadeView } from './arcade-view.js';
 import { buildRainway } from './rainway.js?v=spur';
 import { weather } from './weather.js?v=spur';
@@ -18,7 +18,7 @@ import { buildCashMachine } from './atm.js?v=metro';
 import { cashier, coinsPerNote } from '../street/cash-floor.js?v=ten-coins';
 import { makeChangeScene } from '../street/change-scene.js?v=jed-idle';
 import { makeCabinetBuilder } from '../street/cabinet.js?v=stepped-deck';
-import { lineup, machines, rowSpacing } from './arcade-lineup.js';
+import { lineup, machines, rowSpacing, windowPromos } from './arcade-lineup.js';
 import { cover, gamePoster, cabinetPrints, chromeSign, horizonMural, arcadeCarpet } from '../street/neon-art.js?v=regatta';
 import { batchStaticScenery } from '../street/scenery-batching.js';
 
@@ -335,9 +335,10 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
     const ad=face(side*4.89,1.81,pz,.67,.94,gamePoster(sprite,lineup[poster],artwork[poster]));
     ad.rotation.y=-side*Math.PI/2;ad.material.toneMapped=false;
   });
-  const peakIndex = lineup.findIndex(game => game.asset === 'peak-ballz');
-  if (peakIndex >= 0) {
-    const peak = lineup[peakIndex], peakImage = artwork[peakIndex];
+  for (const {side, asset} of windowPromos) {
+    const promoIndex = lineup.findIndex(game => game.asset === asset);
+    if (promoIndex < 0) continue;
+    const promo = lineup[promoIndex], promoImage = artwork[promoIndex];
     const windowPoster = sprite(960, 600, ctx => {
       ctx.fillStyle = '#e7f1fb';
       ctx.fillRect(0, 0, 960, 600);
@@ -349,7 +350,7 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
       ctx.fillRect(14, 14, 932, 572);
       ctx.save();
       ctx.translate(14, 14);
-      cover(ctx, peakImage, 932, 572, .56);
+      cover(ctx, promoImage, 932, 572, asset === 'shepherds-whistle' ? promo.focusX : .56);
       ctx.restore();
       const scrim = ctx.createLinearGradient(0, 320, 0, 586);
       scrim.addColorStop(0, '#070d1e00');
@@ -364,15 +365,15 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
       sheen.addColorStop(.55, '#ffffff00');
       ctx.fillStyle = sheen;
       ctx.fillRect(14, 14, 932, 572);
-      ctx.strokeStyle = peak.color;
+      ctx.strokeStyle = promo.color;
       ctx.lineWidth = 5;
       ctx.strokeRect(20, 20, 920, 560);
       // Top-left promo ribbon.
       ctx.fillStyle = '#09132ae6';
       ctx.fillRect(36, 36, 268, 48);
-      ctx.fillStyle = peak.color;
+      ctx.fillStyle = promo.color;
       ctx.fillRect(36, 36, 8, 48);
-      ctx.strokeStyle = peak.color;
+      ctx.strokeStyle = promo.color;
       ctx.lineWidth = 2.5;
       ctx.strokeRect(36, 36, 268, 48);
       ctx.font = 'bold 23px monospace';
@@ -381,27 +382,27 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
       ctx.fillText('NEW CABINET', 60, 61);
       // Hero title and tagline along the lower left.
       ctx.textBaseline = 'alphabetic';
-      ctx.font = 'italic 900 104px "Arial Black", Arial, sans-serif';
+      ctx.font = 'italic 900 ' + (promo.title.length > 14 ? 72 : 104) + 'px "Arial Black", Arial, sans-serif';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 14;
       ctx.strokeStyle = '#071126';
-      ctx.strokeText(peak.title.toUpperCase(), 38, 496, 610);
+      ctx.strokeText(promo.title.toUpperCase(), 38, 496, 610);
       ctx.lineWidth = 4;
-      ctx.strokeStyle = peak.color;
-      ctx.strokeText(peak.title.toUpperCase(), 38, 496, 610);
+      ctx.strokeStyle = promo.color;
+      ctx.strokeText(promo.title.toUpperCase(), 38, 496, 610);
       const titleFill = ctx.createLinearGradient(0, 412, 0, 502);
       titleFill.addColorStop(0, '#ffffff');
       titleFill.addColorStop(.55, '#eaf7ff');
       titleFill.addColorStop(1, '#bae6fd');
       ctx.fillStyle = titleFill;
-      ctx.fillText(peak.title.toUpperCase(), 38, 496, 610);
-      ctx.fillStyle = peak.color;
+      ctx.fillText(promo.title.toUpperCase(), 38, 496, 610);
+      ctx.fillStyle = promo.color;
       ctx.fillRect(42, 511, 148, 6);
       ctx.fillStyle = '#fb923c';
       ctx.fillRect(198, 511, 56, 6);
       ctx.font = 'bold 26px Arial, sans-serif';
       ctx.fillStyle = '#e0f2fe';
-      ctx.fillText(peak.tagline.toUpperCase(), 42, 554, 608);
+      ctx.fillText(promo.tagline.toUpperCase(), 42, 554, 608);
       // Bottom-right play callout.
       ctx.fillStyle = '#09132aeb';
       ctx.fillRect(692, 488, 228, 72);
@@ -410,7 +411,7 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
       ctx.strokeRect(692, 488, 228, 72);
       ctx.textAlign = 'center';
       ctx.font = 'bold 18px monospace';
-      ctx.fillStyle = peak.color;
+      ctx.fillStyle = promo.color;
       ctx.fillText('PLAY INSIDE', 806, 515);
       ctx.font = '900 24px Arial, sans-serif';
       ctx.fillStyle = '#fff9df';
@@ -424,7 +425,7 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
     });
     const posterBackMaterial = solid('#cad3df');
     const py = 1.28, pz = 1.802, pw = 1.18, ph = .74;
-    for (const side of [-1, 1]) {
+    {
       const px = side * 4.00;
       const posterFront = new T.Mesh(plane, posterFrontMaterial);
       posterFront.position.set(px, py, pz);

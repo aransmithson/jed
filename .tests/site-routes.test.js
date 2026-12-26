@@ -26,12 +26,12 @@ test('/play still serves the original Jed in Space game', () => {
   assert.equal(new URL('loop.mp3', host + '/play').pathname, '/loop.mp3');
 });
 
-test('all Street II cabinets and homepage links use the branded game addresses', () => {
+test('all Street II cabinets and homepage links use the verified game addresses', () => {
   const expected = {
     tidekeepers: 'Tidekeepers', 'song-hoa': 'SongHoa', 'forest-forage': 'ForestForage',
     clawmania: 'Clawmania', 'jed-in-space': 'JedInSpace', 'zen-pond': 'ZenPond',
     sunwake: 'Sunwake', 'off-road-racer': 'OffRoadRacer', 'fat-bee-meadow': 'BumblebeeMeadow',
-    'sunwake-sail': 'SunwakeSail', 'peak-ballz': 'PeakBallz',
+    'sunwake-sail': 'SunwakeSail', 'peak-ballz': 'PeakBallz', 'shepherds-whistle': 'ShepherdsWhistle',
   };
   const assets = Object.keys(expected).sort();
   assert.deepEqual(lineup.map(game => game.asset).sort(), assets);
@@ -40,11 +40,14 @@ test('all Street II cabinets and homepage links use the branded game addresses',
   assert.deepEqual([...launcher.matchAll(/art: '([^']+)'/g)].map(m => m[1]).sort(), assets);
   assert.equal((fallback.match(/<a href=/g) || []).length, assets.length);
   for (const game of machines) {
-    assert.equal(game.url, host + '/arcade/' + expected[game.asset]);
+    assert.equal(game.url, game.asset === 'shepherds-whistle' ? 'https://shepherds-whistle.pages.dev/' : host + '/arcade/' + expected[game.asset]);
     assert.ok(fallback.includes('<a href="' + game.url + '">' + game.title + '</a>'));
   }
 });
 
+test('existing central Off Road Racer cabinet bookmarks still open its original wall game', () => {
+  assert.match(read('home/street2/player.js'), /\['sunwake', 'zen-pond', 'jed-in-space', 'off-road-racer'\]\.includes\(asset\)/);
+});
 test('Peak Ballz leads the homepage, the preload and the no-script game list', () => {
   const home = read('home.html');
   const launcher = read('home/launcher.js');

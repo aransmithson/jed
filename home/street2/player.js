@@ -3,7 +3,7 @@ import { machines } from './arcade-lineup.js';
 const params = new URLSearchParams(location.search);
 const asset = params.get('game'), requested = params.get('cabinet') || asset;
 // Bookmarks for former duplicate seats still open the matching wall cabinet.
-const moved = ['sunwake', 'zen-pond', 'jed-in-space'].includes(asset) && requested === 'centre-' + asset;
+const moved = ['sunwake', 'zen-pond', 'jed-in-space', 'off-road-racer'].includes(asset) && requested === 'centre-' + asset;
 const cabinet = moved ? asset : requested;
 const game = machines.find(item => item.asset === asset && item.cabinetId === cabinet);
 if (game) {

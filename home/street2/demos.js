@@ -174,8 +174,25 @@ function peakBallz(c,t) {
   }
 }
 
+// A tiny original 16-bit attract loop for Moss's Highland trial.
+function herd(c,t) {
+  rect(c,0,0,192,108,'#568a43');
+  for(let i=0;i<45;i++)rect(c,(i*37)%190,(i*19)%107,2,1,i%2?'#416b37':'#8bb85c');
+  for(let x=0;x<192;x+=3)rect(c,x,45+5*Math.sin(x*.04),3,9,'#398ea1');
+  for(const x of [43,98,150])rect(c,x-7,40,14,20,'#b7a174');
+  for(let x=72;x<=124;x+=4){rect(c,x,18,2,2,'#d4bc78');rect(c,x,35,2,2,'#d4bc78');}
+  rect(c,72,18,2,18,'#d4bc78');rect(c,124,18,2,18,'#d4bc78');
+  const cx=95+21*Math.sin(t*.65),cy=76+5*Math.sin(t*.9);
+  for(let i=0;i<8;i++){
+    const x=cx+Math.cos(i*tau/8+t*.22)*(14+i%2*5),y=cy+Math.sin(i*tau/8+t*.22)*8;
+    circle(c,x,y,3.8,'#f6edcf');circle(c,x+3,y+1,1.65,'#454b48');
+  }
+  const dx=cx+Math.sin(t*1.15)*30,dy=cy+10+Math.cos(t*.8)*7;
+  circle(c,dx,dy,4.1,'#252f30');circle(c,dx+3,dy,2.3,'#f7eee1');rect(c,dx-4,dy+1,2,3,'#f7eee1');
+}
+
 export function makeDemos(T,cabinets) {
-  const draws={'off-road-racer':race,'jed-in-space':space,'forest-forage':grove,'zen-pond':pond,clawmania:claw,'peak-ballz':peakBallz};
+  const draws={'off-road-racer':race,'jed-in-space':space,'forest-forage':grove,'zen-pond':pond,clawmania:claw,'peak-ballz':peakBallz,'shepherds-whistle':herd};
   const scanlines=canvas2D(192,108);
   for(let y=1;y<108;y+=3)rect(scanlines,0,y,192,1,'#08062232');
   const frustum=new T.Frustum(),projection=new T.Matrix4(),toEye=new T.Vector3();
