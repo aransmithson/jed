@@ -339,7 +339,14 @@ export async function buildStreet(T, mobile = false, onProgress = () => {}) {
     const promoIndex = lineup.findIndex(game => game.asset === asset);
     if (promoIndex < 0) continue;
     const promo = lineup[promoIndex], promoImage = artwork[promoIndex];
+    const illustrated = asset === 'shepherds-whistle'
+      ? await new T.ImageLoader().loadAsync(new URL('../art/shepherds-whistle-poster.webp', import.meta.url).href).catch(() => null)
+      : null;
     const windowPoster = sprite(960, 600, ctx => {
+      if (illustrated) {
+        ctx.drawImage(illustrated, 0, 0, 960, 600);
+        return;
+      }
       ctx.fillStyle = '#e7f1fb';
       ctx.fillRect(0, 0, 960, 600);
       ctx.save();

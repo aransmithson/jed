@@ -6,7 +6,7 @@ const games = [
     description: 'Race balls or tyres down the mountain with up to eight players. Hit the ramps and boost past your rivals in Sport Mode.',
   },
   {
-    name: "Shepherd's Whistle", art: 'shepherds-whistle', genre: 'Sheepdog herding', color: '#d6c66e',
+    name: "Shepherd's Whistle", art: 'shepherds-whistle', poster: 'shepherds-whistle-poster', genre: 'Sheepdog herding', color: '#d6c66e',
     description: 'Guide Moss through five Highland trials. Gather loose flocks, navigate stepping-stone fords and keep your sheep calm as the weather changes.',
   },
   {
@@ -68,7 +68,7 @@ let playing = false;
 let hovering = false;
 
 const number = index => String(index + 1).padStart(2, '0');
-const imagePath = game => `/home/art/${game.art}.webp`;
+const imagePath = game => `/home/art/${game.poster || game.art}.webp`;
 
 const slides = games.map((game, index) => {
   const image = new Image();
@@ -118,6 +118,7 @@ const cards = games.map((game, index) => {
     </a>
   `;
   const link = item.firstElementChild;
+  link.dataset.game = game.art;
   const tileArt = link.firstElementChild;
   tileArt.addEventListener('pointermove', event => {
     if (!finePointer.matches || reduceMotion.matches) return;
@@ -166,6 +167,7 @@ function schedule() {
 function select(index) {
   if (index !== active) hero.classList.add('has-changed');
   active = (index + games.length) % games.length;
+  hero.dataset.game = games[active].art;
   hero.style.setProperty('--accent', games[active].color);
   slides.forEach((slide, position) => slide.classList.toggle('visible', position === active));
   panels.forEach((panel, position) => { panel.hidden = position !== active; });
