@@ -11,9 +11,9 @@ const slugs = {
   'fat-bee-meadow': 'BumblebeeMeadow',
   'sunwake-sail': 'SunwakeSail',
   'peak-ballz': 'PeakBallz',
+  'shepherds-whistle': 'ShepherdsWhistle',
 };
 
 export function arcadeUrl(asset) {
-  if (asset === 'shepherds-whistle') return 'https://shepherds-whistle.pages.dev/';
   return 'https://jedin.space/arcade/' + slugs[asset];
 }
